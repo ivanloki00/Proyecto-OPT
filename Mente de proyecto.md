@@ -22,15 +22,17 @@
 ### Estado actual
 
 - **Fecha de creación de esta memoria:** 2026-10-16.
+- **Última actualización:** 2026-11-16.
 - **Estado general:** requisitos, instancias y plantillas inspeccionados; evaluador común, MILP-0 y MILP-1 implementados y validados.
-- **Rama de trabajo actual:** `Ivan`, creada a partir del commit inicial y publicada en GitHub.
 - **Rama estable:** `main`, reservada para avances terminados y revisados.
 - **Remoto:** `https://github.com/ivanloki00/Trabajo-OPT.git`.
 - **PDF de referencia:** `Proyecto de Asignación de Turnos.pdf` (12 páginas).
-- **Código fuente disponible:** `milp.py` contiene MILP-0 y MILP-1; `metaheuristic.py` y `tester.py` siguen pendientes de implementación.
+- **Código fuente disponible:** `milp.py` contiene MILP-0 y MILP-1; `metaheuristic.py` sigue siendo una plantilla sin implementar; `tester.py` es el ejecutor de prueba suministrado.
 - **Instancias JSON disponibles:** 7 instancias en `instances/01.json` a `instances/07.json`, todas con 28 días, 5 turnos y 2 habilidades; las instancias 01-05 tienen 49 enfermeros y 06-07 tienen 50.
 - **Notebook de requisitos:** `Project_OPT_2026.ipynb`, con especificación del problema, reglas del torneo, fases del proyecto y rúbricas de Human Agency y Work Quality.
-- **Pruebas y experimentos:** el validador/evaluador común tiene 4 pruebas unitarias pasando; el MILP-1 genera horarios factibles en las 7 instancias; todavía no hay resultados comparativos.
+- **Pruebas y experimentos:** las 4 pruebas unitarias del evaluador pasan al ejecutar directamente `test_schedule_evaluator`; el MILP-1 genera horarios factibles en las 7 instancias. Aún no hay resultados comparativos. `unittest discover -s files -v` no termina correctamente porque intenta importar `tester.py` y en el entorno falta `func_timeout`.
+- **Plan de entrega:** GitHub Project [Proyecto OPT - Entrega 15 dic 2026](https://github.com/users/ivanloki00/projects/4), público y enlazado al repositorio, con vista Roadmap/Gantt y fechas objetivo del 17 nov al 15 dic de 2026. El tablero contiene 9 issues principales (`#1`-`#9`) y 24 sub-issues (`#10`-`#33`), con fechas, prioridad, dependencias y roles sugeridos.
+- **Colaboradores:** usernames proporcionados: `Camilo3565`, `ChenyaoLidiaLin`, `isaachb01`, `mloptab` y `SVidal05`. Los issues siguen sin asignar hasta acordar el reparto. El repositorio continúa privado: los cuatro primeros aparecen como colaboradores; `SVidal05` no. No se ha enviado ninguna invitación al repositorio.
 - **Documentación:** creado `Borrador de informe.md` con el resumen técnico, pruebas, justificaciones y trabajo pendiente.
 
 ### Progreso realizado
@@ -43,6 +45,7 @@
 - [x] Incorporar las instancias JSON y el código plantilla del proyecto.
 - [x] Revisar el notebook con la especificación y la rúbrica de *Work Quality*.
 - [x] Analizar las prácticas del curso y comprobar la viabilidad del enfoque con los conocimientos disponibles.
+- [x] Releer la documentación de enfoque y la Mente del proyecto, y contrastar las tres prácticas con el enfoque y el código actual.
 - [x] Decidir una estrategia incremental priorizando técnicas explicables del curso.
 - [x] Definir el formato de solución externa (`lista de listas`, una cadena de turno u `"OFF"` por enfermero y día).
 - [x] Implementar un validador independiente de dimensiones, habilidades, cobertura mínima y unicidad diaria.
@@ -64,6 +67,34 @@
 - [ ] Añadir documentación de ejecución, dependencias y procedimiento de reproducción.
 
 ### Cambios registrados
+
+#### 2026-11-16 — Plan de trabajo, Gantt e issues para la entrega
+
+- Se creó y enlazó al repositorio el GitHub Project [Proyecto OPT - Entrega 15 dic 2026](https://github.com/users/ivanloki00/projects/4), con campos `Start date`, `Target date` y `Priority`, además de una vista nativa `Roadmap - Gantt entrega 15 dic` y un Gantt Mermaid en su descripción.
+- Se creó el milestone `Entrega final - 15 dic 2026`, con fecha límite 15 de diciembre.
+- Se crearon nueve issues de alcance, criterios de aceptación y fechas: `#1` especificación del objetivo; `#2` MILP-2; `#3` búsqueda local explicable; `#4` integración/QA; `#5` pipeline experimental; `#6` benchmarks y análisis; `#7` informe; `#8` explicabilidad y defensa; `#9` congelación y entrega.
+- Las fechas y prioridades se cargaron en los elementos del Roadmap. Los issues incluyen dependencias enlazadas; implementación de MILP y búsqueda local se planifican en paralelo después de cerrar la especificación.
+- No se asignaron personas: se dejaron los issues disponibles con responsables sugeridos por rol. El Project es privado y aún no se han agregado colaboradores porque no se facilitaron sus usernames.
+- Se verificó que el Project contiene los nueve issues, que el milestone vence el 15 de diciembre y que la vista Roadmap está creada. No se modificó el código ni se ejecutaron nuevos experimentos.
+
+#### 2026-11-16 — Publicación del Project y desglose de issues
+
+- Se hizo público el GitHub Project [Proyecto OPT - Entrega 15 dic 2026](https://github.com/users/ivanloki00/projects/4). El repositorio `ivanloki00/Proyecto-OPT` sigue siendo privado; hacer público el Project no cambia la privacidad ni los permisos del repositorio.
+- Se crearon 24 sub-issues nativos y se enlazaron a sus issues principales: `#10`-`#11` para `#1`; `#12`-`#15` para `#2`; `#16`-`#18` para `#3`; `#19`-`#20` para `#4`; `#21`-`#23` para `#5`; `#24`-`#26` para `#6`; `#27`-`#29` para `#7`; `#30`-`#31` para `#8`; y `#32`-`#33` para `#9`.
+- El Project contiene los 33 issues. Los 24 sub-issues tienen fechas objetivo explícitas en sus descripciones y sus campos `Start date`, `Target date` y `Priority` están cargados en el Roadmap; la prioridad coincide con la del issue principal.
+- Se registraron los cinco usernames indicados por el equipo, pero no se asignaron issues al no haberse definido un reparto por persona. `Camilo3565`, `ChenyaoLidiaLin`, `isaachb01` y `mloptab` aparecen como colaboradores del repositorio privado; `SVidal05` no aparece. No se le invitó, ya que el permiso solicitado fue hacer público el Project, no el repositorio.
+- Se comprobaron la inclusión de los sub-issues en el Project, sus campos de cronograma/prioridad y varios enlaces nativos de padre. No se modificó código ni se ejecutaron pruebas de software.
+
+#### 2026-11-16 — Revisión del encaje con las prácticas y prioridad de explicabilidad
+
+- Se releen por completo `Investigación bibliográfica y enfoque recomendado.md` y esta Mente del proyecto, y se revisa el contenido docente de los tres notebooks de `practicas/`.
+- **Encaje directo con el curso:** Laboratory 1 enseña formulación LP, variables, restricciones, objetivo, OR-Tools y lectura del estado/solución del solver. Laboratory 3 amplía esto a variables enteras/binarias, MILP, solvers SCIP/CBC/HiGHS y construcción automatizada con bucles y diccionarios indexados. Estos contenidos fundamentan directamente el evaluador, la formulación incremental MILP-0/MILP-1 y el estilo de implementación actual.
+- **Encaje metodológico parcial:** Laboratory 2 enseña medir tiempos, variar número de variables/restricciones, repetir experimentos, calcular media/desviación estándar, graficar y comparar algoritmos/parámetros. Sirve para diseñar las pruebas de rendimiento, pero sus modelos LP aleatorios no demuestran cómo se comportarán el NRP o el MILP real; habrá que experimentar con las siete instancias, registrar factibilidad/calidad además del tiempo y controlar semillas/configuraciones.
+- **Límite de lo impartido:** las prácticas no enseñan VNS/ALNS, Branch-and-Price, algoritmos genéticos avanzados ni pruebas estadísticas como Friedman/Wilcoxon. Son opciones de investigación o extensiones, no conocimiento que deba suponerse dominado por el equipo. Se mantienen subordinadas a una solución base sencilla que todo el equipo pueda explicar.
+- **Criterio de diseño reafirmado:** la prioridad es poder justificar, ajustar y auditar cada variable, restricción, penalización y parámetro. Añadir complejidad solo si los experimentos la justifican y el equipo puede defenderla; la sofisticación bibliográfica no prevalece sobre la comprensión colectiva.
+- Se reejecutó MILP-1 con un límite de 30 segundos por instancia: las siete soluciones fueron factibles. Los objetivos del solver fueron `150, 160, 195, 230, 211, 0, 27`; corresponden únicamente a demanda y asignaciones, las dos familias blandas actualmente implementadas en el MILP. El evaluador común calcula las nueve familias, por lo que su penalización total no coincide todavía con el objetivo parcial del MILP. No presentar MILP-1 como si optimizara el objetivo completo.
+- Las cuatro pruebas de `test_schedule_evaluator.py` pasan al ejecutarlas directamente. El descubrimiento de todas las pruebas falla al importar el ejecutor `tester.py` por la dependencia `func_timeout` ausente; no se instaló nada ni se modificó el código para ocultar ese bloqueo.
+- No se modificó código del modelo ni se generaron resultados comparativos; esta sesión actualiza el análisis y el estado documental.
 
 #### 2026-10-16 — Documentación inicial
 

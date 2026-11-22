@@ -346,8 +346,8 @@ def _streak_deviation(
     return deviation
 
 
-def _weekends(number_of_days: int) -> list[tuple[int, int]]:
-    # El calendario de las instancias empieza en lunes: el día 5 es sábado.
+def weekend_pairs(number_of_days: int) -> list[tuple[int, int]]:
+    """Devuelve pares sábado-domingo para un horizonte que empieza en lunes."""
     return [
         (day, day + 1)
         for day in range(5, number_of_days - 1, 7)
@@ -364,7 +364,7 @@ def _complete_weekend_penalty(
     # La desigualdad booleana identifica exactamente un día trabajado.
     return sum(
         (nurse_schedule[saturday] == OFF) != (nurse_schedule[sunday] == OFF)
-        for saturday, sunday in _weekends(len(nurse_schedule))
+        for saturday, sunday in weekend_pairs(len(nurse_schedule))
     )
 
 
@@ -380,7 +380,7 @@ def _same_shift_weekend_penalty(
         nurse_schedule[saturday] != OFF
         and nurse_schedule[sunday] != OFF
         and nurse_schedule[saturday] != nurse_schedule[sunday]
-        for saturday, sunday in _weekends(len(nurse_schedule))
+        for saturday, sunday in weekend_pairs(len(nurse_schedule))
     )
 
 

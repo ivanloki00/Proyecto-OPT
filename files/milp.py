@@ -6,17 +6,18 @@ import json
 # Importa funciones de tiempo para descontar del límite la construcción del modelo.
 import time
 
+OFF = "OFF"
+
 
 # ============================================================================
-# Modelo MILP incremental: primero garantiza factibilidad y después minimiza
-# las dos familias de penalizaciones blandas implementadas en MILP-1.
+# Modelo MILP incremental con restricciones duras y penalizaciones blandas.
 # ============================================================================
 class MILP:
     """
     Resuelve el problema de asignación de turnos mediante un modelo MILP.
 
-    La formulación actual corresponde a MILP-1: mantiene las dos restricciones
-    duras del proyecto y minimiza las desviaciones de demanda y asignaciones.
+    La formulación mantiene las dos restricciones duras y minimiza las
+    desviaciones de demanda, asignaciones, rachas, patrones y peticiones.
     Los métodos públicos y la representación devuelta conservan la interfaz
     obligatoria del torneo.
     """
@@ -55,6 +56,8 @@ class MILP:
         self.assignment_under = {}
         # Inicializa las desviaciones por trabajar más del máximo contractual.
         self.assignment_over = {}
+        self.streak_terms = {"working_streaks": [], "free_streaks": []}
+        self.preference_terms = {"unwanted_patterns": [], "days_off": [], "shift_off": []}
         
 
     def get_best_solution(self):
@@ -75,7 +78,7 @@ class MILP:
 
     def run(self):
         """
-        Construye, limita, resuelve y extrae el modelo MILP completo.
+        Construye, limita, resuelve y extrae el modelo MILP actual.
 
         El tiempo utilizado en la construcción se descuenta del límite recibido,
         para que la resolución respete el presupuesto total de la competición.
@@ -100,6 +103,8 @@ class MILP:
         self._add_demand_deviation_variables(solver)
         # Añade las variables que miden incumplimientos de los límites de asignación.
         self._add_assignment_deviation_variables(solver)
+        self._add_streak_penalty_variables(solver)
+        self._add_preference_terms(solver)
         # Define la suma de desviaciones como objetivo a minimizar.
         self._set_objective(solver)
         # Finaliza la medición de construcción antes de reservar tiempo de búsqueda.
@@ -276,19 +281,138 @@ class MILP:
                         # Cada asignación resta margen disponible frente al máximo.
                         constraint.SetCoefficient(variable, 1)
 
+    def _working_days(self, solver, nurse_index, nurse):
+        skills = set(nurse["skills"])
+        eligible_shifts = [
+            shift["shift_id"] for shift in self.shifts
+            if shift["needed_skill"] in skills
+        ]
+        return [
+            solver.Sum(self.variables[nurse_index, day, shift] for shift in eligible_shifts)
+            for day in range(self.number_of_days)
+        ]
+
+    def _add_streak_penalty_variables(self, solver):
+        """Modela las dos familias sobre trabajo diario y su complemento."""
+        for nurse_index, nurse in enumerate(self.nurses):
+            working = self._working_days(solver, nurse_index, nurse)
+            self._add_streak_terms(
+                solver, nurse_index, "working_streaks", working,
+                nurse["min_consecutive_days"], nurse["max_consecutive_days"],
+            )
+            self._add_streak_terms(
+                solver, nurse_index, "free_streaks", [1 - day for day in working],
+                nurse["min_consecutive_free_days"], nurse["max_consecutive_free_days"],
+            )
+
+    def _add_streak_terms(self, solver, nurse_index, family, active, minimum, maximum):
+        """Cuenta déficits por racha exacta y excesos por ventana solapada."""
+        if not active:
+            return
+        if not isinstance(minimum, int) or not isinstance(maximum, int):
+            raise ValueError("Streak ranges must contain integer minimum and maximum values")
+        if minimum > maximum:
+            raise ValueError("Streak minimum cannot exceed maximum")
+
+        terms = self.streak_terms[family]
+        days = len(active)
+        prefix = f"{family}_{nurse_index}"
+        for length in range(1, min(minimum, days + 1)):
+            for start in range(days - length + 1):
+                stop = start + length
+                literals = active[start:stop]
+                if start > 0:
+                    literals.append(1 - active[start - 1])
+                if stop < days:
+                    literals.append(1 - active[stop])
+                short = self._all_match_indicator(solver, literals, f"{prefix}_short_{start}_{length}")
+                terms.append((short, minimum - length))
+
+        # Una racha de L días contiene max(0, L − máximo) ventanas completas.
+        width = max(0, maximum) + 1
+        for start in range(days - width + 1):
+            excess = self._all_match_indicator(
+                solver, active[start:start + width], f"{prefix}_excess_{start}",
+            )
+            terms.append((excess, 1))
+
+        # Si el máximo es negativo, las ventanas de un día cuentan L.
+        # El evaluador suma además -máximo una vez por cada inicio de racha.
+        if maximum < 0:
+            for start, day in enumerate(active):
+                literals = [day] if start == 0 else [day, 1 - active[start - 1]]
+                beginning = self._all_match_indicator(solver, literals, f"{prefix}_start_{start}")
+                terms.append((beginning, -maximum))
+
+    def _add_preference_terms(self, solver):
+        """Registra cada aparición de un patrón o incumplimiento de una petición."""
+        days = range(self.number_of_days)
+        for nurse_index, nurse in enumerate(self.nurses):
+            patterns = nurse.get("unwanted_patterns", [])
+            days_off = nurse.get("days_off_requests", [])
+            shifts_off = nurse.get("shift_off_requests", [])
+            if not (patterns or days_off or shifts_off):
+                continue
+
+            working = self._working_days(solver, nurse_index, nurse)
+            self._add_pattern_terms(solver, nurse_index, working, patterns)
+
+            # La indexación de S8 coincide con la de la fila en el evaluador.
+            # Admite negativos representables y lanza IndexError fuera de ella.
+            self.preference_terms["days_off"].extend(working[day] for day in days_off)
+
+            for request in shifts_off:
+                day = request["day"]
+                if 0 <= day < self.number_of_days:
+                    day = days[day]
+                    term = self._shift_match(nurse_index, day, request["shift_type"], working)
+                    if term is not None:
+                        self.preference_terms["shift_off"].append(term)
+
+    def _add_pattern_terms(self, solver, nurse_index, working, patterns):
+        for pattern_index, pattern in enumerate(patterns):
+            if not isinstance(pattern, str) or not pattern:
+                raise ValueError("Unwanted patterns must be non-empty strings")
+            shifts = pattern.split("-")
+            for start in range(self.number_of_days - len(shifts) + 1):
+                literals = [
+                    self._shift_match(nurse_index, start + offset, shift, working)
+                    for offset, shift in enumerate(shifts)
+                ]
+                if any(literal is None for literal in literals):
+                    continue
+                name = f"pattern_{nurse_index}_{pattern_index}_{start}"
+                indicator = self._all_match_indicator(solver, literals, name)
+                self.preference_terms["unwanted_patterns"].append(indicator)
+
+    def _shift_match(self, nurse_index, day, shift, working):
+        """Devuelve el indicador de un turno, de OFF o None si es imposible."""
+        if shift == OFF:
+            return 1 - working[day]
+        if isinstance(shift, str):
+            return self.variables.get((nurse_index, day, shift))
+        return None
+
+    @staticmethod
+    def _all_match_indicator(solver, literals, name):
+        """Devuelve 1 exactamente cuando todas las expresiones binarias valen 1."""
+        indicator = solver.NumVar(0, 1, name)
+        total = solver.Sum(literals)
+        solver.Add(indicator >= total - len(literals) + 1)
+        for literal in literals:
+            solver.Add(indicator <= literal)
+        return indicator
+
     def _set_objective(self, solver):
-        # Configura el objetivo de MILP-1 como minimización de todas las desviaciones.
-        objective = solver.Objective()
-        objective.SetMinimization()
-        # Penaliza por igual cada unidad de desviación de demanda.
-        for deviation in self.demand_deviations.values():
-            objective.SetCoefficient(deviation, 1)
-        # Penaliza por igual no alcanzar el mínimo de asignaciones.
-        for deviation in self.assignment_under.values():
-            objective.SetCoefficient(deviation, 1)
-        # Penaliza por igual superar el máximo de asignaciones.
-        for deviation in self.assignment_over.values():
-            objective.SetCoefficient(deviation, 1)
+        # Sumar las expresiones conserva el coste de peticiones repetidas y
+        # acumula los coeficientes si una asignación incumple varias familias.
+        solver.Minimize(solver.Sum([
+            *self.demand_deviations.values(),
+            *self.assignment_under.values(),
+            *self.assignment_over.values(),
+            *(indicator * weight for terms in self.streak_terms.values() for indicator, weight in terms),
+            *(term for terms in self.preference_terms.values() for term in terms),
+        ]))
 
     def _extract_solution(self):
         # Construye una matriz con una fila por enfermero y una columna por día.
@@ -297,7 +421,7 @@ class MILP:
             # Empieza cada horario suponiendo que el enfermero descansa ese día.
             nurse_schedule = []
             for day in range(self.number_of_days):
-                assigned_shift = "OFF"
+                assigned_shift = OFF
                 for shift in self.shifts:
                     # Consulta únicamente variables que fueron creadas por habilidad.
                     variable = self.variables.get(

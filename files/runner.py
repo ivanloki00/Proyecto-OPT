@@ -1,3 +1,16 @@
+"""
+Runner del benchmark (tarea #22).
+
+Uso (desde la carpeta files):
+    python runner.py --pilot --data-dir ../instances --out piloto.jsonl   # piloto reducido
+    python runner.py --data-dir ../instances --out results.jsonl          # matriz completa
+
+- Cada ejecucion se lanza en un proceso aparte con limite duro de tiempo.
+- Guarda una linea JSON por ejecucion en --out (campos en protocol.CAMPOS_RESULTADO).
+- Reanuda: si --out ya existe, se saltan los run_id guardados. Para repetir, borra o cambia --out.
+- Requiere: ortools. El campo 'commit' solo funciona dentro de un repositorio git.
+"""
+
 import argparse, importlib, inspect, json, os, random, subprocess, time
 import multiprocessing as mp
 from datetime import datetime

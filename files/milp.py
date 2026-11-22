@@ -1,6 +1,7 @@
 # Importa la interfaz de OR-Tools para crear variables, restricciones y objetivos
 # lineales y para ejecutar el solver MILP seleccionado.
 from ortools.linear_solver import pywraplp
+from schedule_evaluator import weekend_pairs
 # Importa el módulo estándar que permite leer las instancias almacenadas en JSON.
 import json
 # Importa funciones de tiempo para descontar del límite la construcción del modelo.
@@ -17,7 +18,8 @@ class MILP:
     Resuelve el problema de asignación de turnos mediante un modelo MILP.
 
     La formulación mantiene las dos restricciones duras y minimiza las
-    desviaciones de demanda, asignaciones, rachas, patrones y peticiones.
+    desviaciones de demanda, asignaciones, rachas, fines de semana, patrones
+    y peticiones.
     Los métodos públicos y la representación devuelta conservan la interfaz
     obligatoria del torneo.
     """
@@ -57,6 +59,10 @@ class MILP:
         # Inicializa las desviaciones por trabajar más del máximo contractual.
         self.assignment_over = {}
         self.streak_terms = {"working_streaks": [], "free_streaks": []}
+        self.weekend_terms = {
+            "complete_weekends": [],
+            "same_shift_weekends": [],
+        }
         self.preference_terms = {"unwanted_patterns": [], "days_off": [], "shift_off": []}
         
 
@@ -104,6 +110,7 @@ class MILP:
         # Añade las variables que miden incumplimientos de los límites de asignación.
         self._add_assignment_deviation_variables(solver)
         self._add_streak_penalty_variables(solver)
+        self._add_weekend_penalty_terms(solver)
         self._add_preference_terms(solver)
         # Define la suma de desviaciones como objetivo a minimizar.
         self._set_objective(solver)
@@ -344,6 +351,63 @@ class MILP:
                 beginning = self._all_match_indicator(solver, literals, f"{prefix}_start_{start}")
                 terms.append((beginning, -maximum))
 
+    def _add_weekend_penalty_terms(self, solver):
+        """Añade una unidad por cada incumplimiento en cada par sábado-domingo."""
+        for nurse_index, nurse in enumerate(self.nurses):
+            complete_weekends = bool(nurse.get("complete_weekends"))
+            same_shift_weekend = bool(nurse.get("same_shift_weekend"))
+            if not complete_weekends and not same_shift_weekend:
+                continue
+
+            working = self._working_days(solver, nurse_index, nurse)
+            for weekend_index, (saturday, sunday) in enumerate(
+                weekend_pairs(self.number_of_days)
+            ):
+                if complete_weekends:
+                    for label, literals in (
+                        (
+                            "saturday_only",
+                            [working[saturday], 1 - working[sunday]],
+                        ),
+                        (
+                            "sunday_only",
+                            [1 - working[saturday], working[sunday]],
+                        ),
+                    ):
+                        indicator = self._all_match_indicator(
+                            solver,
+                            literals,
+                            f"complete_weekend_{nurse_index}_{weekend_index}_{label}",
+                        )
+                        self.weekend_terms["complete_weekends"].append(indicator)
+
+                if same_shift_weekend:
+                    for saturday_shift in self.shifts:
+                        saturday_id = saturday_shift["shift_id"]
+                        saturday_variable = self.variables.get(
+                            (nurse_index, saturday, saturday_id)
+                        )
+                        if saturday_variable is None:
+                            continue
+                        for sunday_shift in self.shifts:
+                            sunday_id = sunday_shift["shift_id"]
+                            if saturday_id == sunday_id:
+                                continue
+                            sunday_variable = self.variables.get(
+                                (nurse_index, sunday, sunday_id)
+                            )
+                            if sunday_variable is None:
+                                continue
+                            indicator = self._all_match_indicator(
+                                solver,
+                                [saturday_variable, sunday_variable],
+                                (
+                                    f"same_shift_weekend_{nurse_index}_"
+                                    f"{weekend_index}_{saturday_id}_{sunday_id}"
+                                ),
+                            )
+                            self.weekend_terms["same_shift_weekends"].append(indicator)
+
     def _add_preference_terms(self, solver):
         """Registra cada aparición de un patrón o incumplimiento de una petición."""
         days = range(self.number_of_days)
@@ -411,6 +475,8 @@ class MILP:
             *self.assignment_under.values(),
             *self.assignment_over.values(),
             *(indicator * weight for terms in self.streak_terms.values() for indicator, weight in terms),
+            *self.weekend_terms["complete_weekends"],
+            *self.weekend_terms["same_shift_weekends"],
             *(term for terms in self.preference_terms.values() for term in terms),
         ]))
 

@@ -8,6 +8,7 @@ import json
 import time
 
 OFF = "OFF"
+MAX_RUN_SECONDS = 120
 
 
 # ============================================================================
@@ -83,59 +84,76 @@ class MILP:
 
 
     def run(self):
-        """
-        Construye, limita, resuelve y extrae el modelo MILP actual.
+        """Ejecuta lectura, construcción, resolución y extracción con un límite común."""
+        started = time.monotonic()
+        budget = min(self.time_deadline, MAX_RUN_SECONDS)
+        deadline = started + budget
+        self.best_solution = None
+        self.objective_value = None
+        self.solver_status = None
+        self.deadline_reached = False
+        self.phase_seconds = dict.fromkeys(("read", "build", "solve", "extract", "total"))
 
-        El tiempo utilizado en la construcción se descuenta del límite recibido,
-        para que la resolución respete el presupuesto total de la competición.
-        """
-        # Esta llamada es obligatoria: carga la instancia antes de construir el modelo
-        # y debe conservarse para cumplir la interfaz del torneo.
-        self.read_problem_instance(self.problem_path)
-        # Crea el backend MILP solicitado, normalmente SCIP.
+        try:
+            self.read_problem_instance(self.problem_path)
+            build_started = time.monotonic()
+            self.phase_seconds["read"] = build_started - started
+            if build_started >= deadline:
+                return
+
+            solver = self._build_model(deadline)
+            self.phase_seconds["build"] = time.monotonic() - build_started
+            if solver is None:
+                return
+
+            # Reserva una parte del presupuesto para extraer y devolver el horario.
+            reserve = min(1.0, budget * 0.05)
+            milliseconds = int((deadline - time.monotonic() - reserve) * 1000)
+            if milliseconds < 1:
+                self.deadline_reached = True
+                return
+
+            solver.SetTimeLimit(milliseconds)
+            solve_started = time.monotonic()
+            self.solver_status = solver.Solve()
+            extract_started = time.monotonic()
+            self.phase_seconds["solve"] = extract_started - solve_started
+            if extract_started >= deadline or self.solver_status not in (
+                pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
+            ):
+                return
+
+            self.objective_value = solver.Objective().Value()
+            self.best_solution = self._extract_solution()
+            self.phase_seconds["extract"] = time.monotonic() - extract_started
+        finally:
+            finished = time.monotonic()
+            self.phase_seconds["total"] = finished - started
+            if finished >= deadline:
+                self.deadline_reached = True
+                self.best_solution = None
+                self.objective_value = None
+
+    def _build_model(self, deadline):
         solver = pywraplp.Solver.CreateSolver(self.solver_type)
-        # Informa explícitamente si OR-Tools no pudo crear el backend indicado.
         if solver is None:
             raise RuntimeError(f"Unable to create solver {self.solver_type!r}")
-        # Empieza a medir después de leer los datos para controlar la fase de modelado.
-        t1 = time.time()
-        # Crea una variable binaria por cada asignación enfermero-día-turno permitida.
-        self._create_decision_variables(solver)
-        # Impone que cada enfermero trabaje como máximo un turno por día.
-        self._add_uniqueness_constraints(solver)
-        # Impone que cada turno y día tenga al menos una persona cualificada.
-        self._add_coverage_constraints(solver)
-        # Añade las variables que miden el desajuste respecto a la demanda preferida.
-        self._add_demand_deviation_variables(solver)
-        # Añade las variables que miden incumplimientos de los límites de asignación.
-        self._add_assignment_deviation_variables(solver)
-        self._add_streak_penalty_variables(solver)
-        self._add_weekend_penalty_terms(solver)
-        self._add_preference_terms(solver)
-        # Define la suma de desviaciones como objetivo a minimizar.
-        self._set_objective(solver)
-        # Finaliza la medición de construcción antes de reservar tiempo de búsqueda.
-        t2 = time.time()
-        # Calcula el tiempo restante sin permitir un límite cero para el solver.
-        remaining_time = max(1, int(self.time_deadline - (t2 - t1)))
-        # OR-Tools recibe el límite en milisegundos, no en segundos.
-        solver.SetTimeLimit(remaining_time * 1000)
-        # Resuelve el modelo dentro del tiempo disponible.
-        result_type = solver.Solve()
-        # Solo acepta soluciones óptimas o factibles; estados como INFEASIBLE
-        # y UNKNOWN no deben producir una solución con apariencia de válida.
-        if result_type not in (
-            pywraplp.Solver.OPTIMAL,
-            pywraplp.Solver.FEASIBLE,
+        solver.SetNumThreads(1)
+        for build in (
+            self._create_decision_variables,
+            self._add_uniqueness_constraints,
+            self._add_coverage_constraints,
+            self._add_demand_deviation_variables,
+            self._add_assignment_deviation_variables,
+            self._add_streak_penalty_variables,
+            self._add_weekend_penalty_terms,
+            self._add_preference_terms,
+            self._set_objective,
         ):
-            # Marca explícitamente que no existe una solución utilizable.
-            self.best_solution = None
-            return
-        # Guarda el valor oficial del objetivo sin volver a consultar masivamente
-        # las variables auxiliares, lo que evita problemas del backend tras resolver.
-        self.objective_value = solver.Objective().Value()
-        # Traduce las variables binarias activas al formato externo del torneo.
-        self.best_solution = self._extract_solution()
+            if time.monotonic() >= deadline:
+                return None
+            build(solver)
+        return solver
 
     def _create_decision_variables(self, solver):
         # Recorre cada combinación posible de enfermero, día y turno.

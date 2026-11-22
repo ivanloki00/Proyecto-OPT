@@ -270,6 +270,8 @@ El objetivo es minimizar la desviación total respecto al horario ideal, sumando
 4. **Desviación en días libres consecutivos:** Por cada periodo de descanso de un enfermero, días libres que faltan para llegar a `min_consecutive_free_days` o que exceden `max_consecutive_free_days`.
 5. **Fines de semana completos (`complete_weekends`):** Si está activo para el enfermero, se suma 1 día de desviación por cada fin de semana en que trabaje solo el sábado o solo el domingo.
 6. **Mismo turno en fin de semana (`same_shift_weekend`):** Si está activo y el enfermero trabaja en el fin de semana, se penaliza la desviación si realiza turnos distintos entre el sábado y el domingo.
+
+   **Índices:** El horizonte empieza en lunes (día 0); los pares sábado-domingo son `(5, 6)`, `(12, 13)`, etc. Solo se evalúan pares completos dentro del horizonte.
 7. **Patrones no deseados (`unwanted_patterns`):** Se suma 1 unidad de desviación por cada aparición de una secuencia prohibida en el calendario del enfermero.
 8. **Peticiones de día libre (`days_off_requests`):** Se suma 1 día de desviación por cada día solicitado como libre en el que se le asigne cualquier turno al enfermero.
 9. **Peticiones de turno libre (`shift_off_requests`):** Se suma 1 día de desviación por cada ocasión en que se asigne al enfermero un turno específico que había solicitado evitar en ese día concreto.

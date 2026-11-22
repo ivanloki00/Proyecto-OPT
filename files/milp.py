@@ -1,12 +1,14 @@
 # Importa la interfaz de OR-Tools para crear variables, restricciones y objetivos
 # lineales y para ejecutar el solver MILP seleccionado.
 from ortools.linear_solver import pywraplp
+from schedule_evaluator import weekend_pairs
 # Importa el módulo estándar que permite leer las instancias almacenadas en JSON.
 import json
 # Importa funciones de tiempo para descontar del límite la construcción del modelo.
 import time
 
 OFF = "OFF"
+MAX_RUN_SECONDS = 120
 
 
 # ============================================================================
@@ -17,7 +19,8 @@ class MILP:
     Resuelve el problema de asignación de turnos mediante un modelo MILP.
 
     La formulación mantiene las dos restricciones duras y minimiza las
-    desviaciones de demanda, asignaciones, rachas, patrones y peticiones.
+    desviaciones de demanda, asignaciones, rachas, fines de semana, patrones
+    y peticiones.
     Los métodos públicos y la representación devuelta conservan la interfaz
     obligatoria del torneo.
     """
@@ -57,6 +60,10 @@ class MILP:
         # Inicializa las desviaciones por trabajar más del máximo contractual.
         self.assignment_over = {}
         self.streak_terms = {"working_streaks": [], "free_streaks": []}
+        self.weekend_terms = {
+            "complete_weekends": [],
+            "same_shift_weekends": [],
+        }
         self.preference_terms = {"unwanted_patterns": [], "days_off": [], "shift_off": []}
         
 
@@ -77,58 +84,76 @@ class MILP:
 
 
     def run(self):
-        """
-        Construye, limita, resuelve y extrae el modelo MILP actual.
+        """Ejecuta lectura, construcción, resolución y extracción con un límite común."""
+        started = time.monotonic()
+        budget = min(self.time_deadline, MAX_RUN_SECONDS)
+        deadline = started + budget
+        self.best_solution = None
+        self.objective_value = None
+        self.solver_status = None
+        self.deadline_reached = False
+        self.phase_seconds = dict.fromkeys(("read", "build", "solve", "extract", "total"))
 
-        El tiempo utilizado en la construcción se descuenta del límite recibido,
-        para que la resolución respete el presupuesto total de la competición.
-        """
-        # Esta llamada es obligatoria: carga la instancia antes de construir el modelo
-        # y debe conservarse para cumplir la interfaz del torneo.
-        self.read_problem_instance(self.problem_path)
-        # Crea el backend MILP solicitado, normalmente SCIP.
+        try:
+            self.read_problem_instance(self.problem_path)
+            build_started = time.monotonic()
+            self.phase_seconds["read"] = build_started - started
+            if build_started >= deadline:
+                return
+
+            solver = self._build_model(deadline)
+            self.phase_seconds["build"] = time.monotonic() - build_started
+            if solver is None:
+                return
+
+            # Reserva una parte del presupuesto para extraer y devolver el horario.
+            reserve = min(1.0, budget * 0.05)
+            milliseconds = int((deadline - time.monotonic() - reserve) * 1000)
+            if milliseconds < 1:
+                self.deadline_reached = True
+                return
+
+            solver.SetTimeLimit(milliseconds)
+            solve_started = time.monotonic()
+            self.solver_status = solver.Solve()
+            extract_started = time.monotonic()
+            self.phase_seconds["solve"] = extract_started - solve_started
+            if extract_started >= deadline or self.solver_status not in (
+                pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
+            ):
+                return
+
+            self.objective_value = solver.Objective().Value()
+            self.best_solution = self._extract_solution()
+            self.phase_seconds["extract"] = time.monotonic() - extract_started
+        finally:
+            finished = time.monotonic()
+            self.phase_seconds["total"] = finished - started
+            if finished >= deadline:
+                self.deadline_reached = True
+                self.best_solution = None
+                self.objective_value = None
+
+    def _build_model(self, deadline):
         solver = pywraplp.Solver.CreateSolver(self.solver_type)
-        # Informa explícitamente si OR-Tools no pudo crear el backend indicado.
         if solver is None:
             raise RuntimeError(f"Unable to create solver {self.solver_type!r}")
-        # Empieza a medir después de leer los datos para controlar la fase de modelado.
-        t1 = time.time()
-        # Crea una variable binaria por cada asignación enfermero-día-turno permitida.
-        self._create_decision_variables(solver)
-        # Impone que cada enfermero trabaje como máximo un turno por día.
-        self._add_uniqueness_constraints(solver)
-        # Impone que cada turno y día tenga al menos una persona cualificada.
-        self._add_coverage_constraints(solver)
-        # Añade las variables que miden el desajuste respecto a la demanda preferida.
-        self._add_demand_deviation_variables(solver)
-        # Añade las variables que miden incumplimientos de los límites de asignación.
-        self._add_assignment_deviation_variables(solver)
-        self._add_streak_penalty_variables(solver)
-        self._add_preference_terms(solver)
-        # Define la suma de desviaciones como objetivo a minimizar.
-        self._set_objective(solver)
-        # Finaliza la medición de construcción antes de reservar tiempo de búsqueda.
-        t2 = time.time()
-        # Calcula el tiempo restante sin permitir un límite cero para el solver.
-        remaining_time = max(1, int(self.time_deadline - (t2 - t1)))
-        # OR-Tools recibe el límite en milisegundos, no en segundos.
-        solver.SetTimeLimit(remaining_time * 1000)
-        # Resuelve el modelo dentro del tiempo disponible.
-        result_type = solver.Solve()
-        # Solo acepta soluciones óptimas o factibles; estados como INFEASIBLE
-        # y UNKNOWN no deben producir una solución con apariencia de válida.
-        if result_type not in (
-            pywraplp.Solver.OPTIMAL,
-            pywraplp.Solver.FEASIBLE,
+        solver.SetNumThreads(1)
+        for build in (
+            self._create_decision_variables,
+            self._add_uniqueness_constraints,
+            self._add_coverage_constraints,
+            self._add_demand_deviation_variables,
+            self._add_assignment_deviation_variables,
+            self._add_streak_penalty_variables,
+            self._add_weekend_penalty_terms,
+            self._add_preference_terms,
+            self._set_objective,
         ):
-            # Marca explícitamente que no existe una solución utilizable.
-            self.best_solution = None
-            return
-        # Guarda el valor oficial del objetivo sin volver a consultar masivamente
-        # las variables auxiliares, lo que evita problemas del backend tras resolver.
-        self.objective_value = solver.Objective().Value()
-        # Traduce las variables binarias activas al formato externo del torneo.
-        self.best_solution = self._extract_solution()
+            if time.monotonic() >= deadline:
+                return None
+            build(solver)
+        return solver
 
     def _create_decision_variables(self, solver):
         # Recorre cada combinación posible de enfermero, día y turno.
@@ -344,6 +369,63 @@ class MILP:
                 beginning = self._all_match_indicator(solver, literals, f"{prefix}_start_{start}")
                 terms.append((beginning, -maximum))
 
+    def _add_weekend_penalty_terms(self, solver):
+        """Añade una unidad por cada incumplimiento en cada par sábado-domingo."""
+        for nurse_index, nurse in enumerate(self.nurses):
+            complete_weekends = bool(nurse.get("complete_weekends"))
+            same_shift_weekend = bool(nurse.get("same_shift_weekend"))
+            if not complete_weekends and not same_shift_weekend:
+                continue
+
+            working = self._working_days(solver, nurse_index, nurse)
+            for weekend_index, (saturday, sunday) in enumerate(
+                weekend_pairs(self.number_of_days)
+            ):
+                if complete_weekends:
+                    for label, literals in (
+                        (
+                            "saturday_only",
+                            [working[saturday], 1 - working[sunday]],
+                        ),
+                        (
+                            "sunday_only",
+                            [1 - working[saturday], working[sunday]],
+                        ),
+                    ):
+                        indicator = self._all_match_indicator(
+                            solver,
+                            literals,
+                            f"complete_weekend_{nurse_index}_{weekend_index}_{label}",
+                        )
+                        self.weekend_terms["complete_weekends"].append(indicator)
+
+                if same_shift_weekend:
+                    for saturday_shift in self.shifts:
+                        saturday_id = saturday_shift["shift_id"]
+                        saturday_variable = self.variables.get(
+                            (nurse_index, saturday, saturday_id)
+                        )
+                        if saturday_variable is None:
+                            continue
+                        for sunday_shift in self.shifts:
+                            sunday_id = sunday_shift["shift_id"]
+                            if saturday_id == sunday_id:
+                                continue
+                            sunday_variable = self.variables.get(
+                                (nurse_index, sunday, sunday_id)
+                            )
+                            if sunday_variable is None:
+                                continue
+                            indicator = self._all_match_indicator(
+                                solver,
+                                [saturday_variable, sunday_variable],
+                                (
+                                    f"same_shift_weekend_{nurse_index}_"
+                                    f"{weekend_index}_{saturday_id}_{sunday_id}"
+                                ),
+                            )
+                            self.weekend_terms["same_shift_weekends"].append(indicator)
+
     def _add_preference_terms(self, solver):
         """Registra cada aparición de un patrón o incumplimiento de una petición."""
         days = range(self.number_of_days)
@@ -411,6 +493,8 @@ class MILP:
             *self.assignment_under.values(),
             *self.assignment_over.values(),
             *(indicator * weight for terms in self.streak_terms.values() for indicator, weight in terms),
+            *self.weekend_terms["complete_weekends"],
+            *self.weekend_terms["same_shift_weekends"],
             *(term for terms in self.preference_terms.values() for term in terms),
         ]))
 

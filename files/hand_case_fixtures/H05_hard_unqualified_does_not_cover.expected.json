@@ -1,0 +1,27 @@
+{
+ "schedule": [
+  [
+   "H",
+   "H"
+  ]
+ ],
+ "feasible": false,
+ "penalties": {
+  "demand": 0,
+  "assignments": 0,
+  "working_streaks": 0,
+  "free_streaks": 0,
+  "complete_weekends": 0,
+  "same_shift_weekends": 0,
+  "unwanted_patterns": 0,
+  "days_off": 0,
+  "shift_off": 0
+ },
+ "total_penalty": null,
+ "violations": [
+  "nurse 0 lacks 'HeadNurse' for shift 'H' on day 0",
+  "nurse 0 lacks 'HeadNurse' for shift 'H' on day 1",
+  "shift 'H' has no qualified nurse on day 0",
+  "shift 'H' has no qualified nurse on day 1"
+ ]
+}

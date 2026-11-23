@@ -1,0 +1,64 @@
+{
+ "number_of_days": 14,
+ "skills": [
+  "Nurse"
+ ],
+ "shifts": [
+  {
+   "shift_id": "E",
+   "needed_skill": "Nurse",
+   "demand": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2
+   ]
+  }
+ ],
+ "nurses": [
+  {
+   "nurse_id": 0,
+   "skills": [
+    "Nurse"
+   ],
+   "days_off_requests": [],
+   "shift_off_requests": [],
+   "max_assignments": 14,
+   "min_assignments": 0,
+   "min_consecutive_days": 0,
+   "max_consecutive_days": 14,
+   "max_consecutive_free_days": 14,
+   "min_consecutive_free_days": 0,
+   "complete_weekends": false,
+   "same_shift_weekend": false,
+   "unwanted_patterns": []
+  },
+  {
+   "nurse_id": 1,
+   "skills": [
+    "Nurse"
+   ],
+   "days_off_requests": [],
+   "shift_off_requests": [],
+   "max_assignments": 14,
+   "min_assignments": 0,
+   "min_consecutive_days": 0,
+   "max_consecutive_days": 14,
+   "max_consecutive_free_days": 14,
+   "min_consecutive_free_days": 0,
+   "complete_weekends": false,
+   "same_shift_weekend": false,
+   "unwanted_patterns": []
+  }
+ ]
+}

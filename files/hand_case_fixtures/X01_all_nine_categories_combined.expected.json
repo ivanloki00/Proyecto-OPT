@@ -1,0 +1,45 @@
+{
+ "schedule": [
+  [
+   "E",
+   "E",
+   "E",
+   "E",
+   "E",
+   "E",
+   "E"
+  ],
+  [
+   "L",
+   "L",
+   "L",
+   "L",
+   "OFF",
+   "L",
+   "OFF"
+  ],
+  [
+   "L",
+   "L",
+   "L",
+   "L",
+   "L",
+   "E",
+   "L"
+  ]
+ ],
+ "feasible": true,
+ "penalties": {
+  "demand": 3,
+  "assignments": 2,
+  "working_streaks": 5,
+  "free_streaks": 2,
+  "complete_weekends": 1,
+  "same_shift_weekends": 1,
+  "unwanted_patterns": 2,
+  "days_off": 1,
+  "shift_off": 1
+ },
+ "total_penalty": 18.0,
+ "violations": []
+}

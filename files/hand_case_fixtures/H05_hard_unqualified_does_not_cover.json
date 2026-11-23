@@ -1,0 +1,36 @@
+{
+ "number_of_days": 2,
+ "skills": [
+  "Nurse",
+  "HeadNurse"
+ ],
+ "shifts": [
+  {
+   "shift_id": "H",
+   "needed_skill": "HeadNurse",
+   "demand": [
+    1,
+    1
+   ]
+  }
+ ],
+ "nurses": [
+  {
+   "nurse_id": 0,
+   "skills": [
+    "Nurse"
+   ],
+   "days_off_requests": [],
+   "shift_off_requests": [],
+   "max_assignments": 2,
+   "min_assignments": 0,
+   "min_consecutive_days": 0,
+   "max_consecutive_days": 2,
+   "max_consecutive_free_days": 2,
+   "min_consecutive_free_days": 0,
+   "complete_weekends": false,
+   "same_shift_weekend": false,
+   "unwanted_patterns": []
+  }
+ ]
+}

@@ -3,7 +3,9 @@
 Desde la raíz del repositorio: python -B Issues-Camilo/tarea12_rachas.py
 Requiere OR-Tools con SCIP. Se reutiliza la instancia sintética disponible en
 files/test_schedule_evaluator.py. Las expectativas se calculan a mano y se
-comprueban también con el evaluador común.
+comprueban también con el evaluador común. Los casos de referencia del issue
+#11 se verifican además en files/test_milp_hand_cases.py, que compara ambas
+familias de rachas por separado.
 
 Formulación usada en files/milp.py
 ---------------------------------

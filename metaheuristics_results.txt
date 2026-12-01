@@ -1,0 +1,24 @@
+local search:
+Instancia:       c:/Users/Lidia/Downloads/files (3)/01.json
+Tiempo total:    118.999 s / 120 s
+Motivo parada:   deadline
+Factible:        True
+Dimensiones:     49 enfermeros x 28 días
+Penalización:    205.0
+Desglose:        {'demand': 79, 'assignments': 72, 'working_streaks': 3, 'free_streaks': 0, 'complete_weekends': 10, 'same_shift_weekends': 6, 'unwanted_patterns': 0, 'days_off': 33, 'shift_off': 2}
+
+baseline random search
+Tiempo total:    119.506 s / 120 s
+Motivo parada:   time_limit
+Factible:        True
+Dimensiones:     49 enfermeros x 28 días
+Penalización:    641.0
+Desglose:        {'demand': 0, 'assignments': 193, 'working_streaks': 44, 'free_streaks': 10, 'complete_weekends': 80, 'same_shift_weekends': 27, 'unwanted_patterns': 18, 'days_off': 246, 'shift_off': 23}
+
+baseline genetic algorithm
+Tiempo total:    119.491 s / 120 s
+Motivo parada:   time_limit
+Factible:        True
+Dimensiones:     49 enfermeros x 28 días
+Penalización:    550.0
+Desglose:        {'demand': 0, 'assignments': 160, 'working_streaks': 24, 'free_streaks': 1, 'complete_weekends': 80, 'same_shift_weekends': 27, 'unwanted_patterns': 10, 'days_off': 227, 'shift_off': 21}

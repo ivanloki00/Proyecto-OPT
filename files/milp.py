@@ -1,146 +1,63 @@
-# Importa la interfaz de OR-Tools para crear variables, restricciones y objetivos
-# lineales y para ejecutar el solver MILP seleccionado.
-from ortools.linear_solver import pywraplp
-from schedule_evaluator import weekend_pairs
-# Importa el módulo estándar que permite leer las instancias almacenadas en JSON.
+"""Modelo MILP de asignación de turnos con OR-Tools."""
+
 import json
-# Importa funciones de tiempo para descontar del límite la construcción del modelo.
 import time
+
+from ortools.linear_solver import pywraplp
+
+from schedule_evaluator import weekend_pairs
 
 OFF = "OFF"
 MAX_RUN_SECONDS = 120
 
 
-# ============================================================================
-# Modelo MILP incremental con restricciones duras y penalizaciones blandas.
-# ============================================================================
 class MILP:
-    """
-    Resuelve el problema de asignación de turnos mediante un modelo MILP.
+    """Construye y resuelve el modelo con la interfaz del torneo."""
 
-    La formulación mantiene las dos restricciones duras y minimiza las
-    desviaciones de demanda, asignaciones, rachas, fines de semana, patrones
-    y peticiones.
-    Los métodos públicos y la representación devuelta conservan la interfaz
-    obligatoria del torneo.
-    """
-
-    def read_problem_instance(self, problem_path):
-        """
-        Lee la instancia y prepara los datos necesarios para construir el modelo.
-
-        La construcción del solver se mantiene en :meth:`run`, de modo que este
-        método solo realiza lectura, validación estructural e inicialización de
-        contenedores internos.
-        """
-        # Abre la instancia únicamente para preparar los datos del problema.
-        with open(problem_path, encoding="utf-8") as instance_file:
-            # Convierte el contenido JSON en un diccionario Python.
-            instance = json.load(instance_file)
-
-        # Rechaza ficheros con una estructura raíz incompatible con el modelo.
-        if not isinstance(instance, dict):
-            raise ValueError("The problem instance must contain a JSON object")
-        # Conserva la instancia completa para que otros métodos puedan consultarla.
-        self.instance = instance
-        # Guarda el número de días para dimensionar los bucles y los horarios.
-        self.number_of_days = instance["number_of_days"]
-        # Guarda la definición de cada turno, incluida su habilidad y demanda diaria.
-        self.shifts = instance["shifts"]
-        # Guarda la información de cada enfermero y sus límites contractuales.
-        self.nurses = instance["nurses"]
-        # Crea un acceso directo por identificador para futuras restricciones.
-        self.shift_by_id = {shift["shift_id"]: shift for shift in self.shifts}
-        # Inicializa el contenedor de variables binarias de asignación.
-        self.variables = {}
-        # Inicializa las variables de desviación de demanda de cada día y turno.
-        self.demand_deviations = {}
-        # Inicializa las desviaciones por trabajar menos del mínimo contractual.
-        self.assignment_under = {}
-        # Inicializa las desviaciones por trabajar más del máximo contractual.
-        self.assignment_over = {}
-        self.streak_terms = {"working_streaks": [], "free_streaks": []}
-        self.weekend_terms = {
-            "complete_weekends": [],
-            "same_shift_weekends": [],
-        }
-        self.preference_terms = {"unwanted_patterns": [], "days_off": [], "shift_off": []}
-        
-
-    def get_best_solution(self):
-        """
-        Devuelve una copia de la mejor solución en el formato del torneo.
-
-        Cada fila representa un enfermero y cada posición de la fila representa
-        un día. El valor es el identificador del turno trabajado o ``"OFF"``.
-        """
-        # Si el solver no encontró una solución aceptable, devuelve el formato
-        # vacío esperado por la interfaz en vez de exponer un atributo inexistente.
-        if self.best_solution is None:
-            return []
-        # Devuelve una copia independiente de cada fila para impedir que el código
-        # externo modifique accidentalmente la mejor solución almacenada.
-        return [row[:] for row in self.best_solution]
-
-
-    def run(self):
-        """Ejecuta lectura, construcción, resolución y extracción con un límite común."""
-        started = time.monotonic()
-        budget = min(self.time_deadline, MAX_RUN_SECONDS)
-        deadline = started + budget
+    def __init__(self, time_deadline, problem_path, solver_type="SCIP", **kwargs):
+        self.problem_path = problem_path
+        self.time_deadline = time_deadline
+        self.solver_type = solver_type
         self.best_solution = None
         self.objective_value = None
-        self.solver_status = None
-        self.deadline_reached = False
-        self.phase_seconds = dict.fromkeys(("read", "build", "solve", "extract", "total"))
 
-        try:
-            self.read_problem_instance(self.problem_path)
-            build_started = time.monotonic()
-            self.phase_seconds["read"] = build_started - started
-            if build_started >= deadline:
-                return
+    # 1. Datos de la instancia e índices del modelo.
+    def read_problem_instance(self, problem_path):
+        with open(problem_path, encoding="utf-8") as instance_file:
+            instance = json.load(instance_file)
 
-            solver = self._build_model(deadline)
-            self.phase_seconds["build"] = time.monotonic() - build_started
-            if solver is None:
-                return
+        if not isinstance(instance, dict):
+            raise ValueError("The problem instance must contain a JSON object")
 
-            # Reserva una parte del presupuesto para extraer y devolver el horario.
-            reserve = min(1.0, budget * 0.05)
-            milliseconds = int((deadline - time.monotonic() - reserve) * 1000)
-            if milliseconds < 1:
-                self.deadline_reached = True
-                return
+        self.instance = instance
+        self.number_of_days = instance["number_of_days"]
+        self.shifts = instance["shifts"]
+        self.nurses = instance["nurses"]
+        self.shift_by_id = {shift["shift_id"]: shift for shift in self.shifts}
 
-            solver.SetTimeLimit(milliseconds)
-            solve_started = time.monotonic()
-            self.solver_status = solver.Solve()
-            extract_started = time.monotonic()
-            self.phase_seconds["solve"] = extract_started - solve_started
-            if extract_started >= deadline or self.solver_status not in (
-                pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
-            ):
-                return
-
-            self.objective_value = solver.Objective().Value()
-            self.best_solution = self._extract_solution()
-            self.phase_seconds["extract"] = time.monotonic() - extract_started
-        finally:
-            finished = time.monotonic()
-            self.phase_seconds["total"] = finished - started
-            if finished >= deadline:
-                self.deadline_reached = True
-                self.best_solution = None
-                self.objective_value = None
+        self.variables = {}
+        self.demand_deviations = {}
+        self.assignment_under = {}
+        self.assignment_over = {}
+        self.streak_terms = {"working_streaks": [], "free_streaks": []}
+        self.weekend_terms = {"complete_weekends": [], "same_shift_weekends": []}
+        self.preference_terms = {"unwanted_patterns": [], "days_off": [], "shift_off": []}
 
     def _build_model(self, deadline):
+        """Genera el modelo por etapas como en el ejercicio de compras del Lab 3."""
+        # 2. Creación del solver.
         solver = pywraplp.Solver.CreateSolver(self.solver_type)
         if solver is None:
             raise RuntimeError(f"Unable to create solver {self.solver_type!r}")
         solver.SetNumThreads(1)
-        for build in (
-            self._create_decision_variables,
+
+        # 3. Variables de decisión.
+        if time.monotonic() >= deadline:
+            return None
+        self._create_decision_variables(solver)
+
+        # 4. Restricciones duras y linealización de penalizaciones.
+        for add_constraints in (
             self._add_uniqueness_constraints,
             self._add_coverage_constraints,
             self._add_demand_deviation_variables,
@@ -148,163 +65,95 @@ class MILP:
             self._add_streak_penalty_variables,
             self._add_weekend_penalty_terms,
             self._add_preference_terms,
-            self._set_objective,
         ):
             if time.monotonic() >= deadline:
                 return None
-            build(solver)
+            add_constraints(solver)
+
+        # 5. Función objetivo.
+        if time.monotonic() >= deadline:
+            return None
+        self._set_objective(solver)
         return solver
 
     def _create_decision_variables(self, solver):
-        # Recorre cada combinación posible de enfermero, día y turno.
+        # x[n, d, s] vale 1 si el enfermero n trabaja el turno s el día d.
         for nurse_index, nurse in enumerate(self.nurses):
-            # Convierte las habilidades a conjunto para comprobar pertenencia en O(1).
-            nurse_skills = set(nurse["skills"])
+            skills = set(nurse["skills"])
             for day in range(self.number_of_days):
                 for shift in self.shifts:
-                    # Obtiene el identificador estable usado en la solución externa.
-                    shift_id = shift["shift_id"]
-                    # No crea variables imposibles: un enfermero sin la habilidad
-                    # requerida nunca puede cubrir este turno.
-                    if shift["needed_skill"] not in nurse_skills:
-                        continue
-                    # La clave identifica de forma única una asignación permitida.
-                    key = (nurse_index, day, shift_id)
-                    # Una variable igual a uno significa que el enfermero trabaja
-                    # ese turno concreto durante ese día.
-                    self.variables[key] = solver.BoolVar(
-                        f"work_{nurse_index}_{day}_{shift_id}"
-                    )
+                    if shift["needed_skill"] in skills:
+                        shift_id = shift["shift_id"]
+                        self.variables[nurse_index, day, shift_id] = solver.BoolVar(
+                            f"work_{nurse_index}_{day}_{shift_id}"
+                        )
 
     def _add_uniqueness_constraints(self, solver):
-        # Crea una restricción independiente para cada enfermero y cada día.
+        # H1. Para cada enfermero y día, sum_s x[n, d, s] <= 1.
         for nurse_index in range(len(self.nurses)):
             for day in range(self.number_of_days):
-                # La suma de turnos del enfermero queda acotada entre cero y uno.
-                constraint = solver.Constraint(0, 1)
+                uniqueness = solver.Constraint(0, 1, f"H1_uniqueness_{nurse_index}_{day}")
                 for shift in self.shifts:
-                    # Recupera la variable si el enfermero está cualificado para ella.
-                    variable = self.variables.get(
-                        (nurse_index, day, shift["shift_id"])
-                    )
-                    # Las variables inexistentes representan asignaciones prohibidas
-                    # y, por tanto, no deben añadirse a la restricción.
+                    variable = self.variables.get((nurse_index, day, shift["shift_id"]))
                     if variable is not None:
-                        constraint.SetCoefficient(variable, 1)
+                        uniqueness.SetCoefficient(variable, 1)
 
     def _add_coverage_constraints(self, solver):
-        # Crea una cobertura mínima para cada combinación de día y turno.
+        # H2. Para cada día y turno, sum_n x[n, d, s] >= 1 entre los cualificados.
         for day in range(self.number_of_days):
             for shift in self.shifts:
-                # Exige al menos una persona cualificada y permite cualquier exceso.
-                constraint = solver.Constraint(1, solver.infinity())
-                # Extrae los datos necesarios para filtrar candidatos.
                 shift_id = shift["shift_id"]
-                required_skill = shift["needed_skill"]
-                for nurse_index, nurse in enumerate(self.nurses):
-                    # Un enfermero sin la habilidad no puede contribuir a la cobertura.
-                    if required_skill not in set(nurse["skills"]):
-                        continue
-                    # La poda anterior garantiza que esta variable existe.
-                    variable = self.variables[(nurse_index, day, shift_id)]
-                    # Cada enfermero cualificado aporta una unidad de cobertura.
-                    constraint.SetCoefficient(variable, 1)
+                coverage = solver.Constraint(1, solver.infinity(), f"H2_coverage_{day}_{shift_id}")
+                for nurse_index in range(len(self.nurses)):
+                    variable = self.variables.get((nurse_index, day, shift_id))
+                    if variable is not None:
+                        coverage.SetCoefficient(variable, 1)
 
     def _add_demand_deviation_variables(self, solver):
-        # Modela el valor absoluto de la diferencia entre cobertura y demanda
-        # mediante dos desigualdades lineales y una variable no negativa.
+        # S1. La desviación domina cobertura - demanda y demanda - cobertura.
         for day in range(self.number_of_days):
             for shift in self.shifts:
-                # Identifica el turno y obtiene su demanda preferida para ese día.
                 shift_id = shift["shift_id"]
                 preferred = shift["demand"][day]
-                # Esta variable mide tanto déficit como exceso respecto a preferred.
-                deviation = solver.IntVar(
-                    0,
-                    solver.infinity(),
-                    f"demand_deviation_{day}_{shift_id}",
-                )
-                # Guarda la variable para incluirla posteriormente en el objetivo.
-                self.demand_deviations[(day, shift_id)] = deviation
-                # Primera desigualdad: cobertura - desviación <= demanda.
-                constraint = solver.Constraint(-solver.infinity(), preferred)
-                constraint.SetCoefficient(deviation, -1)
-                for nurse_index, nurse in enumerate(self.nurses):
-                    # Solo cuenta enfermeros que pueden cubrir la habilidad del turno.
-                    if shift["needed_skill"] not in set(nurse["skills"]):
-                        continue
-                    # Recupera la variable binaria de esa asignación cualificada.
-                    variable = self.variables[(nurse_index, day, shift_id)]
-                    # Suma la cobertura en la desigualdad superior.
-                    constraint.SetCoefficient(variable, 1)
+                deviation = solver.IntVar(0, solver.infinity(), f"demand_deviation_{day}_{shift_id}")
+                self.demand_deviations[day, shift_id] = deviation
 
-                # Segunda desigualdad: desviación >= demanda - cobertura.
-                constraint = solver.Constraint(-solver.infinity(), -preferred)
-                # El signo negativo transforma la desigualdad en la forma lineal
-                # necesaria para representar la parte inferior del valor absoluto.
-                constraint.SetCoefficient(deviation, -1)
-                for nurse_index, nurse in enumerate(self.nurses):
-                    # Vuelve a filtrar por habilidad para contar exactamente
-                    # las mismas asignaciones que en la primera desigualdad.
-                    if shift["needed_skill"] not in set(nurse["skills"]):
-                        continue
-                    # Recupera la variable de cobertura asociada.
-                    variable = self.variables[(nurse_index, day, shift_id)]
-                    # Resta la cobertura para acotar la desviación por abajo.
-                    constraint.SetCoefficient(variable, -1)
+                excess = solver.Constraint(
+                    -solver.infinity(), preferred, f"S1_demand_excess_{day}_{shift_id}"
+                )
+                shortage = solver.Constraint(
+                    -solver.infinity(), -preferred, f"S1_demand_shortage_{day}_{shift_id}"
+                )
+                excess.SetCoefficient(deviation, -1)
+                shortage.SetCoefficient(deviation, -1)
+                for nurse_index in range(len(self.nurses)):
+                    variable = self.variables.get((nurse_index, day, shift_id))
+                    if variable is not None:
+                        excess.SetCoefficient(variable, 1)
+                        shortage.SetCoefficient(variable, -1)
 
     def _add_assignment_deviation_variables(self, solver):
-        # Modela por separado el déficit y el exceso de asignaciones de cada enfermero.
+        # S2. Asignaciones + déficit >= mínimo; asignaciones - exceso <= máximo.
         for nurse_index, nurse in enumerate(self.nurses):
-            # Variable no negativa para asignaciones por debajo del mínimo.
-            under = solver.IntVar(
-                0,
-                solver.infinity(),
-                f"assignment_under_{nurse_index}",
-            )
-            # Variable no negativa para asignaciones por encima del máximo.
-            over = solver.IntVar(
-                0,
-                solver.infinity(),
-                f"assignment_over_{nurse_index}",
-            )
-            # Conserva ambas variables para incorporarlas al objetivo.
+            under = solver.IntVar(0, solver.infinity(), f"assignment_under_{nurse_index}")
+            over = solver.IntVar(0, solver.infinity(), f"assignment_over_{nurse_index}")
             self.assignment_under[nurse_index] = under
             self.assignment_over[nurse_index] = over
 
-            # Impone: asignaciones + under >= mínimo contractual.
-            constraint = solver.Constraint(
-                nurse["min_assignments"],
-                solver.infinity(),
+            minimum = solver.Constraint(
+                nurse["min_assignments"], solver.infinity(), f"S2_assignments_min_{nurse_index}"
             )
-            # Un déficit positivo compensa las asignaciones que faltan.
-            constraint.SetCoefficient(under, 1)
+            maximum = solver.Constraint(
+                -solver.infinity(), nurse["max_assignments"], f"S2_assignments_max_{nurse_index}"
+            )
+            minimum.SetCoefficient(under, 1)
+            maximum.SetCoefficient(over, -1)
             for day in range(self.number_of_days):
                 for shift in self.shifts:
-                    # Solo suma variables existentes, es decir, turnos permitidos.
-                    variable = self.variables.get(
-                        (nurse_index, day, shift["shift_id"])
-                    )
+                    variable = self.variables.get((nurse_index, day, shift["shift_id"]))
                     if variable is not None:
-                        # Cada turno trabajado incrementa el total contractual.
-                        constraint.SetCoefficient(variable, 1)
-
-            # Impone: asignaciones - over <= máximo contractual.
-            constraint = solver.Constraint(
-                -solver.infinity(),
-                nurse["max_assignments"],
-            )
-            # Un exceso positivo permite representar asignaciones por encima del máximo.
-            constraint.SetCoefficient(over, -1)
-            for day in range(self.number_of_days):
-                for shift in self.shifts:
-                    # Busca las mismas variables binarias para mantener el mismo total.
-                    variable = self.variables.get(
-                        (nurse_index, day, shift["shift_id"])
-                    )
-                    if variable is not None:
-                        # Cada asignación resta margen disponible frente al máximo.
-                        constraint.SetCoefficient(variable, 1)
+                        minimum.SetCoefficient(variable, 1)
+                        maximum.SetCoefficient(variable, 1)
 
     def _working_days(self, solver, nurse_index, nurse):
         skills = set(nurse["skills"])
@@ -318,7 +167,7 @@ class MILP:
         ]
 
     def _add_streak_penalty_variables(self, solver):
-        """Modela las dos familias sobre trabajo diario y su complemento."""
+        """S3 y S4. Modela las rachas sobre días trabajados y su complemento."""
         for nurse_index, nurse in enumerate(self.nurses):
             working = self._working_days(solver, nurse_index, nurse)
             self._add_streak_terms(
@@ -370,7 +219,7 @@ class MILP:
                 terms.append((beginning, -maximum))
 
     def _add_weekend_penalty_terms(self, solver):
-        """Añade una unidad por cada incumplimiento en cada par sábado-domingo."""
+        """S5 y S6. Añade una unidad por incumplimiento en cada par sábado-domingo."""
         for nurse_index, nurse in enumerate(self.nurses):
             complete_weekends = bool(nurse.get("complete_weekends"))
             same_shift_weekend = bool(nurse.get("same_shift_weekend"))
@@ -427,7 +276,7 @@ class MILP:
                             self.weekend_terms["same_shift_weekends"].append(indicator)
 
     def _add_preference_terms(self, solver):
-        """Registra cada aparición de un patrón o incumplimiento de una petición."""
+        """S7, S8 y S9. Cuenta patrones y peticiones incumplidas."""
         days = range(self.number_of_days)
         for nurse_index, nurse in enumerate(self.nurses):
             patterns = nurse.get("unwanted_patterns", [])
@@ -480,71 +329,102 @@ class MILP:
         """Devuelve 1 exactamente cuando todas las expresiones binarias valen 1."""
         indicator = solver.NumVar(0, 1, name)
         total = solver.Sum(literals)
-        solver.Add(indicator >= total - len(literals) + 1)
-        for literal in literals:
-            solver.Add(indicator <= literal)
+        solver.Add(indicator >= total - len(literals) + 1, f"{name}_lower")
+        for index, literal in enumerate(literals):
+            solver.Add(indicator <= literal, f"{name}_upper_{index}")
         return indicator
 
     def _set_objective(self, solver):
-        # Sumar las expresiones conserva el coste de peticiones repetidas y
-        # acumula los coeficientes si una asignación incumple varias familias.
-        solver.Minimize(solver.Sum([
-            *self.demand_deviations.values(),
-            *self.assignment_under.values(),
-            *self.assignment_over.values(),
-            *(indicator * weight for terms in self.streak_terms.values() for indicator, weight in terms),
-            *self.weekend_terms["complete_weekends"],
-            *self.weekend_terms["same_shift_weekends"],
-            *(term for terms in self.preference_terms.values() for term in terms),
-        ]))
+        # Cada familia del evaluador aporta una unidad por desviación u ocurrencia.
+        demand = solver.Sum(self.demand_deviations.values())  # S1
+        assignments = solver.Sum(self.assignment_under.values()) + solver.Sum(
+            self.assignment_over.values()
+        )  # S2
+        working_streaks = solver.Sum(
+            indicator * weight for indicator, weight in self.streak_terms["working_streaks"]
+        )  # S3
+        free_streaks = solver.Sum(
+            indicator * weight for indicator, weight in self.streak_terms["free_streaks"]
+        )  # S4
+        complete_weekends = solver.Sum(self.weekend_terms["complete_weekends"])  # S5
+        same_shift_weekends = solver.Sum(self.weekend_terms["same_shift_weekends"])  # S6
+        patterns = solver.Sum(self.preference_terms["unwanted_patterns"])  # S7
+        days_off = solver.Sum(self.preference_terms["days_off"])  # S8
+        shift_off = solver.Sum(self.preference_terms["shift_off"])  # S9
+
+        # La suma combina los coeficientes cuando una variable aparece varias veces.
+        solver.Minimize(solver.Sum((
+            demand, assignments, working_streaks, free_streaks, complete_weekends,
+            same_shift_weekends, patterns, days_off, shift_off,
+        )))
+
+    def run(self):
+        """Ejecuta lectura, construcción, resolución y extracción con un límite común."""
+        started = time.monotonic()
+        budget = min(self.time_deadline, MAX_RUN_SECONDS)
+        deadline = started + budget
+        self.best_solution = None
+        self.objective_value = None
+        self.solver_status = None
+        self.deadline_reached = False
+        self.phase_seconds = dict.fromkeys(("read", "build", "solve", "extract", "total"))
+
+        try:
+            self.read_problem_instance(self.problem_path)
+            build_started = time.monotonic()
+            self.phase_seconds["read"] = build_started - started
+            if build_started >= deadline:
+                return
+
+            solver = self._build_model(deadline)
+            self.phase_seconds["build"] = time.monotonic() - build_started
+            if solver is None:
+                return
+
+            # Reserva una parte del presupuesto para extraer y devolver el horario.
+            reserve = min(1.0, budget * 0.05)
+            milliseconds = int((deadline - time.monotonic() - reserve) * 1000)
+            if milliseconds < 1:
+                self.deadline_reached = True
+                return
+
+            # 6. Resolución y lectura del estado del solver.
+            solver.SetTimeLimit(milliseconds)
+            solve_started = time.monotonic()
+            self.solver_status = solver.Solve()
+            extract_started = time.monotonic()
+            self.phase_seconds["solve"] = extract_started - solve_started
+            if extract_started >= deadline or self.solver_status not in (
+                pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
+            ):
+                return
+
+            # 7. Lectura del objetivo y del horario de un incumbente válido.
+            self.objective_value = solver.Objective().Value()
+            self.best_solution = self._extract_solution()
+            self.phase_seconds["extract"] = time.monotonic() - extract_started
+        finally:
+            finished = time.monotonic()
+            self.phase_seconds["total"] = finished - started
+            if finished >= deadline:
+                self.deadline_reached = True
+                self.best_solution = None
+                self.objective_value = None
 
     def _extract_solution(self):
-        # Construye una matriz con una fila por enfermero y una columna por día.
-        solution = []
-        for nurse_index in range(len(self.nurses)):
-            # Empieza cada horario suponiendo que el enfermero descansa ese día.
-            nurse_schedule = []
+        solution = [[OFF] * self.number_of_days for _ in self.nurses]
+        for nurse_index, schedule in enumerate(solution):
             for day in range(self.number_of_days):
-                assigned_shift = OFF
                 for shift in self.shifts:
-                    # Consulta únicamente variables que fueron creadas por habilidad.
-                    variable = self.variables.get(
-                        (nurse_index, day, shift["shift_id"])
-                    )
-                    # Un valor superior a 0.5 se interpreta como variable binaria activa.
+                    shift_id = shift["shift_id"]
+                    variable = self.variables.get((nurse_index, day, shift_id))
                     if variable is not None and variable.solution_value() > 0.5:
-                        # Conserva el identificador del turno exigido por el torneo.
-                        assigned_shift = shift["shift_id"]
-                        # La unicidad diaria garantiza que no hay que buscar otro turno.
+                        schedule[day] = shift_id
                         break
-                # Añade el turno elegido o OFF a la secuencia del enfermero.
-                nurse_schedule.append(assigned_shift)
-            # Añade la secuencia completa a la solución externa.
-            solution.append(nurse_schedule)
         return solution
 
-    def __init__(self,time_deadline,problem_path, solver_type='SCIP', **kwargs):
-        """
-        Class initializer. It takes as an argument the maximum computation time (in seconds), controlled externally, and the path that contains the problem instance to be solved
-        YOU CAN MODIFY THE HEADER TO INCLUDE OPTIONAL PARAMETERS WITH DEFAULT VALUES ( e.g., __init__(self, time_deadline, problem_path, mut_prob=0.5) )
-        You should configure the algorithm before its execution in this method (i.e., hyperparameter values, data structure initialization, etc.)
-        Args:
-            problem_path: String that contains the path to the file that describes the problem instance
-            time_deadline: Computation time limit for the metaheuristic
-            kwargs: Other arguments can be passed to the algorithm using key-value pairs. For instance, Metaheuristic(20, 'instance1.txt', mut_prob=0.3) would call the initializer with 20 seconds, for reading the instance1.txt file and passing an optional parameter of mut_prob=0.3
-        """
-        # Conserva la ruta que run() debe cargar al comenzar cada ejecución.
-        self.problem_path = problem_path
-        # Inicializa la mejor solución como inexistente hasta que el solver termine.
-        self.best_solution = None
-        # Guarda el límite global de cálculo recibido por la interfaz del torneo.
-        self.time_deadline = time_deadline
-        # Guarda el nombre del backend MILP que debe crear OR-Tools.
-        self.solver_type = solver_type
-        # Permitirá consultar el valor del objetivo después de una resolución válida.
-        self.objective_value = None
-
-
-
-
-    
+    def get_best_solution(self):
+        """Devuelve una copia del horario en el formato del torneo."""
+        if self.best_solution is None:
+            return []
+        return [row[:] for row in self.best_solution]

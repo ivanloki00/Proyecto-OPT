@@ -1,10 +1,10 @@
 """Metaheuristic (tournament interface): feasible construction + simple descent.
 
-SINGLE FILE.  This module imports nothing but the Python standard library: the evaluator
-(section 1, a verbatim copy of ``schedule_evaluator.py``), the feasible construction
-(section 2), the local search (section 3) and the ``Metaheuristic`` class (section 4)
-all live here.  ``test_embedded_evaluator.py`` fails if section 1 and
-``schedule_evaluator.py`` ever drift apart.
+SINGLE FILE, SINGLE CLASS.  Apart from the imports (standard library only) everything lives
+inside the ``Metaheuristic`` class, as the course template requires: the evaluator
+(section 1, the logic of ``schedule_evaluator.py``), the feasible construction (section 2)
+and the local search (section 3) are nested classes and static methods of it.  Outside the
+class they are reached as ``Metaheuristic.<name>``.
 
 Cycle executed by ``run()`` (all of it inside one time budget):
 
@@ -58,1263 +58,6 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, NamedTuple, Sequence
 
 
-# ###########################################################################
-# SECTION 1 - Evaluator: verbatim copy of schedule_evaluator.py (the shared
-# validation / evaluation rules).  Do not edit here: change schedule_evaluator.py
-# and copy the new text, then run test_embedded_evaluator.py.
-# ###########################################################################
-# Valor externo que representa un día sin turno asignado.
-OFF = "OFF"
-
-
-# ============================================================================
-# Resultados tipados para separar factibilidad, objetivo y diagnóstico.
-# ============================================================================
-@dataclass(frozen=True)
-class ValidationResult:
-    """Resultado de comprobar únicamente las restricciones duras.
-
-    ``feasible`` indica si el horario puede participar en la comparación de
-    calidad y ``violations`` conserva cada explicación para facilitar el
-    diagnóstico de soluciones incorrectas.
-    """
-
-    # Indica si no se ha encontrado ninguna violación dura.
-    feasible: bool
-    # Lista inmutable de mensajes que identifica las violaciones encontradas.
-    violations: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class EvaluationResult:
-    """Desglose completo de la evaluación de un horario.
-
-    ``penalties`` mantiene una entrada por cada componente de la función
-    objetivo definida en la especificación del proyecto.
-    """
-
-    # Reutiliza el resultado de factibilidad obtenido antes de puntuar.
-    feasible: bool
-    # Es infinito para soluciones infactibles y la suma de penalizaciones si no.
-    total_penalty: float
-    # Desglose auditable de demanda, asignaciones, rachas, fines de semana,
-    # patrones y peticiones.
-    penalties: Mapping[str, int]
-    # Conserva las explicaciones de las restricciones duras incumplidas.
-    violations: tuple[str, ...] = ()
-
-
-def validate_schedule(
-    schedule: Sequence[Sequence[str]],
-    instance: Mapping[str, Any],
-) -> ValidationResult:
-    """Comprueba dimensiones, habilidades, cobertura y unicidad diaria.
-
-    Las dimensiones inválidas son errores de entrada y generan ``ValueError``;
-    las restricciones duras incumplidas se devuelven como diagnósticos.
-    """
-    # Obtiene y valida el horizonte temporal declarado por la instancia.
-    days = _number_of_days(instance)
-    # Obtiene la lista de enfermeros que debe tener una fila por solución.
-    nurses = _nurses(instance)
-    # Obtiene los turnos que deben cubrirse cada día.
-    shifts = _shifts(instance)
-    # Indexa los turnos para validar rápidamente cada identificador externo.
-    shift_by_id = _shift_by_id(shifts)
-
-    # Comprueba que el número de filas coincide con el número de enfermeros.
-    if len(schedule) != len(nurses):
-        raise ValueError(
-            f"Expected {len(nurses)} nurse schedules, received {len(schedule)}"
-        )
-
-    # Acumula mensajes legibles sin detener la validación en la primera violación.
-    violations: list[str] = []
-    for nurse_index, nurse_schedule in enumerate(schedule):
-        # Cada fila debe contener exactamente una decisión por día.
-        if len(nurse_schedule) != days:
-            raise ValueError(
-                f"Nurse {nurse_index} schedule must contain {days} days, "
-                f"received {len(nurse_schedule)}"
-            )
-        # Convierte las habilidades del enfermero en conjunto para filtrar turnos.
-        nurse_skills = set(nurses[nurse_index].get("skills", []))
-        # Registra los turnos asignados en cada día para detectar duplicidades.
-        assigned_by_day: list[list[str]] = [[] for _ in range(days)]
-        for day, shift_id in enumerate(nurse_schedule):
-            # ``OFF`` es una decisión válida y no requiere más comprobaciones.
-            if shift_id == OFF:
-                continue
-            # Un identificador desconocido indica una solución mal formada.
-            if shift_id not in shift_by_id:
-                raise ValueError(f"Unknown shift {shift_id!r} at nurse {nurse_index}, day {day}")
-            # Registra la asignación para la comprobación de unicidad diaria.
-            assigned_by_day[day].append(shift_id)
-            # Recupera la habilidad necesaria para el turno elegido.
-            required_skill = shift_by_id[shift_id].get("needed_skill")
-            # Una persona sin la habilidad requerida provoca una violación dura.
-            if required_skill not in nurse_skills:
-                violations.append(
-                    f"nurse {nurse_index} lacks {required_skill!r} for "
-                    f"shift {shift_id!r} on day {day}"
-                )
-        for day, assignments in enumerate(assigned_by_day):
-            # Una fila externa normalmente codifica un turno por día; esta
-            # comprobación también protege la lógica frente a representaciones
-            # internas que pudieran contener más de una asignación.
-            if len(assignments) > 1:
-                violations.append(
-                    f"nurse {nurse_index} has multiple shifts on day {day}"
-                )
-
-    # Recorre cada requisito de cobertura de la instancia.
-    for day in range(days):
-        for shift in shifts:
-            # Identifica el turno y la habilidad que debe cubrirse.
-            shift_id = shift["shift_id"]
-            required_skill = shift.get("needed_skill")
-            # Busca al menos un enfermero que trabaje ese turno y esté cualificado.
-            covered = any(
-                schedule[nurse_index][day] == shift_id
-                and required_skill in set(nurses[nurse_index].get("skills", []))
-                for nurse_index in range(len(nurses))
-            )
-            # La ausencia de cobertura es una violación dura independiente.
-            if not covered:
-                violations.append(
-                    f"shift {shift_id!r} has no qualified nurse on day {day}"
-                )
-
-    # Un horario es factible exactamente cuando no contiene violaciones duras.
-    return ValidationResult(not violations, tuple(violations))
-
-
-def evaluate_schedule(
-    schedule: Sequence[Sequence[str]],
-    instance: Mapping[str, Any],
-) -> EvaluationResult:
-    """Devuelve factibilidad y las nueve componentes del objetivo.
-
-    Primero valida las restricciones duras y después calcula todas las
-    penalizaciones blandas, incluso cuando el horario resulta infactible, para
-    facilitar el diagnóstico durante las pruebas y los experimentos.
-    """
-    # Ejecuta la única validación común de las restricciones duras.
-    validation = validate_schedule(schedule, instance)
-    # Recupera las entidades necesarias para recorrer la solución.
-    nurses = _nurses(instance)
-    shifts = _shifts(instance)
-    shift_by_id = _shift_by_id(shifts)
-
-    # Inicializa explícitamente todas las componentes exigidas por el proyecto.
-    penalties = {
-        "demand": _demand_penalty(schedule, instance),
-        "assignments": 0,
-        "working_streaks": 0,
-        "free_streaks": 0,
-        "complete_weekends": 0,
-        "same_shift_weekends": 0,
-        "unwanted_patterns": 0,
-        "days_off": 0,
-        "shift_off": 0,
-    }
-
-    for nurse_index, nurse in enumerate(nurses):
-        # Selecciona la fila perteneciente al enfermero actual.
-        nurse_schedule = schedule[nurse_index]
-        # Convierte cada decisión en trabajado/reposo para evaluar rachas.
-        working = [shift_id != OFF for shift_id in nurse_schedule]
-        # Penaliza la distancia al intervalo contractual de asignaciones.
-        penalties["assignments"] += _range_deviation(
-            sum(working),
-            nurse.get("min_assignments"),
-            nurse.get("max_assignments"),
-        )
-        # Penaliza rachas de trabajo fuera de sus límites.
-        penalties["working_streaks"] += _streak_deviation(
-            working,
-            nurse.get("min_consecutive_days"),
-            nurse.get("max_consecutive_days"),
-        )
-        # Invierte el indicador para evaluar rachas consecutivas de descanso.
-        penalties["free_streaks"] += _streak_deviation(
-            [not is_working for is_working in working],
-            nurse.get("min_consecutive_free_days"),
-            nurse.get("max_consecutive_free_days"),
-        )
-        # Evalúa si cada fin de semana debe trabajarse completo.
-        penalties["complete_weekends"] += _complete_weekend_penalty(
-            nurse_schedule,
-            bool(nurse.get("complete_weekends")),
-        )
-        # Evalúa si los dos días trabajados del fin de semana usan el mismo turno.
-        penalties["same_shift_weekends"] += _same_shift_weekend_penalty(
-            nurse_schedule,
-            bool(nurse.get("same_shift_weekend")),
-        )
-        # Cuenta apariciones de secuencias de turnos no deseadas.
-        penalties["unwanted_patterns"] += _pattern_penalty(
-            nurse_schedule,
-            nurse.get("unwanted_patterns", []),
-        )
-        # Cada día solicitado como libre que aparece trabajado suma una unidad.
-        penalties["days_off"] += sum(
-            nurse_schedule[day] != OFF
-            for day in nurse.get("days_off_requests", [])
-        )
-        # Cada petición de turno libre que coincide con la planificación suma una unidad.
-        penalties["shift_off"] += sum(
-            0 <= request["day"] < len(nurse_schedule)
-            and nurse_schedule[request["day"]] == request["shift_type"]
-            for request in nurse.get("shift_off_requests", [])
-        )
-
-    # Suma todas las componentes para obtener el objetivo informativo completo.
-    total = sum(penalties.values())
-    # La calidad numérica solo es válida si las restricciones duras se cumplen.
-    return EvaluationResult(
-        feasible=validation.feasible,
-        total_penalty=float(total) if validation.feasible else float("inf"),
-        penalties=penalties,
-        violations=validation.violations,
-    )
-
-
-def _number_of_days(instance: Mapping[str, Any]) -> int:
-    # Lee el horizonte y verifica que sea un entero positivo.
-    days = instance.get("number_of_days")
-    if not isinstance(days, int) or days < 1:
-        raise ValueError("number_of_days must be a positive integer")
-    return days
-
-
-def _nurses(instance: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    # Recupera la colección de enfermeros exigida por el formato JSON.
-    nurses = instance.get("nurses")
-    if not isinstance(nurses, list):
-        raise ValueError("instance.nurses must be a list")
-    return nurses
-
-
-def _shifts(instance: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    # Recupera los turnos y evita modelos sin requisitos de cobertura.
-    shifts = instance.get("shifts")
-    if not isinstance(shifts, list) or not shifts:
-        raise ValueError("instance.shifts must be a non-empty list")
-    return shifts
-
-
-def _shift_by_id(shifts: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
-    # Construye un índice para validar identificadores y consultar requisitos.
-    shift_by_id: dict[str, Mapping[str, Any]] = {}
-    for shift in shifts:
-        # Cada turno necesita un identificador textual no vacío.
-        shift_id = shift.get("shift_id")
-        if not isinstance(shift_id, str) or not shift_id:
-            raise ValueError("Every shift must have a non-empty string shift_id")
-        # Los identificadores duplicados harían ambigua la solución externa.
-        if shift_id in shift_by_id:
-            raise ValueError(f"Duplicate shift_id {shift_id!r}")
-        # Guarda la definición completa asociada al identificador.
-        shift_by_id[shift_id] = shift
-    return shift_by_id
-
-
-def _demand_penalty(
-    schedule: Sequence[Sequence[str]],
-    instance: Mapping[str, Any],
-) -> int:
-    # Inicializa la suma de diferencias absolutas de cobertura.
-    penalty = 0
-    for shift in _shifts(instance):
-        # Lee la demanda preferida del turno.
-        demand = shift.get("demand")
-        if not isinstance(demand, list) or len(demand) != _number_of_days(instance):
-            raise ValueError(
-                f"Demand for shift {shift.get('shift_id')!r} must contain one value per day"
-            )
-        # Obtiene el identificador usado en cada horario.
-        shift_id = shift["shift_id"]
-        for day, preferred in enumerate(demand):
-            # La demanda debe ser un número entero no negativo por día.
-            if not isinstance(preferred, int) or preferred < 0:
-                raise ValueError(f"Demand for shift {shift_id!r} must be non-negative integers")
-            # Cuenta cuántos enfermeros tienen asignado este turno ese día.
-            assigned = sum(nurse_schedule[day] == shift_id for nurse_schedule in schedule)
-            # Penaliza por igual tanto quedarse corto como cubrir de más.
-            penalty += abs(assigned - preferred)
-    return penalty
-
-
-def _range_deviation(value: int, minimum: int | None, maximum: int | None) -> int:
-    # Los límites contractuales deben ser enteros para producir una penalización
-    # discreta y coherente con las variables enteras del MILP.
-    if not isinstance(minimum, int) or not isinstance(maximum, int):
-        raise ValueError("Contract ranges must contain integer minimum and maximum values")
-    # Un intervalo invertido describe una instancia inconsistente.
-    if minimum > maximum:
-        raise ValueError("Contract minimum cannot exceed maximum")
-    # Suma el déficit inferior y el exceso superior, solo uno de los dos puede
-    # ser positivo para un intervalo válido.
-    return max(0, minimum - value) + max(0, value - maximum)
-
-
-def _streak_deviation(
-    values: Sequence[bool],
-    minimum: int | None,
-    maximum: int | None,
-) -> int:
-    # Una secuencia vacía no contiene ninguna racha que evaluar.
-    if not values:
-        return 0
-    # Comprueba que los límites de cada racha estén bien definidos.
-    if not isinstance(minimum, int) or not isinstance(maximum, int):
-        raise ValueError("Streak ranges must contain integer minimum and maximum values")
-    # Un mínimo superior al máximo no representa una regla válida.
-    if minimum > maximum:
-        raise ValueError("Streak minimum cannot exceed maximum")
-
-    # Inicializa la penalización y el inicio de la primera racha.
-    deviation = 0
-    start = 0
-    while start < len(values):
-        # Avanza hasta encontrar el primer valor diferente.
-        end = start + 1
-        while end < len(values) and values[end] == values[start]:
-            end += 1
-        # Calcula la longitud del bloque constante encontrado.
-        run_length = end - start
-        # Solo los valores True representan la clase solicitada por el llamador:
-        # trabajo para working_streaks o descanso tras invertir la lista.
-        if values[start]:
-            # Penaliza cualquier longitud por debajo del mínimo.
-            deviation += max(0, minimum - run_length)
-            # Penaliza cualquier longitud por encima del máximo.
-            deviation += max(0, run_length - maximum)
-        # Continúa el análisis después del bloque ya procesado.
-        start = end
-    return deviation
-
-
-def weekend_pairs(number_of_days: int) -> list[tuple[int, int]]:
-    """Devuelve pares sábado-domingo para un horizonte que empieza en lunes."""
-    return [
-        (day, day + 1)
-        for day in range(5, number_of_days - 1, 7)
-    ]
-
-
-def _complete_weekend_penalty(
-    nurse_schedule: Sequence[str],
-    enabled: bool,
-) -> int:
-    # Si la regla está desactivada, ningún fin de semana genera penalización.
-    if not enabled:
-        return 0
-    # La desigualdad booleana identifica exactamente un día trabajado.
-    return sum(
-        (nurse_schedule[saturday] == OFF) != (nurse_schedule[sunday] == OFF)
-        for saturday, sunday in weekend_pairs(len(nurse_schedule))
-    )
-
-
-def _same_shift_weekend_penalty(
-    nurse_schedule: Sequence[str],
-    enabled: bool,
-) -> int:
-    # Si la regla está desactivada, se acepta cualquier combinación de turnos.
-    if not enabled:
-        return 0
-    # Compara turnos solo cuando ambos días tienen una asignación.
-    return sum(
-        nurse_schedule[saturday] != OFF
-        and nurse_schedule[sunday] != OFF
-        and nurse_schedule[saturday] != nurse_schedule[sunday]
-        for saturday, sunday in weekend_pairs(len(nurse_schedule))
-    )
-
-
-def _pattern_penalty(
-    nurse_schedule: Sequence[str],
-    patterns: Sequence[str],
-) -> int:
-    # Acumula coincidencias de todos los patrones solicitados.
-    penalty = 0
-    for pattern in patterns:
-        # Un patrón vacío o no textual no puede compararse con un horario.
-        if not isinstance(pattern, str) or not pattern:
-            raise ValueError("Unwanted patterns must be non-empty strings")
-        # Divide la notación textual ``E-L-N`` en turnos consecutivos.
-        pattern_shifts = pattern.split("-")
-        # Guarda la longitud para limitar las ventanas del horario.
-        length = len(pattern_shifts)
-        # Recorre cada inicio posible; las ventanas solapadas se cuentan también.
-        penalty += sum(
-            list(nurse_schedule[start : start + length]) == pattern_shifts
-            for start in range(len(nurse_schedule) - length + 1)
-        )
-    return penalty
-
-
-# ###########################################################################
-# SECTION 2 - Feasible construction (formerly initial_solution.py)
-# ###########################################################################
-# Simple, explainable construction of an initial FEASIBLE nurse schedule.
-#
-# Only the initialisation of the (deliberately simple) metaheuristic lives here.
-# Nothing in this module is a metaheuristic: it is a deterministic constructive
-# procedure that either returns a schedule certified by ``validate_schedule`` or
-# an explicit failure with a diagnostic.  See ``INITIALIZATION.md`` for the
-# rationale; the rules are summarised here.
-#
-# Key observation
-#     The two hard rules (coverage >= 1 qualified nurse per (day, shift) and at
-#     most one shift per nurse and day) never couple different days and do not
-#     depend on the day.  Per day, "cover every shift with a different qualified
-#     nurse" is a bipartite matching problem (shifts <-> nurses).  Feasibility is
-#     therefore a property of the (skill, shift) structure of the instance.
-#
-# Phase 1 - mandatory coverage (hard rules), for day = 0 .. D-1
-#     * Shifts are processed in order of SCARCITY: fewest qualified nurses first,
-#       ties by their position in the instance file.
-#     * For each shift the nurse is chosen among the qualified nurses that are
-#       still free that day, minimising the tuple
-#           (flexibility, requested_off, relative_load, tie_break)
-#       - flexibility: number of shifts the nurse is qualified for.  Specialists
-#         are used first so flexible nurses stay available for later shifts
-#         ("do not hinder subsequent coverage").
-#       - requested_off: 1 if the nurse asked for that day off or to avoid that
-#         shift (soft preference, only a tie-break here).
-#       - relative_load: assignments so far / max_assignments.  Spreads the work in
-#         proportion to each contract (e.g. two head nurses with maximums 20 and
-#         10 must share the 28 mandatory DH shifts roughly 2:1, not 14:14).
-#       - tie_break: nurse id (deterministic) or a per-day random rank if a
-#         ``seed`` is given.
-#     * NO CANDIDATE POLICY: if every qualified nurse is already used that day,
-#       one augmenting-path step is tried (an already placed nurse moves to
-#       another shift they are qualified for, recursively).  If that fails too,
-#       a Hall violation has been found (a set of shifts whose union of
-#       qualified nurses is smaller than the set): the instance is structurally
-#       infeasible and an explicit failure with the diagnostic is returned.
-#       ``use_augmenting=False`` disables the repair to expose plain greedy.
-#
-# Phase 2 - optional demand filling (soft target only, cannot break feasibility)
-#     Same shift order and same selection rule.  A nurse is eligible only if free
-#     that day, qualified, below ``max_assignments`` and without a day-off /
-#     shift-off request for that slot.  If nobody is eligible the demand stays
-#     unmet.  Streaks, weekends and patterns are left to later local search.
-#
-# Verification
-#     The result is always re-checked with ``validate_schedule`` (section 1);
-#     the construction logic is not trusted.  A rejected schedule is reported as a
-#     failure, never as a success.
-
-# ---------------------------------------------------------------------------
-# Results
-# ---------------------------------------------------------------------------
-@dataclass(frozen=True)
-class CoverageDiagnostic:
-    """Why some shifts could not be covered (grouped over identical days)."""
-
-    days: tuple[int, ...]
-    shifts: tuple[str, ...]            # shifts that cannot all be covered together
-    qualified_nurses: tuple[int, ...]  # union of nurses able to cover them
-    proven_infeasible: bool            # True: Hall violation; False: greedy only got stuck
-    message: str
-
-
-@dataclass(frozen=True)
-class ConstructionResult:
-    success: bool
-    schedule: list[list[str]] | None   # None whenever success is False
-    seconds: float                     # construction time (phases 1 and 2)
-    validation_seconds: float          # time spent in validate_schedule
-    validation: ValidationResult | None
-    failure_reason: str | None = None
-    diagnostics: tuple[CoverageDiagnostic, ...] = ()
-    stats: Mapping[str, int] = field(default_factory=dict)
-    evaluation: EvaluationResult | None = None
-    timed_out: bool = False            # True: phase 1 was aborted by the deadline
-
-    @property
-    def total_seconds(self) -> float:
-        return self.seconds + self.validation_seconds
-
-
-@dataclass(frozen=True)
-class _Failure:
-    shift: int
-    nurses: tuple[int, ...]
-    shifts: tuple[int, ...]
-    proven: bool
-
-
-# ---------------------------------------------------------------------------
-# Core: cover the shifts of ONE day with different qualified nurses
-# ---------------------------------------------------------------------------
-def cover_day(
-    order: Sequence[int],
-    candidates: Sequence[Sequence[int]],
-    sort_key: Callable[[int, int], Any],
-    use_augmenting: bool = True,
-) -> tuple[dict[int, int], list[_Failure], int]:
-    """Assign one distinct nurse to every shift in ``order`` when possible.
-
-    ``candidates[s]`` lists the nurses qualified for shift ``s``; the nurse with
-    the smallest ``sort_key(nurse, shift)`` is preferred.  Returns
-    ``(shift -> nurse, failures, number_of_augmentations)``.
-    """
-    owner: dict[int, int] = {}  # nurse -> shift already given that day
-    failures: list[_Failure] = []
-    augmentations = 0
-
-    def augment(shift: int, visited: set[int]) -> bool:
-        for nurse in sorted(candidates[shift], key=lambda n: sort_key(n, shift)):
-            if nurse in visited:
-                continue
-            visited.add(nurse)
-            if nurse not in owner or augment(owner[nurse], visited):
-                owner[nurse] = shift
-                return True
-        return False
-
-    for shift in order:
-        free = [n for n in candidates[shift] if n not in owner]
-        if free:
-            owner[min(free, key=lambda n: sort_key(n, shift))] = shift
-            continue
-        if not use_augmenting:
-            failures.append(_Failure(shift, tuple(sorted(candidates[shift])), (shift,), False))
-            continue
-        visited: set[int] = set()
-        if augment(shift, visited):
-            augmentations += 1
-            continue
-        # Every visited nurse is taken, and all of them are only reachable from
-        # these shifts: |shifts| = |visited| + 1 > |visited|  ->  Hall violation.
-        hall_shifts = tuple(sorted({shift} | {owner[n] for n in visited}))
-        failures.append(_Failure(shift, tuple(sorted(visited)), hall_shifts, True))
-
-    return {shift: nurse for nurse, shift in owner.items()}, failures, augmentations
-
-
-# ---------------------------------------------------------------------------
-# Instance access
-# ---------------------------------------------------------------------------
-def load_instance(path: str | Path) -> dict[str, Any]:
-    with open(path, encoding="utf-8") as handle:
-        return json.load(handle)
-
-
-def _read(instance: Mapping[str, Any]):
-    try:
-        days = instance["number_of_days"]
-        shifts = instance["shifts"]
-        nurses = instance["nurses"]
-        if not isinstance(days, int) or days < 1 or not shifts or not isinstance(nurses, list):
-            raise ValueError("number_of_days must be a positive integer and shifts non-empty")
-        shift_ids = [s["shift_id"] for s in shifts]
-        needed = [s["needed_skill"] for s in shifts]
-        demand = [list(s["demand"]) for s in shifts]
-        skills = [set(n.get("skills", [])) for n in nurses]
-        max_assign = [n.get("max_assignments", days) for n in nurses]
-        days_off = [set(n.get("days_off_requests", [])) for n in nurses]
-        shift_off = [
-            {(r["day"], r["shift_type"]) for r in n.get("shift_off_requests", [])}
-            for n in nurses
-        ]
-    except (KeyError, TypeError) as error:
-        raise ValueError(f"Malformed instance: {error!r}") from error
-    if any(len(d) != days for d in demand):
-        raise ValueError("Every demand list must contain one value per day")
-    return days, shift_ids, needed, demand, skills, max_assign, days_off, shift_off
-
-
-# ---------------------------------------------------------------------------
-# Construction
-# ---------------------------------------------------------------------------
-def construct_initial_schedule(
-    instance: Mapping[str, Any],
-    *,
-    use_augmenting: bool = True,
-    fill_to_demand: bool = True,
-    seed: int | None = None,
-    evaluate: bool = False,
-    abort_if: Callable[[], bool] | None = None,
-    stop_filling_if: Callable[[], bool] | None = None,
-) -> ConstructionResult:
-    """Build an initial schedule; return an explicit failure if impossible.
-
-    Deadline hooks (both checked once per day, so the overrun is at most one day):
-      * ``abort_if``: phase 1 (mandatory coverage).  If it fires there is no
-        feasible schedule yet, so the result is an explicit failure with
-        ``timed_out=True``.  Pass the HARD deadline here.
-      * ``stop_filling_if``: phase 2 (demand filling).  If it fires, filling stops
-        and the coverage-complete schedule built so far is returned (still
-        feasible, still validated); ``stats['fill_interrupted'] == 1``.
-        Pass the SOFT deadline here.
-    """
-    started = time.perf_counter()
-    (days, shift_ids, needed, demand, skills, max_assign,
-     days_off, shift_off) = _read(instance)
-    n_nurses, n_shifts = len(skills), len(shift_ids)
-
-    candidates = [[n for n in range(n_nurses) if needed[s] in skills[n]]
-                  for s in range(n_shifts)]
-    flexibility = [sum(needed[s] in skills[n] for s in range(n_shifts))
-                   for n in range(n_nurses)]
-    # Scarcity order: fewest qualified nurses first, then file order.
-    order = sorted(range(n_shifts), key=lambda s: (len(candidates[s]), s))
-
-    rng = random.Random(seed) if seed is not None else None
-    schedule = [[OFF] * days for _ in range(n_nurses)]
-    assigned = [0] * n_nurses
-    count = [[0] * days for _ in range(n_shifts)]
-    ranks: list[list[int]] = []
-
-    def load(nurse: int) -> float:
-        # Relative workload; a nurse with max_assignments == 0 is always last.
-        return assigned[nurse] / max_assign[nurse] if max_assign[nurse] else float("inf")
-
-    failed: dict[tuple, list[int]] = {}
-    augmentations = 0
-
-    def make_rank() -> list[int]:
-        rank = list(range(n_nurses))
-        if rng is not None:
-            rng.shuffle(rank)
-        return rank
-
-    # ----- Phase 1: mandatory coverage -----------------------------------
-    for day in range(days):
-        if abort_if is not None and abort_if():
-            return ConstructionResult(
-                False, None, time.perf_counter() - started, 0.0, None,
-                failure_reason=f"time limit reached during the coverage phase before day {day}",
-                stats={"augmentations": augmentations}, timed_out=True)
-        rank = make_rank()
-        ranks.append(rank)
-
-        def key(nurse: int, shift: int, day: int = day, rank: list[int] = rank):
-            requested = day in days_off[nurse] or (day, shift_ids[shift]) in shift_off[nurse]
-            return (flexibility[nurse], int(requested), load(nurse), rank[nurse])
-
-        matching, failures, used = cover_day(order, candidates, key, use_augmenting)
-        augmentations += used
-        for failure in failures:
-            failed.setdefault((failure.shifts, failure.nurses, failure.proven), []).append(day)
-        for shift, nurse in matching.items():
-            schedule[nurse][day] = shift_ids[shift]
-            assigned[nurse] += 1
-            count[shift][day] += 1
-
-    if failed:
-        diagnostics = tuple(_diagnostic(k, d, shift_ids) for k, d in failed.items())
-        return ConstructionResult(
-            False, None, time.perf_counter() - started, 0.0, None,
-            failure_reason="coverage impossible: " + "; ".join(d.message for d in diagnostics),
-            diagnostics=diagnostics,
-            stats={"augmentations": augmentations},
-        )
-
-    coverage_assignments = sum(assigned)
-
-    # ----- Phase 2: optional demand filling (soft) -----------------------
-    fill_assignments = 0
-    fill_interrupted = 0
-    if fill_to_demand:
-        for day in range(days):
-            if stop_filling_if is not None and stop_filling_if():
-                fill_interrupted = 1
-                break
-            rank = ranks[day]
-            for shift in order:
-                for _ in range(max(0, demand[shift][day] - count[shift][day])):
-                    eligible = [
-                        n for n in candidates[shift]
-                        if schedule[n][day] == OFF
-                        and assigned[n] < max_assign[n]
-                        and day not in days_off[n]
-                        and (day, shift_ids[shift]) not in shift_off[n]
-                    ]
-                    if not eligible:
-                        break  # demand stays unmet: soft target only
-                    nurse = min(eligible, key=lambda n: (flexibility[n], load(n), rank[n]))
-                    schedule[nurse][day] = shift_ids[shift]
-                    assigned[nurse] += 1
-                    count[shift][day] += 1
-                    fill_assignments += 1
-
-    seconds = time.perf_counter() - started
-    stats = {
-        "augmentations": augmentations,
-        "coverage_assignments": coverage_assignments,
-        "fill_assignments": fill_assignments,
-        "fill_interrupted": fill_interrupted,
-        "unmet_demand": sum(max(0, demand[s][d] - count[s][d])
-                            for s in range(n_shifts) for d in range(days)),
-    }
-
-    # ----- Independent verification --------------------------------------
-    t0 = time.perf_counter()
-    validation = validate_schedule(schedule, instance)
-    validation_seconds = time.perf_counter() - t0
-    if not validation.feasible:
-        return ConstructionResult(
-            False, None, seconds, validation_seconds, validation,
-            failure_reason="independent validator rejected the constructed schedule: "
-            + "; ".join(validation.violations[:5]),
-            stats=stats,
-        )
-    evaluation = evaluate_schedule(schedule, instance) if evaluate else None
-    return ConstructionResult(True, schedule, seconds, validation_seconds, validation,
-                              stats=stats, evaluation=evaluation)
-
-
-def _diagnostic(key: tuple, days: list[int], shift_ids: Sequence[str]) -> CoverageDiagnostic:
-    shifts, nurses, proven = key
-    names = tuple(shift_ids[s] for s in shifts)
-    if proven:
-        message = (f"shifts {list(names)} need {len(names)} distinct nurse(s) but only "
-                   f"{len(nurses)} nurse(s) {list(nurses)} are qualified for them "
-                   f"(days {_span(days)}); no assignment can cover them")
-    else:
-        message = (f"no free qualified nurse left for shift {names[0]!r} "
-                   f"(candidates {list(nurses)}, days {_span(days)}); greedy only, "
-                   f"the instance may still be feasible")
-    return CoverageDiagnostic(tuple(days), names, nurses, proven, message)
-
-
-def _span(days: Sequence[int]) -> str:
-    return f"{days[0]}..{days[-1]}" if len(days) > 2 else ",".join(map(str, days))
-
-
-# ###########################################################################
-# SECTION 3 - Local search: operators, repair and descent (formerly local_search.py)
-# ###########################################################################
-# Small local neighbourhoods and a deliberately simple descent.
-#
-# No GA / VNS / ALNS here.  Two operators and one acceptance rule:
-#
-# OPERATORS (``apply_move``)
-#     Reassign(nurse, day, value)   change one cell to OFF or to a shift.
-#     SwapNurses(day, a, b)         exchange the cells of two nurses on one day.
-#
-# PRECONDITIONS (checked before anything is built; failing one rejects the move)
-#     index    nurse / day inside the schedule.
-#     shift    value is OFF or a shift of the instance.
-#     skill    every nurse that RECEIVES a shift is qualified for it.
-#     no-op    the move must change at least one cell.
-#     Uniqueness (one shift per nurse and day) cannot be broken: a cell holds one
-#     value and the operators only overwrite cells.
-#
-# HARD CHECK AFTER EACH MOVE (``hard_violations_local``)
-#     Only what the move can affect: the changed cells (known shift, qualified)
-#     and the (day, shift) slots whose staffing changed (>= 1 qualified nurse).
-#
-# REPAIR (only for coverage; documented, then the WHOLE schedule is re-validated)
-#     A Reassign that takes a nurse off a shift can leave (day, shift) uncovered.
-#     Procedure, per uncovered slot:
-#       1. candidates = nurses (not the moved one) that are OFF that day and
-#          qualified for the shift;
-#       2. pick the one minimising (requested_off, relative_load, nurse id),
-#          where requested_off = 1 if they asked for that day / shift off and
-#          relative_load = days worked / max_assignments;
-#       3. assign them the shift (this is part of the same compound move).
-#     No candidate -> the move is REJECTED as non-repairable.  After repairing,
-#     ``validate_schedule`` is run on the full candidate; if it rejects it the move
-#     is rejected too.  Swaps never need repair (staffing per shift is unchanged).
-#
-# ACCEPTANCE (``LocalSearch.try_move``)
-#     The candidate is evaluated with ``evaluate_schedule`` (which validates the
-#     whole schedule again).  Let B be the best penalty found so far:
-#       * infeasible according to the evaluator          -> discarded (a bug if it
-#         ever happens; counted in ``stats['infeasible_after_eval']``);
-#       * penalty <  B                                    -> becomes current AND best;
-#       * B <= penalty <= B + tolerance                   -> becomes current only
-#         (default tolerance 0 = plateau moves allowed, nothing worse);
-#       * otherwise                                       -> discarded.
-#     The best schedule is kept as an immutable tuple of tuples, so neither the
-#     moves tested nor a caller can alter it by accident; ``get_best_solution``
-#     returns fresh lists.
-
-# ---------------------------------------------------------------------------
-# Problem data needed by the operators
-# ---------------------------------------------------------------------------
-class Problem:
-    """Read-only view of the instance used by the operators."""
-
-    def __init__(self, instance: Mapping[str, Any]):
-        self.instance = instance
-        self.days: int = instance["number_of_days"]
-        self.shift_ids = [s["shift_id"] for s in instance["shifts"]]
-        self.needed = {s["shift_id"]: s["needed_skill"] for s in instance["shifts"]}
-        nurses = instance["nurses"]
-        self.n_nurses = len(nurses)
-        self.qualified = [
-            {sid for sid, skill in self.needed.items() if skill in set(n.get("skills", []))}
-            for n in nurses
-        ]
-        # Values a nurse may legally hold in a cell.
-        self.options = [[OFF] + [sid for sid in self.shift_ids if sid in self.qualified[i]]
-                        for i in range(self.n_nurses)]
-        self.max_assign = [n.get("max_assignments", self.days) for n in nurses]
-        self.days_off = [set(n.get("days_off_requests", [])) for n in nurses]
-        self.shift_off = [{(r["day"], r["shift_type"]) for r in n.get("shift_off_requests", [])}
-                          for n in nurses]
-
-
-# ---------------------------------------------------------------------------
-# Moves and results
-# ---------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Reassign:
-    nurse: int
-    day: int
-    value: str  # a shift id or OFF
-
-
-@dataclass(frozen=True)
-class SwapNurses:
-    day: int
-    nurse_a: int
-    nurse_b: int
-
-
-class MoveStatus(Enum):
-    VALID = "valid"                          # hard rules hold, no repair needed
-    REPAIRED = "repaired"                    # hard rules hold after a coverage repair
-    REJECTED_INDEX = "rejected_index"
-    REJECTED_UNKNOWN_SHIFT = "rejected_unknown_shift"
-    REJECTED_SKILL = "rejected_skill"
-    REJECTED_NOOP = "rejected_noop"
-    REJECTED_COVERAGE = "rejected_coverage"            # coverage lost, repair disabled
-    REJECTED_NON_REPAIRABLE = "rejected_non_repairable"  # coverage lost, nobody can fill it
-    REJECTED_REPAIR_FAILED = "rejected_repair_failed"    # full validation rejected the repair
-
-
-class HardViolation(NamedTuple):
-    kind: str          # "unknown" | "skill" | "coverage"
-    day: int
-    shift: str | None
-    message: str
-
-
-@dataclass(frozen=True)
-class MoveResult:
-    status: MoveStatus
-    schedule: list[list[str]] | None   # fresh candidate; None when rejected
-    reason: str = ""
-    repair: tuple[Reassign, ...] = ()
-    repair_seconds: float = 0.0
-
-    @property
-    def usable(self) -> bool:
-        return self.schedule is not None
-
-
-def _reject(status: MoveStatus, reason: str, repair_seconds: float = 0.0) -> MoveResult:
-    return MoveResult(status, None, reason, repair_seconds=repair_seconds)
-
-
-# ---------------------------------------------------------------------------
-# Local hard-constraint check
-# ---------------------------------------------------------------------------
-def hard_violations_local(
-    schedule: Sequence[Sequence[str]],
-    problem: Problem,
-    cells: Sequence[tuple[int, int]],
-    slots: Sequence[tuple[int, str]],
-) -> list[HardViolation]:
-    """Check only the given cells (nurse, day) and (day, shift) coverage slots."""
-    found: list[HardViolation] = []
-    for nurse, day in cells:
-        value = schedule[nurse][day]
-        if value == OFF:
-            continue
-        if value not in problem.needed:
-            found.append(HardViolation("unknown", day, value, f"unknown shift {value!r}"))
-        elif value not in problem.qualified[nurse]:
-            found.append(HardViolation(
-                "skill", day, value,
-                f"nurse {nurse} lacks {problem.needed[value]!r} for shift {value!r} on day {day}"))
-    for day, shift in slots:
-        covered = any(schedule[m][day] == shift and shift in problem.qualified[m]
-                      for m in range(problem.n_nurses))
-        if not covered:
-            found.append(HardViolation(
-                "coverage", day, shift, f"shift {shift!r} has no qualified nurse on day {day}"))
-    return found
-
-
-# ---------------------------------------------------------------------------
-# apply_move: preconditions -> candidate -> local check -> repair -> validation
-# ---------------------------------------------------------------------------
-def apply_move(
-    schedule: Sequence[Sequence[str]],
-    move: Reassign | SwapNurses,
-    problem: Problem,
-    *,
-    repair: bool = True,
-) -> MoveResult:
-    """Return a NEW candidate schedule or a rejection; ``schedule`` is never modified."""
-    P = problem
-    if isinstance(move, Reassign):
-        n, d, value = move.nurse, move.day, move.value
-        if not (0 <= n < P.n_nurses and 0 <= d < P.days):
-            return _reject(MoveStatus.REJECTED_INDEX, f"nurse {n} / day {d} out of range")
-        if value != OFF and value not in P.needed:
-            return _reject(MoveStatus.REJECTED_UNKNOWN_SHIFT, f"unknown shift {value!r}")
-        if value != OFF and value not in P.qualified[n]:
-            return _reject(MoveStatus.REJECTED_SKILL,
-                           f"nurse {n} is not qualified for shift {value!r}")
-        if schedule[n][d] == value:
-            return _reject(MoveStatus.REJECTED_NOOP, "cell already holds that value")
-        updates = [(n, d, value)]
-    elif isinstance(move, SwapNurses):
-        a, b, d = move.nurse_a, move.nurse_b, move.day
-        if not (0 <= a < P.n_nurses and 0 <= b < P.n_nurses and 0 <= d < P.days):
-            return _reject(MoveStatus.REJECTED_INDEX, f"nurses {a},{b} / day {d} out of range")
-        if a == b:
-            return _reject(MoveStatus.REJECTED_NOOP, "cannot swap a nurse with itself")
-        cell_a, cell_b = schedule[a][d], schedule[b][d]
-        if cell_a == cell_b:
-            return _reject(MoveStatus.REJECTED_NOOP, "both cells hold the same value")
-        for nurse, incoming in ((a, cell_b), (b, cell_a)):
-            if incoming != OFF and incoming not in P.qualified[nurse]:
-                return _reject(MoveStatus.REJECTED_SKILL,
-                               f"nurse {nurse} is not qualified for shift {incoming!r}")
-        updates = [(a, d, cell_b), (b, d, cell_a)]
-    else:
-        raise TypeError(f"unknown move type {type(move)!r}")
-
-    candidate = [list(row) for row in schedule]  # full copy: no aliasing with the input
-    touched_slots: list[tuple[int, str]] = []
-    for nurse, day, new in updates:
-        old = candidate[nurse][day]
-        for shift in (old, new):
-            if shift != OFF and (day, shift) not in touched_slots:
-                touched_slots.append((day, shift))
-        candidate[nurse][day] = new
-
-    violations = hard_violations_local(
-        candidate, P, [(n, d) for n, d, _ in updates], touched_slots)
-    if not violations:
-        return MoveResult(MoveStatus.VALID, candidate)
-    if any(v.kind != "coverage" for v in violations):  # cannot happen after the preconditions
-        return _reject(MoveStatus.REJECTED_SKILL, violations[0].message)
-    if not repair:
-        return _reject(MoveStatus.REJECTED_COVERAGE, violations[0].message)
-
-    # ---- coverage repair (see module docstring) ----
-    started = time.perf_counter()
-    moved = {n for n, _, _ in updates}
-    repairs: list[Reassign] = []
-    for violation in violations:
-        replacement = _pick_replacement(candidate, P, violation.day, violation.shift, moved)
-        if replacement is None:
-            return _reject(MoveStatus.REJECTED_NON_REPAIRABLE,
-                           f"{violation.message}; no free qualified nurse to replace",
-                           time.perf_counter() - started)
-        candidate[replacement][violation.day] = violation.shift
-        repairs.append(Reassign(replacement, violation.day, violation.shift))
-    validation = validate_schedule(candidate, P.instance)  # re-validate the WHOLE schedule
-    elapsed = time.perf_counter() - started
-    if not validation.feasible:
-        return _reject(MoveStatus.REJECTED_REPAIR_FAILED,
-                       "; ".join(validation.violations[:3]), elapsed)
-    return MoveResult(MoveStatus.REPAIRED, candidate, "coverage repaired", tuple(repairs), elapsed)
-
-
-def _pick_replacement(candidate, problem: Problem, day: int, shift: str, excluded: set[int]):
-    best_key, best_nurse = None, None
-    for m in range(problem.n_nurses):
-        if m in excluded or candidate[m][day] != OFF or shift not in problem.qualified[m]:
-            continue
-        requested = day in problem.days_off[m] or (day, shift) in problem.shift_off[m]
-        worked = sum(cell != OFF for cell in candidate[m])
-        cap = problem.max_assign[m]
-        load = worked / cap if cap else float("inf")
-        key = (int(requested), load, m)
-        if best_key is None or key < best_key:
-            best_key, best_nurse = key, m
-    return best_nurse
-
-
-def sample_move(current: Sequence[Sequence[str]], problem: Problem, rng: random.Random,
-                swap_probability: float = 0.5) -> Reassign | SwapNurses:
-    """Random move drawn with ``rng`` (so a seed fully determines the sequence)."""
-    P = problem
-    if P.n_nurses >= 2 and rng.random() < swap_probability:
-        a, b = rng.sample(range(P.n_nurses), 2)
-        return SwapNurses(rng.randrange(P.days), a, b)
-    n, d = rng.randrange(P.n_nurses), rng.randrange(P.days)
-    choices = [v for v in P.options[n] if v != current[n][d]]
-    if not choices:
-        return Reassign(n, d, current[n][d])  # will be rejected as a no-op
-    return Reassign(n, d, rng.choice(choices))
-
-
-# ---------------------------------------------------------------------------
-# Search
-# ---------------------------------------------------------------------------
-class Decision(Enum):
-    IMPROVED_BEST = "improved_best"
-    ACCEPTED_NOT_BETTER = "accepted_not_better"   # plateau / within tolerance: current only
-    REJECTED_WORSE = "rejected_worse"
-    REJECTED_MOVE = "rejected_move"                # operator rejected it, nothing evaluated
-    REJECTED_INFEASIBLE = "rejected_infeasible"    # evaluator said infeasible (should be 0)
-
-
-class StopReason(Enum):
-    OPTIMUM_REACHED = "optimum_reached"   # best penalty is 0: nothing can be better
-    MAX_ITERATIONS = "max_iterations"
-    STAGNATION = "stagnation"             # no new best for ``stagnation_limit`` iterations
-    DEADLINE = "deadline"                 # time_limit or should_stop() fired
-
-
-@dataclass(frozen=True)
-class TryResult:
-    decision: Decision
-    move_result: MoveResult
-    penalty: float | None
-    evaluation: EvaluationResult | None
-
-
-class LocalSearch:
-    """Seeded descent over Reassign / SwapNurses with the acceptance rule above."""
-
-    def __init__(
-        self,
-        instance: Mapping[str, Any],
-        initial_schedule: Sequence[Sequence[str]],
-        *,
-        seed: int | None = 0,
-        tolerance: float = 0.0,
-        repair: bool = True,
-        swap_probability: float = 0.5,
-        evaluator: Callable[[Sequence[Sequence[str]], Mapping[str, Any]], EvaluationResult]
-        = evaluate_schedule,
-        on_improvement: Callable[[tuple[tuple[str, ...], ...]], None] | None = None,
-    ):
-        self.instance = instance
-        self.problem = Problem(instance)
-        self.rng = random.Random(seed)
-        self.tolerance = tolerance
-        self.repair = repair
-        self.swap_probability = swap_probability
-        self.evaluator = evaluator
-        self.on_improvement = on_improvement  # called with the new immutable best snapshot
-
-        self._current = [list(row) for row in initial_schedule]
-        first = evaluator(self._current, instance)
-        if not first.feasible:
-            raise ValueError("The initial schedule must be feasible: " + "; ".join(first.violations[:3]))
-        self._current_penalty = first.total_penalty
-        self._best: tuple[tuple[str, ...], ...] = tuple(tuple(r) for r in self._current)
-        self._best_penalty = first.total_penalty
-        self.initial_penalty = first.total_penalty
-        self.iterations = 0
-        self._last_improvement = 0
-        self.stop_reason: StopReason | None = None
-        self.history: list[tuple[int, float]] = [(0, first.total_penalty)]  # (iteration, best)
-        self.decisions: Counter = Counter()
-        self.move_statuses: Counter = Counter()
-        self.stats = {"eval_calls": 0, "eval_seconds": 0.0, "move_seconds": 0.0,
-                      "repairs": 0, "repair_attempts": 0, "repair_seconds": 0.0, "infeasible_after_eval": 0}
-
-    # --- read access (always copies) ---
-    @property
-    def best_penalty(self) -> float:
-        return self._best_penalty
-
-    @property
-    def current_penalty(self) -> float:
-        return self._current_penalty
-
-    def get_best_solution(self) -> list[list[str]]:
-        return [list(row) for row in self._best]
-
-    def current_schedule(self) -> list[list[str]]:
-        return [list(row) for row in self._current]
-
-    # --- one step ---
-    def try_move(self, move: Reassign | SwapNurses) -> TryResult:
-        t0 = time.perf_counter()
-        result = apply_move(self._current, move, self.problem, repair=self.repair)
-        self.stats["move_seconds"] += time.perf_counter() - t0
-        self.move_statuses[result.status] += 1
-        if result.repair_seconds:
-            self.stats["repair_attempts"] += 1
-            self.stats["repair_seconds"] += result.repair_seconds
-        if result.status is MoveStatus.REPAIRED:
-            self.stats["repairs"] += 1
-        if not result.usable:
-            self.decisions[Decision.REJECTED_MOVE] += 1
-            return TryResult(Decision.REJECTED_MOVE, result, None, None)
-
-        t1 = time.perf_counter()
-        evaluation = self.evaluator(result.schedule, self.instance)
-        self.stats["eval_seconds"] += time.perf_counter() - t1
-        self.stats["eval_calls"] += 1
-        if not evaluation.feasible:  # defence in depth: never accept it
-            self.stats["infeasible_after_eval"] += 1
-            self.decisions[Decision.REJECTED_INFEASIBLE] += 1
-            return TryResult(Decision.REJECTED_INFEASIBLE, result, None, evaluation)
-
-        penalty = evaluation.total_penalty
-        if penalty < self._best_penalty:
-            self._best = tuple(tuple(r) for r in result.schedule)  # immutable snapshot
-            self._best_penalty = penalty
-            self._current, self._current_penalty = result.schedule, penalty
-            self.history.append((self.iterations, penalty))
-            self._last_improvement = self.iterations
-            if self.on_improvement is not None:
-                self.on_improvement(self._best)
-            decision = Decision.IMPROVED_BEST
-        elif penalty <= self._best_penalty + self.tolerance:
-            self._current, self._current_penalty = result.schedule, penalty
-            decision = Decision.ACCEPTED_NOT_BETTER
-        else:
-            decision = Decision.REJECTED_WORSE
-        self.decisions[decision] += 1
-        return TryResult(decision, result, penalty, evaluation)
-
-    def run(
-        self,
-        max_iterations: int | None = None,
-        time_limit: float | None = None,
-        should_stop: Callable[[], bool] | None = None,
-        stagnation_limit: int | None = None,
-    ) -> StopReason:
-        """Iterate until a termination criterion fires and return which one.
-
-        Checked BEFORE every iteration, in this order:
-          1. best penalty is 0            -> OPTIMUM_REACHED (penalties are >= 0)
-          2. iterations >= max_iterations -> MAX_ITERATIONS
-          3. iterations since the last new best >= stagnation_limit -> STAGNATION
-          4. time_limit elapsed or should_stop() is True -> DEADLINE
-        1-3 do not depend on the clock, so with only those the trajectory is
-        exactly reproducible.  The clock is read once per iteration, hence the
-        overrun after the deadline is at most one iteration (one move + one
-        evaluation, a few ms).  An iteration is atomic: a candidate is either
-        fully accepted or discarded, so stopping never leaves a half-updated best.
-        """
-        if max_iterations is None and time_limit is None and should_stop is None:
-            raise ValueError("Give max_iterations, time_limit and/or should_stop")
-        started = time.perf_counter()
-        while True:
-            if self._best_penalty <= 0:
-                reason = StopReason.OPTIMUM_REACHED
-            elif max_iterations is not None and self.iterations >= max_iterations:
-                reason = StopReason.MAX_ITERATIONS
-            elif (stagnation_limit is not None
-                  and self.iterations - self._last_improvement >= stagnation_limit):
-                reason = StopReason.STAGNATION
-            elif ((time_limit is not None and time.perf_counter() - started >= time_limit)
-                  or (should_stop is not None and should_stop())):
-                reason = StopReason.DEADLINE
-            else:
-                self.iterations += 1
-                self.try_move(sample_move(self._current, self.problem, self.rng,
-                                          self.swap_probability))
-                continue
-            self.stop_reason = reason
-            return reason
-
-
-# ###########################################################################
-# SECTION 4 - Metaheuristic class (tournament interface)
-# ###########################################################################
-MAX_RUN_SECONDS = 120  # hard cap of the course: reading + initialisation + search
-
-REQUIRED_KEYS = ("number_of_days", "skills", "shifts", "nurses")
-
-
-# ---------------------------------------------------------------------------
-# Parameter documentation (single source of truth; PARAMETERS.md is generated)
-# ---------------------------------------------------------------------------
-@dataclass(frozen=True)
-class ParamDoc:
-    name: str
-    valid_range: str
-    effect: str
-    status: str    # "provisional" | "exploratory" | "by_design"
-    evidence: str
-
-
-# status meaning
-#   provisional  chosen by reasoning only; NO experiment supports it
-#   exploratory  a small exploratory run exists (see evidence); NOT tuned, not "selected"
-#   by_design    not a tuning knob (safety, termination, testing hook)
-# A value is only called "selected" after the tuning experiments (task #6).
-PARAMETER_DOCS: tuple[ParamDoc, ...] = (
-    ParamDoc(
-        "seed", "any int, or None (None = not reproducible)",
-        "Selects the random stream used to sample moves (and, if randomize_initial, the "
-        "tie-breaks of the construction). Same instance + parameters + seed (+ an "
-        "iteration-based stop) gives the same trajectory and result.",
-        "by_design", "Reproducibility tests (test_metaheuristic.py), including runs in separate "
-        "processes with different PYTHONHASHSEED."),
-    ParamDoc(
-        "swap_probability", "[0, 1]",
-        "Probability that a sampled move is SwapNurses instead of Reassign. Higher: more "
-        "swaps, which keep how many nurses cover each (day, shift) and therefore never need "
-        "repair but cannot change demand/assignment totals. Lower: more Reassign, which change "
-        "totals (and sometimes trigger a repair). 0 = Reassign only, 1 = swaps only.",
-        "exploratory", 'Exploratory run (exploration_results.csv): 5 s per run, instances 01/04/06, seeds 0-2, one factor at a time, no statistical test. Mean penalty for 0.0 / 0.25 / 0.5 (default) / 0.75 / 1.0: inst 01: 277 / 279 / 283 / 290 / 292; inst 04: 358 / 343 / 354 / 362 / 383; inst 06: 766 / 687 / 645 / 577 / 504. The direction depends on the instance (06 has no day/shift requests; probably swaps suffice there once demand is filled - untested). Swap-heavy settings also run more iterations per second (3592 at 1.0 vs 2489 at 0.5, probably because many swaps are rejected before evaluation). No value is shown to dominate; 0.5 stays provisional. Re-test with the 120 s budget.'),
-    ParamDoc(
-        "tolerance", "[0, ~5] penalty units (0 = pure descent with plateau moves)",
-        "A candidate with best <= penalty <= best + tolerance becomes the current schedule "
-        "(never the best). 0: only equal-or-better moves are accepted. Higher: the search can "
-        "walk through slightly worse schedules to escape local optima, but it also drifts away "
-        "from good regions; the best schedule is preserved either way.",
-        "exploratory", 'Exploratory run (same design): tolerance 0 / 1 / 2 gave mean penalties 283 / 338 / 366 (inst 01), 354 / 411 / 446 (04), 645 / 692 / 765 (06). Both 1 and 2 were worse than 0 in all 9 matched runs (mean ratio 1.14 and 1.25) with a 5 s budget. Longer budgets and values between 0 and 1 were not explored.'),
-    ParamDoc(
-        "repair", "True / False",
-        "True: a Reassign that would uncover a (day, shift) is repaired with a free qualified "
-        "nurse; False: such moves are rejected. Disabling it removes ~0.4 ms repairs but makes "
-        "the neighbourhood smaller (every nurse that is the only cover of a shift is frozen).",
-        "exploratory", 'Exploratory run (same design): repair off vs on gave 284 vs 283 (01), 362 vs 354 (04), 638 vs 645 (06); 3 better / 6 worse matched runs, mean ratio 1.005, same iterations per second: no clear effect at 5 s. Repairs are about 1 % of the moves in the 10 s benchmark of LOCAL_SEARCH.md.'),
-    ParamDoc(
-        "fill_to_demand", "True / False",
-        "True: after mandatory coverage, add assignments towards the demand (respecting "
-        "max_assignments and day/shift-off requests) to obtain a better starting schedule. "
-        "False: start from coverage only (about 140 assignments).",
-        "exploratory", 'Exploratory run (same design): fill off vs on gave 387 / 446 / 700 vs 283 / 354 / 645 (inst 01 / 04 / 06); worse in all 9 matched runs (mean ratio 1.24) with a 5 s budget, since the search has little time to climb from a coverage-only start. With 120 s the gap may shrink (not tested).'),
-    ParamDoc(
-        "use_augmenting", "True / False",
-        "True: when the greedy construction finds no free qualified nurse, try one "
-        "augmenting-path repair before declaring the instance infeasible. False: plain greedy "
-        "(may report a false infeasibility). It matters only for tricky skill structures.",
-        "by_design", "The 7 public instances never need it (0 augmentations); it is exercised "
-        "by a constructed 3x3 instance in test_initial_solution.py."),
-    ParamDoc(
-        "randomize_initial", "True / False",
-        "True: tie-breaks of the construction use the seed, so different seeds start from "
-        "different feasible schedules. False: the construction is deterministic.",
-        "provisional", "No experiment yet."),
-    ParamDoc(
-        "max_iterations", "None or int >= 1",
-        "Stops after that many iterations (one iteration = one sampled move). Makes a run "
-        "independent of machine speed: use it for tests and for exact reproduction. None = no "
-        "iteration limit (the deadline decides).",
-        "by_design", "Used by all reproducibility tests."),
-    ParamDoc(
-        "stagnation_limit", "None or int >= 1",
-        "Stops after that many iterations without a new best schedule. None (default) keeps "
-        "searching until the deadline. Small values end runs early; useful for experiments, not "
-        "needed for the tournament where unused time has no value.",
-        "by_design", "No experiment."),
-    ParamDoc(
-        "safety_margin", "None (auto) or seconds >= 0; sensible: 0.1 - 5",
-        "Time kept free before the hard limit for the last iteration, the final validation and "
-        "the return. None = min(1 s, 5 % of the budget) (rule of milp.py). Larger: safer against "
-        "a slow machine, slightly less search time; smaller: more search time, less safety.",
-        "by_design", "Total run time measured below the budget in test_metaheuristic.py."),
-)
-
-
 class Metaheuristic:
     """Tournament class, following the course template ``metaheuristic.py``.
 
@@ -1341,6 +84,95 @@ class Metaheuristic:
     schedule is an immutable snapshot replaced atomically, so it is complete and
     feasible whenever the harness reads it.
     """
+
+    # Hard cap of the course: reading + initialisation + search (seconds).
+    MAX_RUN_SECONDS = 120
+
+    REQUIRED_KEYS = ("number_of_days", "skills", "shifts", "nurses")
+
+    def read_problem_instance(self, problem_path: str) -> None:
+        """Read the JSON file. No precomputation and no search happens here."""
+        instance = Metaheuristic.load_instance(problem_path)
+        missing = [k for k in Metaheuristic.REQUIRED_KEYS if k not in instance]
+        if missing:
+            raise ValueError(f"Malformed instance, missing keys: {missing}")
+        self.instance = instance
+
+    def get_best_solution(self) -> list[list[str]]:
+        """Best feasible schedule so far in tournament format; None if there is none yet."""
+        best = self._best
+        return None if best is None else [list(row) for row in best]
+
+    def run(self) -> None:
+        clock = self._clock
+        started = clock()
+        budget = min(self.time_deadline, Metaheuristic.MAX_RUN_SECONDS)
+        margin = (min(1.0, 0.05 * budget) if self.safety_margin is None
+                  else self.safety_margin)
+        hard = started + budget
+        soft = started + max(0.0, budget - margin)
+        hard_expired = lambda: clock() >= hard
+        soft_expired = lambda: clock() >= soft
+
+        self._initial = self._search = None
+        self._publish(None)
+        self.termination_reason = "interrupted"  # replaced by the real reason when run ends
+        report: dict[str, Any] = {
+            "seed": self.seed, "budget_seconds": budget, "safety_margin": margin,
+            "stop_reason": None, "init_success": False, "init_timed_out": False,
+            "fill_interrupted": False, "iterations": 0, "initial_penalty": None,
+            "best_penalty": None, "final_valid": None, "fallback_to_initial": False,
+            "read_seconds": None, "init_seconds": None, "search_seconds": None,
+            "total_seconds": None,
+        }
+        self.report = report
+        try:
+            # ---- read ----
+            self.read_problem_instance(self.problem_path)  # mandatory line of the template
+            t_read = clock()
+            report["read_seconds"] = t_read - started
+            if hard_expired():
+                report["stop_reason"] = "deadline_before_construction"
+                return
+
+            # ---- feasible construction (deadline checked per day) ----
+            init = Metaheuristic.construct_initial_schedule(
+                self.instance,
+                use_augmenting=self.use_augmenting,
+                fill_to_demand=self.fill_to_demand,
+                seed=self.seed if self.randomize_initial else None,
+                abort_if=hard_expired,
+                stop_filling_if=soft_expired,
+            )
+            t_init = clock()
+            report["init_seconds"] = t_init - t_read
+            report["init_timed_out"] = init.timed_out
+            if not init.success:
+                report["stop_reason"] = ("init_timed_out" if init.timed_out else "init_failed")
+                report["init_failure"] = init.failure_reason
+                return  # explicit failure: no schedule is ever invented
+            report["init_success"] = True
+            report["fill_interrupted"] = bool(init.stats.get("fill_interrupted"))
+            self._initial = tuple(tuple(r) for r in init.schedule)
+            self._publish(self._initial)  # available to the harness from this moment
+
+            # ---- search ----
+            if soft_expired():
+                report["stop_reason"] = Metaheuristic.StopReason.DEADLINE.value
+                return
+            search = Metaheuristic.LocalSearch(
+                self.instance, init.schedule, seed=self.seed, tolerance=self.tolerance,
+                repair=self.repair, swap_probability=self.swap_probability,
+                on_improvement=self._publish)
+            self._search = search
+            report["initial_penalty"] = search.initial_penalty
+            reason = search.run(max_iterations=self.max_iterations,
+                                stagnation_limit=self.stagnation_limit,
+                                should_stop=soft_expired)
+            report["stop_reason"] = reason.value
+            report["search_seconds"] = clock() - t_init
+        finally:
+            self._finish(report, started)
 
     def __init__(
         self,
@@ -1398,26 +230,12 @@ class Metaheuristic:
         self._search: LocalSearch | None = None
         self.report: dict[str, Any] = {}
 
-    # ------------------------------------------------------------------
-    def read_problem_instance(self, problem_path: str) -> None:
-        """Read the JSON file. No precomputation and no search happens here."""
-        instance = load_instance(problem_path)
-        missing = [k for k in REQUIRED_KEYS if k not in instance]
-        if missing:
-            raise ValueError(f"Malformed instance, missing keys: {missing}")
-        self.instance = instance
-
-    def get_best_solution(self) -> list[list[str]]:
-        """Best feasible schedule so far in tournament format; None if there is none yet."""
-        best = self._best
-        return None if best is None else [list(row) for row in best]
-
     def _validate_schedule(self, schedule) -> bool:
         """True iff ``schedule`` satisfies every hard constraint (independent validator)."""
         if schedule is None or self.instance is None:
             return False
         try:
-            return validate_schedule(schedule, self.instance).feasible
+            return Metaheuristic.validate_schedule(schedule, self.instance).feasible
         except ValueError:  # wrong dimensions / unknown shift ids: not a valid schedule
             return False
 
@@ -1425,85 +243,13 @@ class Metaheuristic:
         """``(total_cost, penalty_breakdown)`` with ``evaluate_schedule`` (inf if infeasible)."""
         if schedule is None or self.instance is None:
             return float("inf"), {}
-        result = evaluate_schedule(schedule, self.instance)
+        result = Metaheuristic.evaluate_schedule(schedule, self.instance)
         return result.total_penalty, dict(result.penalties)
 
     def _publish(self, snapshot: tuple[tuple[str, ...], ...] | None) -> None:
         """Make ``snapshot`` the best schedule (single source: the immutable tuple)."""
         self._best = snapshot
         self.best_solution = None if snapshot is None else [list(row) for row in snapshot]
-
-    # ------------------------------------------------------------------
-    def run(self) -> None:
-        clock = self._clock
-        started = clock()
-        budget = min(self.time_deadline, MAX_RUN_SECONDS)
-        margin = (min(1.0, 0.05 * budget) if self.safety_margin is None
-                  else self.safety_margin)
-        hard = started + budget
-        soft = started + max(0.0, budget - margin)
-        hard_expired = lambda: clock() >= hard
-        soft_expired = lambda: clock() >= soft
-
-        self._initial = self._search = None
-        self._publish(None)
-        self.termination_reason = "interrupted"  # replaced by the real reason when run ends
-        report: dict[str, Any] = {
-            "seed": self.seed, "budget_seconds": budget, "safety_margin": margin,
-            "stop_reason": None, "init_success": False, "init_timed_out": False,
-            "fill_interrupted": False, "iterations": 0, "initial_penalty": None,
-            "best_penalty": None, "final_valid": None, "fallback_to_initial": False,
-            "read_seconds": None, "init_seconds": None, "search_seconds": None,
-            "total_seconds": None,
-        }
-        self.report = report
-        try:
-            # ---- read ----
-            self.read_problem_instance(self.problem_path)  # mandatory line of the template
-            t_read = clock()
-            report["read_seconds"] = t_read - started
-            if hard_expired():
-                report["stop_reason"] = "deadline_before_construction"
-                return
-
-            # ---- feasible construction (deadline checked per day) ----
-            init = construct_initial_schedule(
-                self.instance,
-                use_augmenting=self.use_augmenting,
-                fill_to_demand=self.fill_to_demand,
-                seed=self.seed if self.randomize_initial else None,
-                abort_if=hard_expired,
-                stop_filling_if=soft_expired,
-            )
-            t_init = clock()
-            report["init_seconds"] = t_init - t_read
-            report["init_timed_out"] = init.timed_out
-            if not init.success:
-                report["stop_reason"] = ("init_timed_out" if init.timed_out else "init_failed")
-                report["init_failure"] = init.failure_reason
-                return  # explicit failure: no schedule is ever invented
-            report["init_success"] = True
-            report["fill_interrupted"] = bool(init.stats.get("fill_interrupted"))
-            self._initial = tuple(tuple(r) for r in init.schedule)
-            self._publish(self._initial)  # available to the harness from this moment
-
-            # ---- search ----
-            if soft_expired():
-                report["stop_reason"] = StopReason.DEADLINE.value
-                return
-            search = LocalSearch(
-                self.instance, init.schedule, seed=self.seed, tolerance=self.tolerance,
-                repair=self.repair, swap_probability=self.swap_probability,
-                on_improvement=self._publish)
-            self._search = search
-            report["initial_penalty"] = search.initial_penalty
-            reason = search.run(max_iterations=self.max_iterations,
-                                stagnation_limit=self.stagnation_limit,
-                                should_stop=soft_expired)
-            report["stop_reason"] = reason.value
-            report["search_seconds"] = clock() - t_init
-        finally:
-            self._finish(report, started)
 
     def _finish(self, report: dict[str, Any], started: float) -> None:
         """Final independent validation, report and timing (also after an exception)."""
@@ -1528,56 +274,1331 @@ class Metaheuristic:
         else:
             self.termination_reason = report["stop_reason"] or "interrupted"
 
-
-# ---------------------------------------------------------------------------
-# Documentation helpers
-# ---------------------------------------------------------------------------
-def parameter_defaults() -> dict[str, Any]:
-    sig = inspect.signature(Metaheuristic.__init__)
-    return {name: p.default for name, p in sig.parameters.items()
-            if p.default is not inspect.Parameter.empty and name != "clock"}
-
-
-def parameters_markdown() -> str:
-    defaults = parameter_defaults()
-    lines = [
-        "# Parameters of `Metaheuristic`", "",
-        "`Metaheuristic(time_deadline, problem_path, **options)`; effective budget = "
-        f"`min(time_deadline, {MAX_RUN_SECONDS})` seconds counted from the start of `run()`.", "",
-        "**Status of a value** — `provisional`: chosen by reasoning, no experiment supports it. "
-        "`exploratory`: a small exploratory run exists (see evidence) but the value is NOT tuned. "
-        "`by_design`: not a tuning knob (reproducibility, safety or termination). No value is "
-        "called *selected* or *best* until the tuning experiments (task #6) have been run and analysed.",
-        "", "| parameter | default | status | range | effect of changing it | evidence |",
-        "|---|---|---|---|---|---|"]
-    for doc in PARAMETER_DOCS:
-        cells = [f"`{doc.name}`", f"`{defaults[doc.name]!r}`", doc.status, doc.valid_range,
-                 doc.effect, doc.evidence]
-        lines.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
-    return "\n".join(lines) + "\n"
+    # ###########################################################################
+    # SECTION 1 - Evaluator: same logic as schedule_evaluator.py (the shared validation /
+    # evaluation rules), nested in the class.  Functions are static methods and the result
+    # types are nested classes.
+    # ###########################################################################
+    # Valor externo que representa un día sin turno asignado.
+    OFF = "OFF"
 
 
-# ---------------------------------------------------------------------------
-# python metaheuristic.py instance.json [--time 120] [--seed 0] | --write-params-md
-# ---------------------------------------------------------------------------
-def main(argv: list[str]) -> int:
-    if "--write-params-md" in argv:
-        Path(__file__).with_name("PARAMETERS.md").write_text(parameters_markdown(), encoding="utf-8")
-        print("PARAMETERS.md written")
+    # ============================================================================
+    # Resultados tipados para separar factibilidad, objetivo y diagnóstico.
+    # ============================================================================
+    @dataclass(frozen=True)
+    class ValidationResult:
+        """Resultado de comprobar únicamente las restricciones duras.
+
+        ``feasible`` indica si el horario puede participar en la comparación de
+        calidad y ``violations`` conserva cada explicación para facilitar el
+        diagnóstico de soluciones incorrectas.
+        """
+
+        # Indica si no se ha encontrado ninguna violación dura.
+        feasible: bool
+        # Lista inmutable de mensajes que identifica las violaciones encontradas.
+        violations: tuple[str, ...] = ()
+
+
+    @dataclass(frozen=True)
+    class EvaluationResult:
+        """Desglose completo de la evaluación de un horario.
+
+        ``penalties`` mantiene una entrada por cada componente de la función
+        objetivo definida en la especificación del proyecto.
+        """
+
+        # Reutiliza el resultado de factibilidad obtenido antes de puntuar.
+        feasible: bool
+        # Es infinito para soluciones infactibles y la suma de penalizaciones si no.
+        total_penalty: float
+        # Desglose auditable de demanda, asignaciones, rachas, fines de semana,
+        # patrones y peticiones.
+        penalties: Mapping[str, int]
+        # Conserva las explicaciones de las restricciones duras incumplidas.
+        violations: tuple[str, ...] = ()
+
+
+    @staticmethod
+    def validate_schedule(
+        schedule: Sequence[Sequence[str]],
+        instance: Mapping[str, Any],
+    ) -> ValidationResult:
+        """Comprueba dimensiones, habilidades, cobertura y unicidad diaria.
+
+        Las dimensiones inválidas son errores de entrada y generan ``ValueError``;
+        las restricciones duras incumplidas se devuelven como diagnósticos.
+        """
+        # Obtiene y valida el horizonte temporal declarado por la instancia.
+        days = Metaheuristic._number_of_days(instance)
+        # Obtiene la lista de enfermeros que debe tener una fila por solución.
+        nurses = Metaheuristic._nurses(instance)
+        # Obtiene los turnos que deben cubrirse cada día.
+        shifts = Metaheuristic._shifts(instance)
+        # Indexa los turnos para validar rápidamente cada identificador externo.
+        shift_by_id = Metaheuristic._shift_by_id(shifts)
+
+        # Comprueba que el número de filas coincide con el número de enfermeros.
+        if len(schedule) != len(nurses):
+            raise ValueError(
+                f"Expected {len(nurses)} nurse schedules, received {len(schedule)}"
+            )
+
+        # Acumula mensajes legibles sin detener la validación en la primera violación.
+        violations: list[str] = []
+        for nurse_index, nurse_schedule in enumerate(schedule):
+            # Cada fila debe contener exactamente una decisión por día.
+            if len(nurse_schedule) != days:
+                raise ValueError(
+                    f"Nurse {nurse_index} schedule must contain {days} days, "
+                    f"received {len(nurse_schedule)}"
+                )
+            # Convierte las habilidades del enfermero en conjunto para filtrar turnos.
+            nurse_skills = set(nurses[nurse_index].get("skills", []))
+            # Registra los turnos asignados en cada día para detectar duplicidades.
+            assigned_by_day: list[list[str]] = [[] for _ in range(days)]
+            for day, shift_id in enumerate(nurse_schedule):
+                # ``OFF`` es una decisión válida y no requiere más comprobaciones.
+                if shift_id == Metaheuristic.OFF:
+                    continue
+                # Un identificador desconocido indica una solución mal formada.
+                if shift_id not in shift_by_id:
+                    raise ValueError(f"Unknown shift {shift_id!r} at nurse {nurse_index}, day {day}")
+                # Registra la asignación para la comprobación de unicidad diaria.
+                assigned_by_day[day].append(shift_id)
+                # Recupera la habilidad necesaria para el turno elegido.
+                required_skill = shift_by_id[shift_id].get("needed_skill")
+                # Una persona sin la habilidad requerida provoca una violación dura.
+                if required_skill not in nurse_skills:
+                    violations.append(
+                        f"nurse {nurse_index} lacks {required_skill!r} for "
+                        f"shift {shift_id!r} on day {day}"
+                    )
+            for day, assignments in enumerate(assigned_by_day):
+                # Una fila externa normalmente codifica un turno por día; esta
+                # comprobación también protege la lógica frente a representaciones
+                # internas que pudieran contener más de una asignación.
+                if len(assignments) > 1:
+                    violations.append(
+                        f"nurse {nurse_index} has multiple shifts on day {day}"
+                    )
+
+        # Recorre cada requisito de cobertura de la instancia.
+        for day in range(days):
+            for shift in shifts:
+                # Identifica el turno y la habilidad que debe cubrirse.
+                shift_id = shift["shift_id"]
+                required_skill = shift.get("needed_skill")
+                # Busca al menos un enfermero que trabaje ese turno y esté cualificado.
+                covered = any(
+                    schedule[nurse_index][day] == shift_id
+                    and required_skill in set(nurses[nurse_index].get("skills", []))
+                    for nurse_index in range(len(nurses))
+                )
+                # La ausencia de cobertura es una violación dura independiente.
+                if not covered:
+                    violations.append(
+                        f"shift {shift_id!r} has no qualified nurse on day {day}"
+                    )
+
+        # Un horario es factible exactamente cuando no contiene violaciones duras.
+        return Metaheuristic.ValidationResult(not violations, tuple(violations))
+
+
+    @staticmethod
+    def evaluate_schedule(
+        schedule: Sequence[Sequence[str]],
+        instance: Mapping[str, Any],
+    ) -> EvaluationResult:
+        """Devuelve factibilidad y las nueve componentes del objetivo.
+
+        Primero valida las restricciones duras y después calcula todas las
+        penalizaciones blandas, incluso cuando el horario resulta infactible, para
+        facilitar el diagnóstico durante las pruebas y los experimentos.
+        """
+        # Ejecuta la única validación común de las restricciones duras.
+        validation = Metaheuristic.validate_schedule(schedule, instance)
+        # Recupera las entidades necesarias para recorrer la solución.
+        nurses = Metaheuristic._nurses(instance)
+        shifts = Metaheuristic._shifts(instance)
+        shift_by_id = Metaheuristic._shift_by_id(shifts)
+
+        # Inicializa explícitamente todas las componentes exigidas por el proyecto.
+        penalties = {
+            "demand": Metaheuristic._demand_penalty(schedule, instance),
+            "assignments": 0,
+            "working_streaks": 0,
+            "free_streaks": 0,
+            "complete_weekends": 0,
+            "same_shift_weekends": 0,
+            "unwanted_patterns": 0,
+            "days_off": 0,
+            "shift_off": 0,
+        }
+
+        for nurse_index, nurse in enumerate(nurses):
+            # Selecciona la fila perteneciente al enfermero actual.
+            nurse_schedule = schedule[nurse_index]
+            # Convierte cada decisión en trabajado/reposo para evaluar rachas.
+            working = [shift_id != Metaheuristic.OFF for shift_id in nurse_schedule]
+            # Penaliza la distancia al intervalo contractual de asignaciones.
+            penalties["assignments"] += Metaheuristic._range_deviation(
+                sum(working),
+                nurse.get("min_assignments"),
+                nurse.get("max_assignments"),
+            )
+            # Penaliza rachas de trabajo fuera de sus límites.
+            penalties["working_streaks"] += Metaheuristic._streak_deviation(
+                working,
+                nurse.get("min_consecutive_days"),
+                nurse.get("max_consecutive_days"),
+            )
+            # Invierte el indicador para evaluar rachas consecutivas de descanso.
+            penalties["free_streaks"] += Metaheuristic._streak_deviation(
+                [not is_working for is_working in working],
+                nurse.get("min_consecutive_free_days"),
+                nurse.get("max_consecutive_free_days"),
+            )
+            # Evalúa si cada fin de semana debe trabajarse completo.
+            penalties["complete_weekends"] += Metaheuristic._complete_weekend_penalty(
+                nurse_schedule,
+                bool(nurse.get("complete_weekends")),
+            )
+            # Evalúa si los dos días trabajados del fin de semana usan el mismo turno.
+            penalties["same_shift_weekends"] += Metaheuristic._same_shift_weekend_penalty(
+                nurse_schedule,
+                bool(nurse.get("same_shift_weekend")),
+            )
+            # Cuenta apariciones de secuencias de turnos no deseadas.
+            penalties["unwanted_patterns"] += Metaheuristic._pattern_penalty(
+                nurse_schedule,
+                nurse.get("unwanted_patterns", []),
+            )
+            # Cada día solicitado como libre que aparece trabajado suma una unidad.
+            penalties["days_off"] += sum(
+                nurse_schedule[day] != Metaheuristic.OFF
+                for day in nurse.get("days_off_requests", [])
+            )
+            # Cada petición de turno libre que coincide con la planificación suma una unidad.
+            penalties["shift_off"] += sum(
+                0 <= request["day"] < len(nurse_schedule)
+                and nurse_schedule[request["day"]] == request["shift_type"]
+                for request in nurse.get("shift_off_requests", [])
+            )
+
+        # Suma todas las componentes para obtener el objetivo informativo completo.
+        total = sum(penalties.values())
+        # La calidad numérica solo es válida si las restricciones duras se cumplen.
+        return Metaheuristic.EvaluationResult(
+            feasible=validation.feasible,
+            total_penalty=float(total) if validation.feasible else float("inf"),
+            penalties=penalties,
+            violations=validation.violations,
+        )
+
+
+    @staticmethod
+    def _number_of_days(instance: Mapping[str, Any]) -> int:
+        # Lee el horizonte y verifica que sea un entero positivo.
+        days = instance.get("number_of_days")
+        if not isinstance(days, int) or days < 1:
+            raise ValueError("number_of_days must be a positive integer")
+        return days
+
+
+    @staticmethod
+    def _nurses(instance: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+        # Recupera la colección de enfermeros exigida por el formato JSON.
+        nurses = instance.get("nurses")
+        if not isinstance(nurses, list):
+            raise ValueError("instance.nurses must be a list")
+        return nurses
+
+
+    @staticmethod
+    def _shifts(instance: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+        # Recupera los turnos y evita modelos sin requisitos de cobertura.
+        shifts = instance.get("shifts")
+        if not isinstance(shifts, list) or not shifts:
+            raise ValueError("instance.shifts must be a non-empty list")
+        return shifts
+
+
+    @staticmethod
+    def _shift_by_id(shifts: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+        # Construye un índice para validar identificadores y consultar requisitos.
+        shift_by_id: dict[str, Mapping[str, Any]] = {}
+        for shift in shifts:
+            # Cada turno necesita un identificador textual no vacío.
+            shift_id = shift.get("shift_id")
+            if not isinstance(shift_id, str) or not shift_id:
+                raise ValueError("Every shift must have a non-empty string shift_id")
+            # Los identificadores duplicados harían ambigua la solución externa.
+            if shift_id in shift_by_id:
+                raise ValueError(f"Duplicate shift_id {shift_id!r}")
+            # Guarda la definición completa asociada al identificador.
+            shift_by_id[shift_id] = shift
+        return shift_by_id
+
+
+    @staticmethod
+    def _demand_penalty(
+        schedule: Sequence[Sequence[str]],
+        instance: Mapping[str, Any],
+    ) -> int:
+        # Inicializa la suma de diferencias absolutas de cobertura.
+        penalty = 0
+        for shift in Metaheuristic._shifts(instance):
+            # Lee la demanda preferida del turno.
+            demand = shift.get("demand")
+            if not isinstance(demand, list) or len(demand) != Metaheuristic._number_of_days(instance):
+                raise ValueError(
+                    f"Demand for shift {shift.get('shift_id')!r} must contain one value per day"
+                )
+            # Obtiene el identificador usado en cada horario.
+            shift_id = shift["shift_id"]
+            for day, preferred in enumerate(demand):
+                # La demanda debe ser un número entero no negativo por día.
+                if not isinstance(preferred, int) or preferred < 0:
+                    raise ValueError(f"Demand for shift {shift_id!r} must be non-negative integers")
+                # Cuenta cuántos enfermeros tienen asignado este turno ese día.
+                assigned = sum(nurse_schedule[day] == shift_id for nurse_schedule in schedule)
+                # Penaliza por igual tanto quedarse corto como cubrir de más.
+                penalty += abs(assigned - preferred)
+        return penalty
+
+
+    @staticmethod
+    def _range_deviation(value: int, minimum: int | None, maximum: int | None) -> int:
+        # Los límites contractuales deben ser enteros para producir una penalización
+        # discreta y coherente con las variables enteras del MILP.
+        if not isinstance(minimum, int) or not isinstance(maximum, int):
+            raise ValueError("Contract ranges must contain integer minimum and maximum values")
+        # Un intervalo invertido describe una instancia inconsistente.
+        if minimum > maximum:
+            raise ValueError("Contract minimum cannot exceed maximum")
+        # Suma el déficit inferior y el exceso superior, solo uno de los dos puede
+        # ser positivo para un intervalo válido.
+        return max(0, minimum - value) + max(0, value - maximum)
+
+
+    @staticmethod
+    def _streak_deviation(
+        values: Sequence[bool],
+        minimum: int | None,
+        maximum: int | None,
+    ) -> int:
+        # Una secuencia vacía no contiene ninguna racha que evaluar.
+        if not values:
+            return 0
+        # Comprueba que los límites de cada racha estén bien definidos.
+        if not isinstance(minimum, int) or not isinstance(maximum, int):
+            raise ValueError("Streak ranges must contain integer minimum and maximum values")
+        # Un mínimo superior al máximo no representa una regla válida.
+        if minimum > maximum:
+            raise ValueError("Streak minimum cannot exceed maximum")
+
+        # Inicializa la penalización y el inicio de la primera racha.
+        deviation = 0
+        start = 0
+        while start < len(values):
+            # Avanza hasta encontrar el primer valor diferente.
+            end = start + 1
+            while end < len(values) and values[end] == values[start]:
+                end += 1
+            # Calcula la longitud del bloque constante encontrado.
+            run_length = end - start
+            # Solo los valores True representan la clase solicitada por el llamador:
+            # trabajo para working_streaks o descanso tras invertir la lista.
+            if values[start]:
+                # Penaliza cualquier longitud por debajo del mínimo.
+                deviation += max(0, minimum - run_length)
+                # Penaliza cualquier longitud por encima del máximo.
+                deviation += max(0, run_length - maximum)
+            # Continúa el análisis después del bloque ya procesado.
+            start = end
+        return deviation
+
+
+    @staticmethod
+    def weekend_pairs(number_of_days: int) -> list[tuple[int, int]]:
+        """Devuelve pares sábado-domingo para un horizonte que empieza en lunes."""
+        return [
+            (day, day + 1)
+            for day in range(5, number_of_days - 1, 7)
+        ]
+
+
+    @staticmethod
+    def _complete_weekend_penalty(
+        nurse_schedule: Sequence[str],
+        enabled: bool,
+    ) -> int:
+        # Si la regla está desactivada, ningún fin de semana genera penalización.
+        if not enabled:
+            return 0
+        # La desigualdad booleana identifica exactamente un día trabajado.
+        return sum(
+            (nurse_schedule[saturday] == Metaheuristic.OFF) != (nurse_schedule[sunday] == Metaheuristic.OFF)
+            for saturday, sunday in Metaheuristic.weekend_pairs(len(nurse_schedule))
+        )
+
+
+    @staticmethod
+    def _same_shift_weekend_penalty(
+        nurse_schedule: Sequence[str],
+        enabled: bool,
+    ) -> int:
+        # Si la regla está desactivada, se acepta cualquier combinación de turnos.
+        if not enabled:
+            return 0
+        # Compara turnos solo cuando ambos días tienen una asignación.
+        return sum(
+            nurse_schedule[saturday] != Metaheuristic.OFF
+            and nurse_schedule[sunday] != Metaheuristic.OFF
+            and nurse_schedule[saturday] != nurse_schedule[sunday]
+            for saturday, sunday in Metaheuristic.weekend_pairs(len(nurse_schedule))
+        )
+
+
+    @staticmethod
+    def _pattern_penalty(
+        nurse_schedule: Sequence[str],
+        patterns: Sequence[str],
+    ) -> int:
+        # Acumula coincidencias de todos los patrones solicitados.
+        penalty = 0
+        for pattern in patterns:
+            # Un patrón vacío o no textual no puede compararse con un horario.
+            if not isinstance(pattern, str) or not pattern:
+                raise ValueError("Unwanted patterns must be non-empty strings")
+            # Divide la notación textual ``E-L-N`` en turnos consecutivos.
+            pattern_shifts = pattern.split("-")
+            # Guarda la longitud para limitar las ventanas del horario.
+            length = len(pattern_shifts)
+            # Recorre cada inicio posible; las ventanas solapadas se cuentan también.
+            penalty += sum(
+                list(nurse_schedule[start : start + length]) == pattern_shifts
+                for start in range(len(nurse_schedule) - length + 1)
+            )
+        return penalty
+
+
+
+    # ###########################################################################
+    # SECTION 2 - Feasible construction (formerly initial_solution.py)
+    # ###########################################################################
+    # Simple, explainable construction of an initial FEASIBLE nurse schedule.
+    #
+    # Only the initialisation of the (deliberately simple) metaheuristic lives here.
+    # Nothing in this module is a metaheuristic: it is a deterministic constructive
+    # procedure that either returns a schedule certified by ``validate_schedule`` or
+    # an explicit failure with a diagnostic.  See ``INITIALIZATION.md`` for the
+    # rationale; the rules are summarised here.
+    #
+    # Key observation
+    #     The two hard rules (coverage >= 1 qualified nurse per (day, shift) and at
+    #     most one shift per nurse and day) never couple different days and do not
+    #     depend on the day.  Per day, "cover every shift with a different qualified
+    #     nurse" is a bipartite matching problem (shifts <-> nurses).  Feasibility is
+    #     therefore a property of the (skill, shift) structure of the instance.
+    #
+    # Phase 1 - mandatory coverage (hard rules), for day = 0 .. D-1
+    #     * Shifts are processed in order of SCARCITY: fewest qualified nurses first,
+    #       ties by their position in the instance file.
+    #     * For each shift the nurse is chosen among the qualified nurses that are
+    #       still free that day, minimising the tuple
+    #           (flexibility, requested_off, relative_load, tie_break)
+    #       - flexibility: number of shifts the nurse is qualified for.  Specialists
+    #         are used first so flexible nurses stay available for later shifts
+    #         ("do not hinder subsequent coverage").
+    #       - requested_off: 1 if the nurse asked for that day off or to avoid that
+    #         shift (soft preference, only a tie-break here).
+    #       - relative_load: assignments so far / max_assignments.  Spreads the work in
+    #         proportion to each contract (e.g. two head nurses with maximums 20 and
+    #         10 must share the 28 mandatory DH shifts roughly 2:1, not 14:14).
+    #       - tie_break: nurse id (deterministic) or a per-day random rank if a
+    #         ``seed`` is given.
+    #     * NO CANDIDATE POLICY: if every qualified nurse is already used that day,
+    #       one augmenting-path step is tried (an already placed nurse moves to
+    #       another shift they are qualified for, recursively).  If that fails too,
+    #       a Hall violation has been found (a set of shifts whose union of
+    #       qualified nurses is smaller than the set): the instance is structurally
+    #       infeasible and an explicit failure with the diagnostic is returned.
+    #       ``use_augmenting=False`` disables the repair to expose plain greedy.
+    #
+    # Phase 2 - optional demand filling (soft target only, cannot break feasibility)
+    #     Same shift order and same selection rule.  A nurse is eligible only if free
+    #     that day, qualified, below ``max_assignments`` and without a day-off /
+    #     shift-off request for that slot.  If nobody is eligible the demand stays
+    #     unmet.  Streaks, weekends and patterns are left to later local search.
+    #
+    # Verification
+    #     The result is always re-checked with ``validate_schedule`` (section 1);
+    #     the construction logic is not trusted.  A rejected schedule is reported as a
+    #     failure, never as a success.
+
+    # ---------------------------------------------------------------------------
+    # Results
+    # ---------------------------------------------------------------------------
+    @dataclass(frozen=True)
+    class CoverageDiagnostic:
+        """Why some shifts could not be covered (grouped over identical days)."""
+
+        days: tuple[int, ...]
+        shifts: tuple[str, ...]            # shifts that cannot all be covered together
+        qualified_nurses: tuple[int, ...]  # union of nurses able to cover them
+        proven_infeasible: bool            # True: Hall violation; False: greedy only got stuck
+        message: str
+
+
+    @dataclass(frozen=True)
+    class ConstructionResult:
+        success: bool
+        schedule: list[list[str]] | None   # None whenever success is False
+        seconds: float                     # construction time (phases 1 and 2)
+        validation_seconds: float          # time spent in validate_schedule
+        validation: ValidationResult | None
+        failure_reason: str | None = None
+        diagnostics: tuple[CoverageDiagnostic, ...] = ()
+        stats: Mapping[str, int] = field(default_factory=dict)
+        evaluation: EvaluationResult | None = None
+        timed_out: bool = False            # True: phase 1 was aborted by the deadline
+
+        @property
+        def total_seconds(self) -> float:
+            return self.seconds + self.validation_seconds
+
+
+    @dataclass(frozen=True)
+    class _Failure:
+        shift: int
+        nurses: tuple[int, ...]
+        shifts: tuple[int, ...]
+        proven: bool
+
+
+    # ---------------------------------------------------------------------------
+    # Core: cover the shifts of ONE day with different qualified nurses
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def cover_day(
+        order: Sequence[int],
+        candidates: Sequence[Sequence[int]],
+        sort_key: Callable[[int, int], Any],
+        use_augmenting: bool = True,
+    ) -> tuple[dict[int, int], list[_Failure], int]:
+        """Assign one distinct nurse to every shift in ``order`` when possible.
+
+        ``candidates[s]`` lists the nurses qualified for shift ``s``; the nurse with
+        the smallest ``sort_key(nurse, shift)`` is preferred.  Returns
+        ``(shift -> nurse, failures, number_of_augmentations)``.
+        """
+        owner: dict[int, int] = {}  # nurse -> shift already given that day
+        failures: list[_Failure] = []
+        augmentations = 0
+
+        def augment(shift: int, visited: set[int]) -> bool:
+            for nurse in sorted(candidates[shift], key=lambda n: sort_key(n, shift)):
+                if nurse in visited:
+                    continue
+                visited.add(nurse)
+                if nurse not in owner or augment(owner[nurse], visited):
+                    owner[nurse] = shift
+                    return True
+            return False
+
+        for shift in order:
+            free = [n for n in candidates[shift] if n not in owner]
+            if free:
+                owner[min(free, key=lambda n: sort_key(n, shift))] = shift
+                continue
+            if not use_augmenting:
+                failures.append(Metaheuristic._Failure(shift, tuple(sorted(candidates[shift])), (shift,), False))
+                continue
+            visited: set[int] = set()
+            if augment(shift, visited):
+                augmentations += 1
+                continue
+            # Every visited nurse is taken, and all of them are only reachable from
+            # these shifts: |shifts| = |visited| + 1 > |visited|  ->  Hall violation.
+            hall_shifts = tuple(sorted({shift} | {owner[n] for n in visited}))
+            failures.append(Metaheuristic._Failure(shift, tuple(sorted(visited)), hall_shifts, True))
+
+        return {shift: nurse for nurse, shift in owner.items()}, failures, augmentations
+
+
+    # ---------------------------------------------------------------------------
+    # Instance access
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def load_instance(path: str | Path) -> dict[str, Any]:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+
+
+    @staticmethod
+    def _read(instance: Mapping[str, Any]):
+        try:
+            days = instance["number_of_days"]
+            shifts = instance["shifts"]
+            nurses = instance["nurses"]
+            if not isinstance(days, int) or days < 1 or not shifts or not isinstance(nurses, list):
+                raise ValueError("number_of_days must be a positive integer and shifts non-empty")
+            shift_ids = [s["shift_id"] for s in shifts]
+            needed = [s["needed_skill"] for s in shifts]
+            demand = [list(s["demand"]) for s in shifts]
+            skills = [set(n.get("skills", [])) for n in nurses]
+            max_assign = [n.get("max_assignments", days) for n in nurses]
+            days_off = [set(n.get("days_off_requests", [])) for n in nurses]
+            shift_off = [
+                {(r["day"], r["shift_type"]) for r in n.get("shift_off_requests", [])}
+                for n in nurses
+            ]
+        except (KeyError, TypeError) as error:
+            raise ValueError(f"Malformed instance: {error!r}") from error
+        if any(len(d) != days for d in demand):
+            raise ValueError("Every demand list must contain one value per day")
+        return days, shift_ids, needed, demand, skills, max_assign, days_off, shift_off
+
+
+    # ---------------------------------------------------------------------------
+    # Construction
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def construct_initial_schedule(
+        instance: Mapping[str, Any],
+        *,
+        use_augmenting: bool = True,
+        fill_to_demand: bool = True,
+        seed: int | None = None,
+        evaluate: bool = False,
+        abort_if: Callable[[], bool] | None = None,
+        stop_filling_if: Callable[[], bool] | None = None,
+    ) -> ConstructionResult:
+        """Build an initial schedule; return an explicit failure if impossible.
+
+        Deadline hooks (both checked once per day, so the overrun is at most one day):
+          * ``abort_if``: phase 1 (mandatory coverage).  If it fires there is no
+            feasible schedule yet, so the result is an explicit failure with
+            ``timed_out=True``.  Pass the HARD deadline here.
+          * ``stop_filling_if``: phase 2 (demand filling).  If it fires, filling stops
+            and the coverage-complete schedule built so far is returned (still
+            feasible, still validated); ``stats['fill_interrupted'] == 1``.
+            Pass the SOFT deadline here.
+        """
+        started = time.perf_counter()
+        (days, shift_ids, needed, demand, skills, max_assign,
+         days_off, shift_off) = Metaheuristic._read(instance)
+        n_nurses, n_shifts = len(skills), len(shift_ids)
+
+        candidates = [[n for n in range(n_nurses) if needed[s] in skills[n]]
+                      for s in range(n_shifts)]
+        flexibility = [sum(needed[s] in skills[n] for s in range(n_shifts))
+                       for n in range(n_nurses)]
+        # Scarcity order: fewest qualified nurses first, then file order.
+        order = sorted(range(n_shifts), key=lambda s: (len(candidates[s]), s))
+
+        rng = random.Random(seed) if seed is not None else None
+        schedule = [[Metaheuristic.OFF] * days for _ in range(n_nurses)]
+        assigned = [0] * n_nurses
+        count = [[0] * days for _ in range(n_shifts)]
+        ranks: list[list[int]] = []
+
+        def load(nurse: int) -> float:
+            # Relative workload; a nurse with max_assignments == 0 is always last.
+            return assigned[nurse] / max_assign[nurse] if max_assign[nurse] else float("inf")
+
+        failed: dict[tuple, list[int]] = {}
+        augmentations = 0
+
+        def make_rank() -> list[int]:
+            rank = list(range(n_nurses))
+            if rng is not None:
+                rng.shuffle(rank)
+            return rank
+
+        # ----- Phase 1: mandatory coverage -----------------------------------
+        for day in range(days):
+            if abort_if is not None and abort_if():
+                return Metaheuristic.ConstructionResult(
+                    False, None, time.perf_counter() - started, 0.0, None,
+                    failure_reason=f"time limit reached during the coverage phase before day {day}",
+                    stats={"augmentations": augmentations}, timed_out=True)
+            rank = make_rank()
+            ranks.append(rank)
+
+            def key(nurse: int, shift: int, day: int = day, rank: list[int] = rank):
+                requested = day in days_off[nurse] or (day, shift_ids[shift]) in shift_off[nurse]
+                return (flexibility[nurse], int(requested), load(nurse), rank[nurse])
+
+            matching, failures, used = Metaheuristic.cover_day(order, candidates, key, use_augmenting)
+            augmentations += used
+            for failure in failures:
+                failed.setdefault((failure.shifts, failure.nurses, failure.proven), []).append(day)
+            for shift, nurse in matching.items():
+                schedule[nurse][day] = shift_ids[shift]
+                assigned[nurse] += 1
+                count[shift][day] += 1
+
+        if failed:
+            diagnostics = tuple(Metaheuristic._diagnostic(k, d, shift_ids) for k, d in failed.items())
+            return Metaheuristic.ConstructionResult(
+                False, None, time.perf_counter() - started, 0.0, None,
+                failure_reason="coverage impossible: " + "; ".join(d.message for d in diagnostics),
+                diagnostics=diagnostics,
+                stats={"augmentations": augmentations},
+            )
+
+        coverage_assignments = sum(assigned)
+
+        # ----- Phase 2: optional demand filling (soft) -----------------------
+        fill_assignments = 0
+        fill_interrupted = 0
+        if fill_to_demand:
+            for day in range(days):
+                if stop_filling_if is not None and stop_filling_if():
+                    fill_interrupted = 1
+                    break
+                rank = ranks[day]
+                for shift in order:
+                    for _ in range(max(0, demand[shift][day] - count[shift][day])):
+                        eligible = [
+                            n for n in candidates[shift]
+                            if schedule[n][day] == Metaheuristic.OFF
+                            and assigned[n] < max_assign[n]
+                            and day not in days_off[n]
+                            and (day, shift_ids[shift]) not in shift_off[n]
+                        ]
+                        if not eligible:
+                            break  # demand stays unmet: soft target only
+                        nurse = min(eligible, key=lambda n: (flexibility[n], load(n), rank[n]))
+                        schedule[nurse][day] = shift_ids[shift]
+                        assigned[nurse] += 1
+                        count[shift][day] += 1
+                        fill_assignments += 1
+
+        seconds = time.perf_counter() - started
+        stats = {
+            "augmentations": augmentations,
+            "coverage_assignments": coverage_assignments,
+            "fill_assignments": fill_assignments,
+            "fill_interrupted": fill_interrupted,
+            "unmet_demand": sum(max(0, demand[s][d] - count[s][d])
+                                for s in range(n_shifts) for d in range(days)),
+        }
+
+        # ----- Independent verification --------------------------------------
+        t0 = time.perf_counter()
+        validation = Metaheuristic.validate_schedule(schedule, instance)
+        validation_seconds = time.perf_counter() - t0
+        if not validation.feasible:
+            return Metaheuristic.ConstructionResult(
+                False, None, seconds, validation_seconds, validation,
+                failure_reason="independent validator rejected the constructed schedule: "
+                + "; ".join(validation.violations[:5]),
+                stats=stats,
+            )
+        evaluation = Metaheuristic.evaluate_schedule(schedule, instance) if evaluate else None
+        return Metaheuristic.ConstructionResult(True, schedule, seconds, validation_seconds, validation,
+                                  stats=stats, evaluation=evaluation)
+
+
+    @staticmethod
+    def _diagnostic(key: tuple, days: list[int], shift_ids: Sequence[str]) -> CoverageDiagnostic:
+        shifts, nurses, proven = key
+        names = tuple(shift_ids[s] for s in shifts)
+        if proven:
+            message = (f"shifts {list(names)} need {len(names)} distinct nurse(s) but only "
+                       f"{len(nurses)} nurse(s) {list(nurses)} are qualified for them "
+                       f"(days {Metaheuristic._span(days)}); no assignment can cover them")
+        else:
+            message = (f"no free qualified nurse left for shift {names[0]!r} "
+                       f"(candidates {list(nurses)}, days {Metaheuristic._span(days)}); greedy only, "
+                       f"the instance may still be feasible")
+        return Metaheuristic.CoverageDiagnostic(tuple(days), names, nurses, proven, message)
+
+
+    @staticmethod
+    def _span(days: Sequence[int]) -> str:
+        return f"{days[0]}..{days[-1]}" if len(days) > 2 else ",".join(map(str, days))
+
+
+
+    # ###########################################################################
+    # SECTION 3 - Local search: operators, repair and descent (formerly local_search.py)
+    # ###########################################################################
+    # Small local neighbourhoods and a deliberately simple descent.
+    #
+    # No GA / VNS / ALNS here.  Two operators and one acceptance rule:
+    #
+    # OPERATORS (``apply_move``)
+    #     Reassign(nurse, day, value)   change one cell to OFF or to a shift.
+    #     SwapNurses(day, a, b)         exchange the cells of two nurses on one day.
+    #
+    # PRECONDITIONS (checked before anything is built; failing one rejects the move)
+    #     index    nurse / day inside the schedule.
+    #     shift    value is OFF or a shift of the instance.
+    #     skill    every nurse that RECEIVES a shift is qualified for it.
+    #     no-op    the move must change at least one cell.
+    #     Uniqueness (one shift per nurse and day) cannot be broken: a cell holds one
+    #     value and the operators only overwrite cells.
+    #
+    # HARD CHECK AFTER EACH MOVE (``hard_violations_local``)
+    #     Only what the move can affect: the changed cells (known shift, qualified)
+    #     and the (day, shift) slots whose staffing changed (>= 1 qualified nurse).
+    #
+    # REPAIR (only for coverage; documented, then the WHOLE schedule is re-validated)
+    #     A Reassign that takes a nurse off a shift can leave (day, shift) uncovered.
+    #     Procedure, per uncovered slot:
+    #       1. candidates = nurses (not the moved one) that are OFF that day and
+    #          qualified for the shift;
+    #       2. pick the one minimising (requested_off, relative_load, nurse id),
+    #          where requested_off = 1 if they asked for that day / shift off and
+    #          relative_load = days worked / max_assignments;
+    #       3. assign them the shift (this is part of the same compound move).
+    #     No candidate -> the move is REJECTED as non-repairable.  After repairing,
+    #     ``validate_schedule`` is run on the full candidate; if it rejects it the move
+    #     is rejected too.  Swaps never need repair (staffing per shift is unchanged).
+    #
+    # ACCEPTANCE (``LocalSearch.try_move``)
+    #     The candidate is evaluated with ``evaluate_schedule`` (which validates the
+    #     whole schedule again).  Let B be the best penalty found so far:
+    #       * infeasible according to the evaluator          -> discarded (a bug if it
+    #         ever happens; counted in ``stats['infeasible_after_eval']``);
+    #       * penalty <  B                                    -> becomes current AND best;
+    #       * B <= penalty <= B + tolerance                   -> becomes current only
+    #         (default tolerance 0 = plateau moves allowed, nothing worse);
+    #       * otherwise                                       -> discarded.
+    #     The best schedule is kept as an immutable tuple of tuples, so neither the
+    #     moves tested nor a caller can alter it by accident; ``get_best_solution``
+    #     returns fresh lists.
+
+    # ---------------------------------------------------------------------------
+    # Problem data needed by the operators
+    # ---------------------------------------------------------------------------
+    class Problem:
+        """Read-only view of the instance used by the operators."""
+
+        def __init__(self, instance: Mapping[str, Any]):
+            self.instance = instance
+            self.days: int = instance["number_of_days"]
+            self.shift_ids = [s["shift_id"] for s in instance["shifts"]]
+            self.needed = {s["shift_id"]: s["needed_skill"] for s in instance["shifts"]}
+            nurses = instance["nurses"]
+            self.n_nurses = len(nurses)
+            self.qualified = [
+                {sid for sid, skill in self.needed.items() if skill in set(n.get("skills", []))}
+                for n in nurses
+            ]
+            # Values a nurse may legally hold in a cell.
+            self.options = [[Metaheuristic.OFF] + [sid for sid in self.shift_ids if sid in self.qualified[i]]
+                            for i in range(self.n_nurses)]
+            self.max_assign = [n.get("max_assignments", self.days) for n in nurses]
+            self.days_off = [set(n.get("days_off_requests", [])) for n in nurses]
+            self.shift_off = [{(r["day"], r["shift_type"]) for r in n.get("shift_off_requests", [])}
+                              for n in nurses]
+
+
+    # ---------------------------------------------------------------------------
+    # Moves and results
+    # ---------------------------------------------------------------------------
+    @dataclass(frozen=True)
+    class Reassign:
+        nurse: int
+        day: int
+        value: str  # a shift id or OFF
+
+
+    @dataclass(frozen=True)
+    class SwapNurses:
+        day: int
+        nurse_a: int
+        nurse_b: int
+
+
+    class MoveStatus(Enum):
+        VALID = "valid"                          # hard rules hold, no repair needed
+        REPAIRED = "repaired"                    # hard rules hold after a coverage repair
+        REJECTED_INDEX = "rejected_index"
+        REJECTED_UNKNOWN_SHIFT = "rejected_unknown_shift"
+        REJECTED_SKILL = "rejected_skill"
+        REJECTED_NOOP = "rejected_noop"
+        REJECTED_COVERAGE = "rejected_coverage"            # coverage lost, repair disabled
+        REJECTED_NON_REPAIRABLE = "rejected_non_repairable"  # coverage lost, nobody can fill it
+        REJECTED_REPAIR_FAILED = "rejected_repair_failed"    # full validation rejected the repair
+
+
+    class HardViolation(NamedTuple):
+        kind: str          # "unknown" | "skill" | "coverage"
+        day: int
+        shift: str | None
+        message: str
+
+
+    @dataclass(frozen=True)
+    class MoveResult:
+        status: MoveStatus
+        schedule: list[list[str]] | None   # fresh candidate; None when rejected
+        reason: str = ""
+        repair: tuple[Reassign, ...] = ()
+        repair_seconds: float = 0.0
+
+        @property
+        def usable(self) -> bool:
+            return self.schedule is not None
+
+
+    @staticmethod
+    def _reject(status: MoveStatus, reason: str, repair_seconds: float = 0.0) -> MoveResult:
+        return Metaheuristic.MoveResult(status, None, reason, repair_seconds=repair_seconds)
+
+
+    # ---------------------------------------------------------------------------
+    # Local hard-constraint check
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def hard_violations_local(
+        schedule: Sequence[Sequence[str]],
+        problem: Problem,
+        cells: Sequence[tuple[int, int]],
+        slots: Sequence[tuple[int, str]],
+    ) -> list[HardViolation]:
+        """Check only the given cells (nurse, day) and (day, shift) coverage slots."""
+        found: list[HardViolation] = []
+        for nurse, day in cells:
+            value = schedule[nurse][day]
+            if value == Metaheuristic.OFF:
+                continue
+            if value not in problem.needed:
+                found.append(Metaheuristic.HardViolation("unknown", day, value, f"unknown shift {value!r}"))
+            elif value not in problem.qualified[nurse]:
+                found.append(Metaheuristic.HardViolation(
+                    "skill", day, value,
+                    f"nurse {nurse} lacks {problem.needed[value]!r} for shift {value!r} on day {day}"))
+        for day, shift in slots:
+            covered = any(schedule[m][day] == shift and shift in problem.qualified[m]
+                          for m in range(problem.n_nurses))
+            if not covered:
+                found.append(Metaheuristic.HardViolation(
+                    "coverage", day, shift, f"shift {shift!r} has no qualified nurse on day {day}"))
+        return found
+
+
+    # ---------------------------------------------------------------------------
+    # apply_move: preconditions -> candidate -> local check -> repair -> validation
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def apply_move(
+        schedule: Sequence[Sequence[str]],
+        move: Reassign | SwapNurses,
+        problem: Problem,
+        *,
+        repair: bool = True,
+    ) -> MoveResult:
+        """Return a NEW candidate schedule or a rejection; ``schedule`` is never modified."""
+        P = problem
+        if isinstance(move, Metaheuristic.Reassign):
+            n, d, value = move.nurse, move.day, move.value
+            if not (0 <= n < P.n_nurses and 0 <= d < P.days):
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_INDEX, f"nurse {n} / day {d} out of range")
+            if value != Metaheuristic.OFF and value not in P.needed:
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_UNKNOWN_SHIFT, f"unknown shift {value!r}")
+            if value != Metaheuristic.OFF and value not in P.qualified[n]:
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_SKILL,
+                               f"nurse {n} is not qualified for shift {value!r}")
+            if schedule[n][d] == value:
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_NOOP, "cell already holds that value")
+            updates = [(n, d, value)]
+        elif isinstance(move, Metaheuristic.SwapNurses):
+            a, b, d = move.nurse_a, move.nurse_b, move.day
+            if not (0 <= a < P.n_nurses and 0 <= b < P.n_nurses and 0 <= d < P.days):
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_INDEX, f"nurses {a},{b} / day {d} out of range")
+            if a == b:
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_NOOP, "cannot swap a nurse with itself")
+            cell_a, cell_b = schedule[a][d], schedule[b][d]
+            if cell_a == cell_b:
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_NOOP, "both cells hold the same value")
+            for nurse, incoming in ((a, cell_b), (b, cell_a)):
+                if incoming != Metaheuristic.OFF and incoming not in P.qualified[nurse]:
+                    return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_SKILL,
+                                   f"nurse {nurse} is not qualified for shift {incoming!r}")
+            updates = [(a, d, cell_b), (b, d, cell_a)]
+        else:
+            raise TypeError(f"unknown move type {type(move)!r}")
+
+        candidate = [list(row) for row in schedule]  # full copy: no aliasing with the input
+        touched_slots: list[tuple[int, str]] = []
+        for nurse, day, new in updates:
+            old = candidate[nurse][day]
+            for shift in (old, new):
+                if shift != Metaheuristic.OFF and (day, shift) not in touched_slots:
+                    touched_slots.append((day, shift))
+            candidate[nurse][day] = new
+
+        violations = Metaheuristic.hard_violations_local(
+            candidate, P, [(n, d) for n, d, _ in updates], touched_slots)
+        if not violations:
+            return Metaheuristic.MoveResult(Metaheuristic.MoveStatus.VALID, candidate)
+        if any(v.kind != "coverage" for v in violations):  # cannot happen after the preconditions
+            return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_SKILL, violations[0].message)
+        if not repair:
+            return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_COVERAGE, violations[0].message)
+
+        # ---- coverage repair (see module docstring) ----
+        started = time.perf_counter()
+        moved = {n for n, _, _ in updates}
+        repairs: list[Reassign] = []
+        for violation in violations:
+            replacement = Metaheuristic._pick_replacement(candidate, P, violation.day, violation.shift, moved)
+            if replacement is None:
+                return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_NON_REPAIRABLE,
+                               f"{violation.message}; no free qualified nurse to replace",
+                               time.perf_counter() - started)
+            candidate[replacement][violation.day] = violation.shift
+            repairs.append(Metaheuristic.Reassign(replacement, violation.day, violation.shift))
+        validation = Metaheuristic.validate_schedule(candidate, P.instance)  # re-validate the WHOLE schedule
+        elapsed = time.perf_counter() - started
+        if not validation.feasible:
+            return Metaheuristic._reject(Metaheuristic.MoveStatus.REJECTED_REPAIR_FAILED,
+                           "; ".join(validation.violations[:3]), elapsed)
+        return Metaheuristic.MoveResult(Metaheuristic.MoveStatus.REPAIRED, candidate, "coverage repaired", tuple(repairs), elapsed)
+
+
+    @staticmethod
+    def _pick_replacement(candidate, problem: Problem, day: int, shift: str, excluded: set[int]):
+        best_key, best_nurse = None, None
+        for m in range(problem.n_nurses):
+            if m in excluded or candidate[m][day] != Metaheuristic.OFF or shift not in problem.qualified[m]:
+                continue
+            requested = day in problem.days_off[m] or (day, shift) in problem.shift_off[m]
+            worked = sum(cell != Metaheuristic.OFF for cell in candidate[m])
+            cap = problem.max_assign[m]
+            load = worked / cap if cap else float("inf")
+            key = (int(requested), load, m)
+            if best_key is None or key < best_key:
+                best_key, best_nurse = key, m
+        return best_nurse
+
+
+    @staticmethod
+    def sample_move(current: Sequence[Sequence[str]], problem: Problem, rng: random.Random,
+                    swap_probability: float = 0.5) -> Reassign | SwapNurses:
+        """Random move drawn with ``rng`` (so a seed fully determines the sequence)."""
+        P = problem
+        if P.n_nurses >= 2 and rng.random() < swap_probability:
+            a, b = rng.sample(range(P.n_nurses), 2)
+            return Metaheuristic.SwapNurses(rng.randrange(P.days), a, b)
+        n, d = rng.randrange(P.n_nurses), rng.randrange(P.days)
+        choices = [v for v in P.options[n] if v != current[n][d]]
+        if not choices:
+            return Metaheuristic.Reassign(n, d, current[n][d])  # will be rejected as a no-op
+        return Metaheuristic.Reassign(n, d, rng.choice(choices))
+
+
+    # ---------------------------------------------------------------------------
+    # Search
+    # ---------------------------------------------------------------------------
+    class Decision(Enum):
+        IMPROVED_BEST = "improved_best"
+        ACCEPTED_NOT_BETTER = "accepted_not_better"   # plateau / within tolerance: current only
+        REJECTED_WORSE = "rejected_worse"
+        REJECTED_MOVE = "rejected_move"                # operator rejected it, nothing evaluated
+        REJECTED_INFEASIBLE = "rejected_infeasible"    # evaluator said infeasible (should be 0)
+
+
+    class StopReason(Enum):
+        OPTIMUM_REACHED = "optimum_reached"   # best penalty is 0: nothing can be better
+        MAX_ITERATIONS = "max_iterations"
+        STAGNATION = "stagnation"             # no new best for ``stagnation_limit`` iterations
+        DEADLINE = "deadline"                 # time_limit or should_stop() fired
+
+
+    @dataclass(frozen=True)
+    class TryResult:
+        decision: Decision
+        move_result: MoveResult
+        penalty: float | None
+        evaluation: EvaluationResult | None
+
+
+    class LocalSearch:
+        """Seeded descent over Reassign / SwapNurses with the acceptance rule above."""
+
+        def __init__(
+            self,
+            instance: Mapping[str, Any],
+            initial_schedule: Sequence[Sequence[str]],
+            *,
+            seed: int | None = 0,
+            tolerance: float = 0.0,
+            repair: bool = True,
+            swap_probability: float = 0.5,
+            evaluator: Callable[[Sequence[Sequence[str]], Mapping[str, Any]], EvaluationResult]
+            | None = None,
+            on_improvement: Callable[[tuple[tuple[str, ...], ...]], None] | None = None,
+        ):
+            self.instance = instance
+            self.problem = Metaheuristic.Problem(instance)
+            self.rng = random.Random(seed)
+            self.tolerance = tolerance
+            self.repair = repair
+            self.swap_probability = swap_probability
+            # Resolved here (not as a default value) because Metaheuristic does not exist yet
+            # while this nested class is being defined.
+            self.evaluator = evaluator if evaluator is not None else Metaheuristic.evaluate_schedule
+            self.on_improvement = on_improvement  # called with the new immutable best snapshot
+
+            self._current = [list(row) for row in initial_schedule]
+            first = self.evaluator(self._current, instance)
+            if not first.feasible:
+                raise ValueError("The initial schedule must be feasible: " + "; ".join(first.violations[:3]))
+            self._current_penalty = first.total_penalty
+            self._best: tuple[tuple[str, ...], ...] = tuple(tuple(r) for r in self._current)
+            self._best_penalty = first.total_penalty
+            self.initial_penalty = first.total_penalty
+            self.iterations = 0
+            self._last_improvement = 0
+            self.stop_reason: StopReason | None = None
+            self.history: list[tuple[int, float]] = [(0, first.total_penalty)]  # (iteration, best)
+            self.decisions: Counter = Counter()
+            self.move_statuses: Counter = Counter()
+            self.stats = {"eval_calls": 0, "eval_seconds": 0.0, "move_seconds": 0.0,
+                          "repairs": 0, "repair_attempts": 0, "repair_seconds": 0.0, "infeasible_after_eval": 0}
+
+        # --- read access (always copies) ---
+        @property
+        def best_penalty(self) -> float:
+            return self._best_penalty
+
+        @property
+        def current_penalty(self) -> float:
+            return self._current_penalty
+
+        def get_best_solution(self) -> list[list[str]]:
+            return [list(row) for row in self._best]
+
+        def current_schedule(self) -> list[list[str]]:
+            return [list(row) for row in self._current]
+
+        # --- one step ---
+        def try_move(self, move: Reassign | SwapNurses) -> TryResult:
+            t0 = time.perf_counter()
+            result = Metaheuristic.apply_move(self._current, move, self.problem, repair=self.repair)
+            self.stats["move_seconds"] += time.perf_counter() - t0
+            self.move_statuses[result.status] += 1
+            if result.repair_seconds:
+                self.stats["repair_attempts"] += 1
+                self.stats["repair_seconds"] += result.repair_seconds
+            if result.status is Metaheuristic.MoveStatus.REPAIRED:
+                self.stats["repairs"] += 1
+            if not result.usable:
+                self.decisions[Metaheuristic.Decision.REJECTED_MOVE] += 1
+                return Metaheuristic.TryResult(Metaheuristic.Decision.REJECTED_MOVE, result, None, None)
+
+            t1 = time.perf_counter()
+            evaluation = self.evaluator(result.schedule, self.instance)
+            self.stats["eval_seconds"] += time.perf_counter() - t1
+            self.stats["eval_calls"] += 1
+            if not evaluation.feasible:  # defence in depth: never accept it
+                self.stats["infeasible_after_eval"] += 1
+                self.decisions[Metaheuristic.Decision.REJECTED_INFEASIBLE] += 1
+                return Metaheuristic.TryResult(Metaheuristic.Decision.REJECTED_INFEASIBLE, result, None, evaluation)
+
+            penalty = evaluation.total_penalty
+            if penalty < self._best_penalty:
+                self._best = tuple(tuple(r) for r in result.schedule)  # immutable snapshot
+                self._best_penalty = penalty
+                self._current, self._current_penalty = result.schedule, penalty
+                self.history.append((self.iterations, penalty))
+                self._last_improvement = self.iterations
+                if self.on_improvement is not None:
+                    self.on_improvement(self._best)
+                decision = Metaheuristic.Decision.IMPROVED_BEST
+            elif penalty <= self._best_penalty + self.tolerance:
+                self._current, self._current_penalty = result.schedule, penalty
+                decision = Metaheuristic.Decision.ACCEPTED_NOT_BETTER
+            else:
+                decision = Metaheuristic.Decision.REJECTED_WORSE
+            self.decisions[decision] += 1
+            return Metaheuristic.TryResult(decision, result, penalty, evaluation)
+
+        def run(
+            self,
+            max_iterations: int | None = None,
+            time_limit: float | None = None,
+            should_stop: Callable[[], bool] | None = None,
+            stagnation_limit: int | None = None,
+        ) -> StopReason:
+            """Iterate until a termination criterion fires and return which one.
+
+            Checked BEFORE every iteration, in this order:
+              1. best penalty is 0            -> OPTIMUM_REACHED (penalties are >= 0)
+              2. iterations >= max_iterations -> MAX_ITERATIONS
+              3. iterations since the last new best >= stagnation_limit -> STAGNATION
+              4. time_limit elapsed or should_stop() is True -> DEADLINE
+            1-3 do not depend on the clock, so with only those the trajectory is
+            exactly reproducible.  The clock is read once per iteration, hence the
+            overrun after the deadline is at most one iteration (one move + one
+            evaluation, a few ms).  An iteration is atomic: a candidate is either
+            fully accepted or discarded, so stopping never leaves a half-updated best.
+            """
+            if max_iterations is None and time_limit is None and should_stop is None:
+                raise ValueError("Give max_iterations, time_limit and/or should_stop")
+            started = time.perf_counter()
+            while True:
+                if self._best_penalty <= 0:
+                    reason = Metaheuristic.StopReason.OPTIMUM_REACHED
+                elif max_iterations is not None and self.iterations >= max_iterations:
+                    reason = Metaheuristic.StopReason.MAX_ITERATIONS
+                elif (stagnation_limit is not None
+                      and self.iterations - self._last_improvement >= stagnation_limit):
+                    reason = Metaheuristic.StopReason.STAGNATION
+                elif ((time_limit is not None and time.perf_counter() - started >= time_limit)
+                      or (should_stop is not None and should_stop())):
+                    reason = Metaheuristic.StopReason.DEADLINE
+                else:
+                    self.iterations += 1
+                    self.try_move(Metaheuristic.sample_move(self._current, self.problem, self.rng,
+                                              self.swap_probability))
+                    continue
+                self.stop_reason = reason
+                return reason
+
+
+
+    # ###########################################################################
+    # SECTION 4 - Parameter documentation (single source of truth; PARAMETERS.md is generated)
+    # ###########################################################################
+    @dataclass(frozen=True)
+    class ParamDoc:
+        name: str
+        valid_range: str
+        effect: str
+        status: str    # "provisional" | "exploratory" | "by_design"
+        evidence: str
+
+
+    # status meaning
+    #   provisional  chosen by reasoning only; NO experiment supports it
+    #   exploratory  a small exploratory run exists (see evidence); NOT tuned, not "selected"
+    #   by_design    not a tuning knob (safety, termination, testing hook)
+    # A value is only called "selected" after the tuning experiments (task #6).
+    PARAMETER_DOCS: tuple[ParamDoc, ...] = (
+        ParamDoc(
+            "seed", "any int, or None (None = not reproducible)",
+            "Selects the random stream used to sample moves (and, if randomize_initial, the "
+            "tie-breaks of the construction). Same instance + parameters + seed (+ an "
+            "iteration-based stop) gives the same trajectory and result.",
+            "by_design", "Reproducibility tests (test_metaheuristic.py), including runs in separate "
+            "processes with different PYTHONHASHSEED."),
+        ParamDoc(
+            "swap_probability", "[0, 1]",
+            "Probability that a sampled move is SwapNurses instead of Reassign. Higher: more "
+            "swaps, which keep how many nurses cover each (day, shift) and therefore never need "
+            "repair but cannot change demand/assignment totals. Lower: more Reassign, which change "
+            "totals (and sometimes trigger a repair). 0 = Reassign only, 1 = swaps only.",
+            "exploratory", 'Exploratory run (exploration_results.csv): 5 s per run, instances 01/04/06, seeds 0-2, one factor at a time, no statistical test. Mean penalty for 0.0 / 0.25 / 0.5 (default) / 0.75 / 1.0: inst 01: 277 / 279 / 283 / 290 / 292; inst 04: 358 / 343 / 354 / 362 / 383; inst 06: 766 / 687 / 645 / 577 / 504. The direction depends on the instance (06 has no day/shift requests; probably swaps suffice there once demand is filled - untested). Swap-heavy settings also run more iterations per second (3592 at 1.0 vs 2489 at 0.5, probably because many swaps are rejected before evaluation). No value is shown to dominate; 0.5 stays provisional. Re-test with the 120 s budget.'),
+        ParamDoc(
+            "tolerance", "[0, ~5] penalty units (0 = pure descent with plateau moves)",
+            "A candidate with best <= penalty <= best + tolerance becomes the current schedule "
+            "(never the best). 0: only equal-or-better moves are accepted. Higher: the search can "
+            "walk through slightly worse schedules to escape local optima, but it also drifts away "
+            "from good regions; the best schedule is preserved either way.",
+            "exploratory", 'Exploratory run (same design): tolerance 0 / 1 / 2 gave mean penalties 283 / 338 / 366 (inst 01), 354 / 411 / 446 (04), 645 / 692 / 765 (06). Both 1 and 2 were worse than 0 in all 9 matched runs (mean ratio 1.14 and 1.25) with a 5 s budget. Longer budgets and values between 0 and 1 were not explored.'),
+        ParamDoc(
+            "repair", "True / False",
+            "True: a Reassign that would uncover a (day, shift) is repaired with a free qualified "
+            "nurse; False: such moves are rejected. Disabling it removes ~0.4 ms repairs but makes "
+            "the neighbourhood smaller (every nurse that is the only cover of a shift is frozen).",
+            "exploratory", 'Exploratory run (same design): repair off vs on gave 284 vs 283 (01), 362 vs 354 (04), 638 vs 645 (06); 3 better / 6 worse matched runs, mean ratio 1.005, same iterations per second: no clear effect at 5 s. Repairs are about 1 % of the moves in the 10 s benchmark of LOCAL_SEARCH.md.'),
+        ParamDoc(
+            "fill_to_demand", "True / False",
+            "True: after mandatory coverage, add assignments towards the demand (respecting "
+            "max_assignments and day/shift-off requests) to obtain a better starting schedule. "
+            "False: start from coverage only (about 140 assignments).",
+            "exploratory", 'Exploratory run (same design): fill off vs on gave 387 / 446 / 700 vs 283 / 354 / 645 (inst 01 / 04 / 06); worse in all 9 matched runs (mean ratio 1.24) with a 5 s budget, since the search has little time to climb from a coverage-only start. With 120 s the gap may shrink (not tested).'),
+        ParamDoc(
+            "use_augmenting", "True / False",
+            "True: when the greedy construction finds no free qualified nurse, try one "
+            "augmenting-path repair before declaring the instance infeasible. False: plain greedy "
+            "(may report a false infeasibility). It matters only for tricky skill structures.",
+            "by_design", "The 7 public instances never need it (0 augmentations); it is exercised "
+            "by a constructed 3x3 instance in test_initial_solution.py."),
+        ParamDoc(
+            "randomize_initial", "True / False",
+            "True: tie-breaks of the construction use the seed, so different seeds start from "
+            "different feasible schedules. False: the construction is deterministic.",
+            "provisional", "No experiment yet."),
+        ParamDoc(
+            "max_iterations", "None or int >= 1",
+            "Stops after that many iterations (one iteration = one sampled move). Makes a run "
+            "independent of machine speed: use it for tests and for exact reproduction. None = no "
+            "iteration limit (the deadline decides).",
+            "by_design", "Used by all reproducibility tests."),
+        ParamDoc(
+            "stagnation_limit", "None or int >= 1",
+            "Stops after that many iterations without a new best schedule. None (default) keeps "
+            "searching until the deadline. Small values end runs early; useful for experiments, not "
+            "needed for the tournament where unused time has no value.",
+            "by_design", "No experiment."),
+        ParamDoc(
+            "safety_margin", "None (auto) or seconds >= 0; sensible: 0.1 - 5",
+            "Time kept free before the hard limit for the last iteration, the final validation and "
+            "the return. None = min(1 s, 5 % of the budget) (rule of milp.py). Larger: safer against "
+            "a slow machine, slightly less search time; smaller: more search time, less safety.",
+            "by_design", "Total run time measured below the budget in test_metaheuristic.py."),
+    )
+
+    # ---------------------------------------------------------------------------
+    # Documentation helpers
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def parameter_defaults() -> dict[str, Any]:
+        sig = inspect.signature(Metaheuristic.__init__)
+        return {name: p.default for name, p in sig.parameters.items()
+                if p.default is not inspect.Parameter.empty and name != "clock"}
+
+
+    @staticmethod
+    def parameters_markdown() -> str:
+        defaults = Metaheuristic.parameter_defaults()
+        lines = [
+            "# Parameters of `Metaheuristic`", "",
+            "`Metaheuristic(time_deadline, problem_path, **options)`; effective budget = "
+            f"`min(time_deadline, {Metaheuristic.MAX_RUN_SECONDS})` seconds counted from the start of `run()`.", "",
+            "**Status of a value** — `provisional`: chosen by reasoning, no experiment supports it. "
+            "`exploratory`: a small exploratory run exists (see evidence) but the value is NOT tuned. "
+            "`by_design`: not a tuning knob (reproducibility, safety or termination). No value is "
+            "called *selected* or *best* until the tuning experiments (task #6) have been run and analysed.",
+            "", "| parameter | default | status | range | effect of changing it | evidence |",
+            "|---|---|---|---|---|---|"]
+        for doc in Metaheuristic.PARAMETER_DOCS:
+            cells = [f"`{doc.name}`", f"`{defaults[doc.name]!r}`", doc.status, doc.valid_range,
+                     doc.effect, doc.evidence]
+            lines.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
+        return "\n".join(lines) + "\n"
+
+
+    # ---------------------------------------------------------------------------
+    # python metaheuristic.py instance.json [--time 120] [--seed 0] | --write-params-md
+    # ---------------------------------------------------------------------------
+    @staticmethod
+    def main(argv: list[str]) -> int:
+        if "--write-params-md" in argv:
+            Path(__file__).with_name("PARAMETERS.md").write_text(Metaheuristic.parameters_markdown(), encoding="utf-8")
+            print("PARAMETERS.md written")
+            return 0
+        paths = [a for i, a in enumerate(argv) if not a.startswith("--")
+                 and (i == 0 or argv[i - 1] not in ("--time", "--seed"))]
+        limit = float(argv[argv.index("--time") + 1]) if "--time" in argv else 120.0
+        seed = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 0
+        for path in paths:
+            mh = Metaheuristic(limit, path, seed=seed)
+            mh.run()
+            r = mh.report
+            print(f"{Path(path).name}: stop={r['stop_reason']} start={r['initial_penalty']} "
+                  f"best={r['best_penalty']} iters={r['iterations']} valid={r['final_valid']} "
+                  f"total={r['total_seconds']:.2f}s")
         return 0
-    paths = [a for i, a in enumerate(argv) if not a.startswith("--")
-             and (i == 0 or argv[i - 1] not in ("--time", "--seed"))]
-    limit = float(argv[argv.index("--time") + 1]) if "--time" in argv else 120.0
-    seed = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 0
-    for path in paths:
-        mh = Metaheuristic(limit, path, seed=seed)
-        mh.run()
-        r = mh.report
-        print(f"{Path(path).name}: stop={r['stop_reason']} start={r['initial_penalty']} "
-              f"best={r['best_penalty']} iters={r['iterations']} valid={r['final_valid']} "
-              f"total={r['total_seconds']:.2f}s")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))

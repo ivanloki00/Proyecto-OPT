@@ -1,6 +1,6 @@
 # Issue #19 — Registro de validación (SVidal05)
 
-Fecha: 2026-12-01. Evidencia: ejecuciones facilitadas desde PowerShell por SVidal05, en Windows/Python 3.13 y copia del repositorio `Proyecto-OPT`. Resultados de ejecuciones puntuales, **no** benchmark estadístico. No confundir la prueba unitaria simulada con una ejecución real del solver.
+Fecha inicial: 2026-12-01; actualización: 2026-12-06. Evidencia: ejecuciones facilitadas desde PowerShell por SVidal05, en Windows/Python 3.13 y copia del repositorio `Proyecto-OPT`. Resultados de ejecuciones puntuales, **no** benchmark estadístico. No confundir la prueba unitaria simulada con una ejecución real del solver.
 
 ## MILP — tests automatizados
 
@@ -72,3 +72,32 @@ python -m unittest test_template_compat.py -v
 5. Conservar evidencia de entorno/commit al cerrar y ajustar documentación si cambian los algoritmos.
 
 **No cerrar #19 solo a partir de estos resultados preliminares.**
+
+## Actualización 2026-12-06 — Local Search refactorizado (commit main `5f9090d`)
+
+**Fuente:** salida de PowerShell entregada por SVidal05, ejecutada en la rama `qa/issue-19-milp-interface` después del merge de `origin/main`. El comando `git push origin qa/issue-19-milp-interface` se completó correctamente; head remoto tras el push: `669dd78`.
+
+La refactorización de Local Search modificó la API interna; las pruebas anteriores `test_template_compat.py` no pudieron importarse por depender de `construct_initial_schedule` a nivel de módulo, que ya no existe. **Esto es una incompatibilidad de la batería antigua, no evidencia de infactibilidad del algoritmo.** Se añadió la prueba independiente `tarea_3_local_search/test_issue19_local_search_qa.py`, sin dependencias de aquellos tests internos.
+
+Comandos desde la raíz:
+
+```powershell
+$env:NRP_QA_FULL="1"
+python -m unittest tarea_3_local_search/test_issue19_local_search_qa.py -v
+```
+
+Resultado: **5 tests OK**, 0 fallos/errores, tiempo de suite **72.385 s**. Incluye interfaz, JSON malformado, copia defensiva, smoke test 01 y ejecución completa de las siete instancias. Evaluación de todas las soluciones factibles con el evaluador común; nueve componentes y suma de penalizaciones coincidentes con el evaluador interno.
+
+| Instancia | Factible | Penalización | Tiempo total (s) | Motivo de parada |
+|---|---|---:|---:|---|
+| 01 | Sí | 244 | 9.902 | deadline |
+| 02 | Sí | 285 | 9.901 | deadline |
+| 03 | Sí | 259 | 9.905 | deadline |
+| 04 | Sí | 308 | 9.900 | deadline |
+| 05 | Sí | 288 | 9.900 | deadline |
+| 06 | Sí | 457 | 9.902 | deadline |
+| 07 | Sí | 366 | 9.901 | deadline |
+
+Prueba adicional independiente en 01 con presupuesto de 3 s: factible, penalización 279, 2.900 s. Dos ejecuciones previas de 01 con presupuesto de 10 s produjeron ambas penalización 246, pero no forman parte de esta batería y no deben confundirse con la tabla anterior.
+
+**Alcance y pendiente:** el algoritmo de Local Search validado aquí está en `tarea_3_local_search/metaheuristic.py`, no en `files/metaheuristic.py`. El test nuevo **no** subsana la incompatibilidad de las pruebas heredadas, ni valida por sí mismo el archivo definitivo del torneo. Confirmar con Iván/Lidia cómo se trasladará al punto de entrada final antes de dar por cerrada la integración. Los ensayos de 10 s de MILP y Local Search no sustituyen las corridas finales homogéneas de 120 s previstas en el protocolo experimental.

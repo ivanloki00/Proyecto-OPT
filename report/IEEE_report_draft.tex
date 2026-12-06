@@ -1,0 +1,56 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,booktabs}
+\begin{document}
+\title{Nurse Rostering with Mixed-Integer Programming and Feasible Local Search}
+\author{\IEEEauthorblockN{Project team --- names to confirm}}
+\maketitle
+\begin{abstract}
+% TODO: Replace with verified 150--250 word abstract after final benchmark.
+This working draft investigates nurse rostering with mixed-integer linear programming and feasible-first local search. Both methods share an independent validator and objective evaluator. This document distinguishes preliminary observations from final repeated experiments. Quantitative claims, parameter comparisons and statistical analyses are pending verification.
+\end{abstract}
+\begin{IEEEkeywords}
+Nurse rostering, MILP, local search, experimental evaluation
+\end{IEEEkeywords}
+\section{Introduction}
+The nurse rostering problem assigns qualified nurses to shifts while balancing mandatory coverage and preferred staffing, workload and rest constraints. Our project considers seven 28-day instances, five shift types and two skill categories. We implement two independent optimization approaches.
+\section{Use of Generative AI}
+AI assistance was used by SVidal05 for validation test drafts, interpretation of execution errors, and technical documentation. The student executed tests independently and compared scores to the shared evaluator. The rest of the team's use of AI must be documented individually, without inventing conversations.
+\section{MILP Model}
+Let $N$, $D$, and $S$ denote nurses, days, and shift types, and $S_n$ the shifts compatible with nurse $n$'s skill. Binary $x_{nds}$ denotes assignment of nurse $n$ to shift $s$ on day $d$. The hard constraints are
+\begin{align}
+\sum_{s\in S_n}x_{nds}&\le1 &&\forall n,d,\\
+\sum_{n:s\in S_n}x_{nds}&\ge1 &&\forall d,s.
+\end{align}
+The objective minimizes $\sum_{j=1}^{9}P_j(x)$: deviations from preferred demand, total assignments, working and free streak lengths, complete weekends, same-shift weekends, forbidden patterns, days off requests, and shift off requests.
+% TODO: Insert complete S1--S9 linearizations and auxiliary-variable domains after Camilo's review of PR #41.
+\section{Feasible Construction and Local Search}
+The algorithm builds a minimum-cover feasible roster, optionally fills toward preferred demand, and samples swap or reassign moves. Incompatible moves are rejected; some lost-cover moves are repaired by assigning a qualified free nurse. Strict improvements update the best roster, while candidates within the configured tolerance of the best score may update the current state.
+% TODO: Insert validated pseudocode from docs/ISSUE_27_ECUACIONES_PSEUDOCODIGO.md and have Lidia review.
+\section{Experimental Methodology}
+The recorded protocol specifies a 120-second end-to-end budget, seven instances, common feasibility scoring, sequential runs, three repetitions per MILP configuration and ten for stochastic configurations. The complete configuration set and final environment need verification.
+\section{Results and Discussion}
+\subsection{Preliminary observations --- not a final benchmark}
+The repository file \texttt{metaheuristics\_results.txt} reports the following one-off feasible 120-second observations on instance 01. These observations cannot establish statistical superiority or performance across all seven instances.
+\begin{table}[t]
+\centering
+\caption{Preliminary instance 01 observations (unpaired log)}
+\begin{tabular}{lrr}
+\toprule
+Method & Penalty & Runtime (s)\\
+\midrule
+Local search & 205 & 118.999\\
+Random search & 641 & 119.506\\
+Genetic baseline & 550 & 119.491\\
+\bottomrule
+\end{tabular}
+\end{table}
+A separate pilot in \texttt{files/piloto\_final.jsonl} used only 20 seconds on 22 November 2026 and a historical code commit. It must not be pooled with the final benchmark.
+\subsection{Final comparison --- pending}
+% TODO: Add verified 120-second results, rates of feasibility, central tendency, dispersion, run times and justified significance tests. Do not invent p-values.
+\section{Conclusions}
+The two implemented approaches use the same objective evaluator and prioritize feasible nurse assignments. Final evidence-backed comparative conclusions will follow the controlled benchmark.
+\begin{thebibliography}{2}
+\bibitem{burke2004} E. K. Burke et al., ``The state of the art of nurse rostering,'' \emph{Journal of Scheduling}, 2004.
+\bibitem{ernst2004} A. T. Ernst et al., ``Staff scheduling and rostering: A review of applications, methods and models,'' \emph{European Journal of Operational Research}, 2004.
+\end{thebibliography}
+\end{document}

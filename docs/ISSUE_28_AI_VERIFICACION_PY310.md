@@ -1,0 +1,33 @@
+# Issue #28 — IA: evidencias concretas y correcciones humanas
+
+**Fecha:** 6 de diciembre de 2026. **Ámbito:** interacciones de SVidal05 conocidas durante la validación del issue #19 y preparación documental de #27–#29. No describe usos de IA por parte de Camilo, Lidia, Isaac u otras personas, que deben declararlos por separado.
+
+## 1. Para la sección de IA del informe IEEE
+
+The use of generative AI was limited here to assisting with explanations of the required interface, proposing black-box acceptance tests, interpreting test outputs, and drafting technical documentation. The student ran the tests on his own Windows machine and verified their outputs against an independent feasibility and objective evaluator. AI suggestions were not accepted as conclusive evidence: the workflow required checking actual installed tools, correcting module import paths, and inspecting the returned solver statuses. Human-in-the-loop validation and the provenance of reported experiments were preserved.
+
+**No afirmar** que estos son todos los usos de IA del equipo: faltan declaraciones individuales y, si la rúbrica lo exige, extractos auténticos de prompts/respuestas.
+
+## 2. Ejemplos trazables de decisiones y correcciones
+
+| Situación | Asistencia IA / hipótesis inicial | Resultado real y corrección comprobada |
+|---|---|---|
+| Entorno de evaluación | Verificar Python 3.10, que exige el proyecto | El usuario instaló CPython **3.10.20** con `uv python install 3.10` y creó `.venv310`; `python --version` devolvió **Python 3.10.20** |
+| Dependencias | Se sugirió `python -m pip install ortools` | `pip` no estaba incluido en el entorno creado por `uv`; el usuario usó **`uv pip install ortools`**, que instaló **ortools 9.15.6755** |
+| Imports de tests MILP | Ejecutar `python -m unittest files/test_milp_interface_qa.py -v` | Falló con `ModuleNotFoundError: No module named 'milp'`; se corrigió en PowerShell mediante `$env:PYTHONPATH = (Resolve-Path .\files).Path`, **sin modificar el código** |
+| QA de MILP | Repetir con `NRP_QA_FULL=1` | Fueron **7/7 OK** en ambas ejecuciones, sin ampliación del número de tests. No se contabilizó falsamente como una batería más larga |
+| QA de local search | Ejecutar pruebas de interfaz y factibilidad | **5/5 OK**; una prueba recorrió las **siete instancias**, con presupuestos cercanos a 10 s por instancia y horarios reportados como factibles |
+| Pruebas MILP adicionales | Validación de casos con fines de semana | `python -m unittest files/test_milp.py -v`: **3/3 OK** |
+| Resolución real | Probar Python 3.10 con SCIP en `instances/01.json` y presupuesto de 120 s | El usuario reportó **106,8 s**, estado OR-Tools **0 (OPTIMAL)**, `feasible=True` y objetivo **162** según el evaluador común |
+| Interpretación de resultados | Distinguir QA de benchmark | Los datos anteriores **no prueban** resultados estadísticos para todas las instancias a 120 s; el benchmark queda pendiente |
+
+### Desglose de penalización verificado en la instancia 01
+
+`demand=98`, `assignments=54`, `working_streaks=0`, `free_streaks=1`, `complete_weekends=1`, `same_shift_weekends=0`, `unwanted_patterns=0`, `days_off=8`, `shift_off=0`. Total **162**.
+
+## 3. Limitaciones de esta evidencia
+
+- Los resultados anteriores son **salidas comunicadas por el estudiante**; no se ha importado a esta rama un log crudo y firmado del entorno local.
+- El PR #40 tiene registrado el resumen de las comprobaciones; la integración final del algoritmo en `files/metaheuristic.py` requiere verificación separada.
+- No describir los cambios o tests sugeridos por IA como si demostraran por sí mismos corrección global ni como evidencia de optimalidad estadística.
+- Antes de entregar el informe, incorporar declaraciones de cada miembro del equipo, distinguir recomendaciones aceptadas de rechazadas y conservar únicamente evidencias auténticas de uso de IA.

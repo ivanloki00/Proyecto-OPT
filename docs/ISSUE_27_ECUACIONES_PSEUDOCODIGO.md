@@ -1,0 +1,252 @@
+# Issue #27 — Formulación MILP detallada y pseudocódigo de búsqueda local
+
+**06/12/2026 — anexo técnico para revisión, no texto IEEE definitivo.**
+Base: \`files/milp.py\`, \`files/schedule_evaluator.py\` y \`tarea_3_local_search/metaheuristic.py\` del \`main\` revisado. Complementa \`ISSUE_27_FORMULACION_METODOLOGIA.md\`. El modelo de penalizaciones corresponde al **código implementado**, no a variantes hipotéticas.
+
+## 1. Símbolos y funciones auxiliares
+
+Conjuntos: personal \(N\), días \(D=\{0,\ldots,T-1\}\), turnos \(S\), subconjunto \(S_n\) de turnos para los que \(n\) está habilitado. Cada instancia tiene \(T=28\).
+
+Decisión \(x_{nds}\in\{0,1\}\) cuando \(s\in S_n\); para turnos incompatibles no existe variable (equivale a 0). Definimos:
+
+\[
+w_{nd}=\sum_{s\in S_n}x_{nds}, \quad
+f_{nd}=1-w_{nd},\quad
+a_n=\sum_{d\in D}w_{nd},\quad
+c_{ds}=\sum_{n:s\in S_n}x_{nds}.
+\]
+
+Por H1, \(w_{nd}\) y \(f_{nd}\) toman valores 0/1.
+
+Restricciones duras:
+\[
+\sum_{s\in S_n}x_{nds}\le1\;\;\forall n,d,\qquad
+\sum_{n:s\in S_n}x_{nds}\ge1\;\;\forall d,s.
+\]
+
+Definición de un **indicador de conjunción** \(\mathcal A(b_1,\ldots,b_k)\) de literales binarios \(b_j\) (pueden ser \(w\), \(1-w\), \(x\) o \(1-x\)): introducir \(h\in[0,1]\) con
+
+\[
+h\le b_j\quad(\forall j),\qquad h\ge\sum_{j=1}^k b_j-k+1 .
+\tag{A}
+\]
+
+Aunque en el código se usa \`solver.NumVar(0,1)\` y no \`BoolVar\`, estas desigualdades fuerzan \(h\in\{0,1\}\) siempre que los literales sean binarios. El indicador vale uno **si y solo si** todos sus literales valen uno. Un término de conjunción aporta un entero cuando se evalúa una solución entera.
+
+## 2. S1 y S2: desviaciones numéricas
+
+**S1 — Demanda preferida.** Para cada día y turno, variable \(z_{ds}\ge0\), entera, con
+
+\[
+z_{ds}\ge c_{ds}-q_{ds},\qquad z_{ds}\ge q_{ds}-c_{ds}.
+\]
+\[
+P_1=\sum_{d,s} z_{ds}.
+\]
+
+**S2 — Asignaciones preferidas.** \(u_n,v_n\ge0\), enteras, con \(a_n+u_n\ge L^A_n\) y \(a_n-v_n\le U^A_n\). Entonces
+\[
+P_2=\sum_n(u_n+v_n).
+\]
+Como se minimiza su suma y son no negativas, toman el déficit y exceso estrictamente necesarios.
+
+## 3. S3 y S4: rachas de trabajo y descanso
+
+Ambas familias usan la misma subrutina \`_add_streak_terms\`. Para cada \(n\), usar \(b_d=w_{nd}\) en S3 y \(b_d=f_{nd}\) en S4. Límites respectivos \((L,U)=(L^W_n,U^W_n)\) o \((L^F_n,U^F_n)\).
+
+### Rachas demasiado cortas
+
+Para cada longitud \(1\le\ell<L\) y comienzo \(t\) con \(0\le t\le T-\ell\), formar los literales:
+
+\[
+B_{t,\ell}=\{b_t,\ldots,b_{t+\ell-1}\}
+\cup\begin{cases}\{1-b_{t-1}\},&t>0\\\emptyset,&t=0\end{cases}
+\cup\begin{cases}\{1-b_{t+\ell}\},&t+\ell<T\\\emptyset,&t+\ell=T\end{cases}.
+\]
+
+El indicador \(r^-_{t,\ell}=\mathcal A(B_{t,\ell})\) reconoce una **racha maximal** de longitud exactamente \(\ell\): todos los días del bloque están activos y, si existen, los vecinos inmediatos están inactivos. La penalización de rachas cortas es
+
+\[
+P^-_{\mathrm{racha}}=\sum_{\ell=1}^{L-1}\sum_{t=0}^{T-\ell}(L-\ell)r^-_{t,\ell}.
+\tag{S3/S4-a}
+\]
+
+El último sumatorio se considera vacío si \(L\le1\) o la longitud supera el horizonte.
+
+### Rachas demasiado largas
+
+Para \(U\ge0\) se utilizan ventanas completas de longitud \(U+1\):
+
+\[
+r^+_{t}=\mathcal A(b_t,\dots,b_{t+U}),\quad
+t=0,\dots,T-U-1,
+\]
+\[
+P^+_{\mathrm{racha}}=\sum_{t=0}^{T-U-1}r^+_t.
+\tag{S3/S4-b}
+\]
+
+Una racha maximal activa de longitud \(\ell>U\) contiene exactamente \(\ell-U\) ventanas de tamaño \(U+1\); por tanto, el sumatorio equivale a \(\max(0,\ell-U)\). En el código se incluye una rama para \(U<0\): cuenta ventanas de un día y añade \(-U\) por cada comienzo de racha, reproduciendo \(\ell-U\). No es un valor habitual de las instancias públicas.
+
+La penalización de cada familia suma las partes corta y larga para todos los enfermeros. **No se penalizan rachas de longitud válida**, incluso si el horario contiene múltiples rachas.
+
+**Ejemplo de comprobación:** para una racha de 6 días y máximo \(U=4\), se activan dos ventanas de longitud 5, de modo que la penalización es \(6-4=2\). Para una racha de 1 día con mínimo \(L=3\), el indicador de racha maximal vale uno y aporta \(3-1=2\).
+
+## 4. S5 y S6: fines de semana
+
+El horizonte empieza en lunes. \(\mathcal W=\{(5,6),(12,13),(19,20),(26,27)\}\) para \(T=28\). Las reglas solo generan penalización si están activadas para la enfermera correspondiente.
+
+**S5 — Fin de semana completo:** para cada \((s,u)\in\mathcal W\), crear dos indicadores:
+
+\[
+h^{(s)}_{n,s,u}=\mathcal A(w_{ns},1-w_{nu}),\qquad
+h^{(u)}_{n,s,u}=\mathcal A(1-w_{ns},w_{nu}),
+\]
+\[
+P_5=\sum_{n:\mathrm{complete}_n}\sum_{(s,u)\in\mathcal W}
+\left(h^{(s)}_{n,s,u}+h^{(u)}_{n,s,u}\right).
+\]
+
+Aporta **una** unidad cuando se trabaja exactamente uno de los dos días; no aporta ninguna si se trabajan ambos o ninguno.
+
+**S6 — Mismo turno los dos días:** para cada fin de semana y **par ordenado de turnos diferentes** \(p\ne q\), crear
+
+\[
+v_{n,s,u,p,q}=\mathcal A(x_{nsp},x_{nuq}),\quad
+P_6=\sum_{n:\mathrm{sameShift}_n}\sum_{(s,u)\in\mathcal W}
+\sum_{\substack{p,q\in S_n\\p\ne q}}v_{n,s,u,p,q}.
+\]
+
+Como H1 impide más de un turno diario, como máximo un indicador se activa por fin de semana. Solo hay penalización si se trabaja **sábado y domingo con turnos distintos**. Trabajar solo un día no activa S6, aunque puede activar S5.
+
+## 5. S7: patrones de turnos no deseados
+
+Sea \(\mathcal P_n\) el conjunto/lista de patrones de cada profesional; un patrón \(p=(p_0,\dots,p_{k-1})\) es una secuencia contigua de identificadores de turno, potencialmente con \`OFF\`.
+
+Definir el literal de coincidencia con símbolo \(p_j\):
+
+\[
+m_{n,d}(p_j)=
+\begin{cases}
+1-w_{nd}, & p_j=\mathrm{OFF},\\
+x_{nd,p_j}, & p_j\in S_n,\\
+0 \text{ (inviable)}, & \text{otro turno no permitido}.
+\end{cases}
+\]
+
+Para cada inicio \(t=0,\dots,T-k\), si todos los símbolos son representables, definir:
+
+\[
+h_{n,p,t}=\mathcal A(m_{n,t}(p_0),\dots,m_{n,t+k-1}(p_{k-1})).
+\]
+
+La penalización es
+\[
+P_7=\sum_n\sum_{p\in\mathcal P_n}\sum_{t=0}^{T-|p|}h_{n,p,t}.
+\]
+
+El código omite una ventana si alguno de sus símbolos no puede asignarse. **Las ventanas pueden solaparse**: una aparición en cada posición de inicio suma una unidad.
+
+Ejemplo: si \`N-N-N\` está prohibido y se asignan cuatro noches consecutivas, aparecen dos coincidencias (días 0–2 y 1–3), y \(P_7\) suma 2 para ese patrón.
+
+## 6. S8 y S9: preferencias individuales
+
+**S8 — Días libres solicitados.** Sea \(\mathcal R^D_n\) el conjunto/lista de días solicitados. Cada petición incumplida suma \(w_{nd}\):
+
+\[
+P_8=\sum_n\sum_{d\in\mathcal R^D_n}w_{nd}.
+\]
+
+**S9 — Turnos evitados.** Sea \(\mathcal R^S_n\) la colección de pares \((d,p)\). Cada petición incumplida suma el literal de coincidencia \(m_{n,d}(p)\):
+
+\[
+P_9=\sum_n\sum_{(d,p)\in\mathcal R^S_n}m_{n,d}(p).
+\]
+
+La implementación comprueba límites de índice para S9; para S8 usa indexación de listas, como el evaluador. En las instancias públicas los índices deben ser válidos. Si aparecen peticiones duplicadas en listas, la interpretación del evaluador y MILP cuenta las ocurrencias; no tratarlas como conjunto matemático sin comprobar los datos.
+
+## 7. Función objetivo completa y dominio de auxiliares
+
+\[
+\boxed{\min\;P(x)=\sum_{i=1}^{9}P_i(x)}
+\]
+
+Sujeto a H1, H2, a las ecuaciones auxiliares de S1–S9 y a dominios:
+- \(x\): binarias sobre asignaciones compatibles;
+- \(z_{ds},u_n,v_n\): enteras no negativas;
+- indicadores \(r^\pm,h,v\): continuos entre cero y uno pero **forzados a 0/1** por la conjunción con literales enteros.
+
+El modelo de MILP minimiza desviaciones blandas **sin imponer la demanda preferida como restricción dura**. Los valores óptimos de auxiliares de S1/S2 se alcanzan por minimización; los indicadores de conjunción están forzados lógicamente por las restricciones (A).
+
+## 8. Pseudocódigo de la metaheurística implementada
+
+Este pseudocódigo sigue \`Metaheuristic.run\`, \`_construct_initial_schedule\`, \`_sample_move\`, \`_apply_move\` y \`_local_search\`. **No es GA, VNS ni ALNS.**
+
+\`\`\`text
+Algorithm: Feasible construction + local search
+Input: instance path, total time budget, optional parameters (seed, tolerance, etc.)
+Output: best feasible schedule or None
+
+Start wall-clock budget; compute hard deadline and soft deadline
+Read instance and validate input
+Build qualified-shift sets and allowed assignments
+Initialize a schedule full of OFF
+
+// Construction, phase 1: guarantee minimum cover
+Order shift types by increasing number of qualified available nurses
+For each day:
+    If hard deadline expired: stop without solution
+    For each shift (in scarcity order):
+        Choose a qualified nurse not yet assigned that day,
+            prioritizing low flexibility, requests, normalized load, tie order
+        If no free qualified nurse:
+            Try augmenting reassignment of nurses already assigned that day
+        If covering shift is impossible: stop without solution
+    Assign one qualified nurse to each shift
+
+// Construction, phase 2: approach preferred demand (optional)
+For each day and shift while the soft deadline has not expired:
+    Add qualified unassigned nurses toward preferred demand,
+        favoring available staff and avoiding requested days/shifts off;
+        honor current assignment caps in this optional filling phase
+If resulting roster fails hard validation: stop without solution
+
+best = copy(initial schedule)
+current = initial schedule
+best_cost = evaluate(all nine penalties)
+
+While time and configured stop criteria permit:
+    Choose SWAP with probability swap_probability, else REASSIGN
+    Build candidate:
+        SWAP: exchange two nurses' assignments on one day, if compatible
+        REASSIGN: replace one nurse/day's assignment with another allowed value
+            (including OFF); if abandoning a shift breaks min cover,
+             try assigning it to another qualified OFF nurse when repair=True
+    If candidate is invalid or cannot be repaired: continue
+    score = evaluate(candidate)
+    If score < best_cost:
+        best = copy(candidate)
+        best_cost = score
+        current = candidate
+        reset stagnation counter
+    Else if score <= best_cost + tolerance:
+        current = candidate
+
+Return a defensive copy of best
+\`\`\`
+
+**Matiz importante:** el criterio de aceptación no compara el nuevo candidato con el coste de \`current\`, sino con \`best_cost + tolerance\`. Con tolerancia cero puede recorrer movimientos de igual coste al mejor global; no se le debe atribuir aceptación general de empeoramientos.
+
+### Ejemplos conceptuales para explicar los operadores
+
+- \`SWAP\`: el lunes A tiene \`E\` y B \`OFF\`; se intercambian y quedan A \`OFF\`, B \`E\` si B está cualificado para \`E\`. El intercambio conserva la cantidad de personas en ese turno/día. No todas las parejas/turnos son admisibles.
+- \`REASSIGN\`: A pasa de \`E\` a \`OFF\` el martes. Si A era la **única** enfermera que cubría \`E\`, se busca una B cualificada y libre ese día para cubrirlo; si no existe, el movimiento se descarta.
+
+Esos ejemplos ilustran la lógica del algoritmo **sin afirmar que proceden de una traza experimental real**.
+
+## 9. Verificación pendiente
+
+- Camilo: confirmar exactitud de notación de rachas, límites de índices, auxiliares y casos de prueba MILP (incluido \(U<0\)).
+- Lidia: confirmar criterios de selección, tolerancia, reparación y cómo explicar la heurística en entrevista.
+- Isaac: verificar protocolo experimental, configuraciones finales y artefactos reproducibles.
+- Sergio: seleccionar las ecuaciones y pseudocódigo que caben en un informe IEEE en inglés de hasta 10 páginas y conservar el anexo como apoyo de defensa técnica.

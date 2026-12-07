@@ -182,46 +182,57 @@ El modelo de MILP minimiza desviaciones blandas **sin imponer la demanda preferi
 
 Este pseudocódigo sigue \`Metaheuristic.run\`, \`_construct_initial_schedule\`, \`_sample_move\`, \`_apply_move\` y \`_local_search\`. **No es GA, VNS ni ALNS.**
 
-\`\`\`text
-Algorithm: Feasible construction + local search
-Input: instance path, total time budget, optional parameters (seed, tolerance, etc.)
-Output: best feasible schedule or None
+Algorithm: Feasible Construction + Stochastic Local Search
 
-Start wall-clock budget; compute hard deadline and soft deadline
+**Input:** `instance_path`, `total_time_budget`, optional parameters (`seed`, `tolerance`, ...)  
+**Output:** `best` feasible schedule, or `None`
+
+```text
+Start wall-clock budget
+hard deadline = start + budget
+soft deadline = hard deadline - margin        // default margin = min(0.1 s, 5 % of budget)
 Read instance and validate input
-Build qualified-shift sets and allowed assignments
+Build, for each nurse, the set of qualified shifts and the allowed values (shifts + OFF)
 Initialize a schedule full of OFF
 
 // Construction, phase 1: guarantee minimum cover
-Order shift types by increasing number of qualified available nurses
+Order shifts by increasing number of qualified nurses     // fixed count, independent of the day
 For each day:
     If hard deadline expired: stop without solution
-    For each shift (in scarcity order):
-        Choose a qualified nurse not yet assigned that day,
-            prioritizing low flexibility, requests, normalized load, tie order
+    For each shift (in that order):
+        Choose a qualified nurse not yet assigned that day, minimizing, in this order:
+            (flexibility, day/shift-off request, normalized load, tie order)
+            // requests and load only break ties here; they may be violated
         If no free qualified nurse:
-            Try augmenting reassignment of nurses already assigned that day
-        If covering shift is impossible: stop without solution
-    Assign one qualified nurse to each shift
+            Try an augmenting reassignment of nurses already assigned that day
+            If it fails: stop without solution          // shift cannot be covered
+    Write the day's assignments (one qualified nurse per shift)
 
 // Construction, phase 2: approach preferred demand (optional)
-For each day and shift while the soft deadline has not expired:
-    Add qualified unassigned nurses toward preferred demand,
-        favoring available staff and avoiding requested days/shifts off;
-        honor current assignment caps in this optional filling phase
-If resulting roster fails hard validation: stop without solution
+For each day:
+    If soft deadline expired: stop filling
+    For each shift (same order):
+        While assigned nurses < preferred demand:
+            candidates = qualified nurses that are OFF that day,
+                         below their maximum assignments,
+                         and without a day-off / shift-off request for that slot
+                         // strict filters in this phase
+            If no candidates: break
+            Assign the candidate minimizing (flexibility, normalized load, tie order)
+If the roster fails hard validation: stop without solution
 
 best = copy(initial schedule)
 current = initial schedule
-best_cost = evaluate(all nine penalties)
+best_cost = evaluate(initial schedule)                  // nine penalties
 
 While time and configured stop criteria permit:
-    Choose SWAP with probability swap_probability, else REASSIGN
+    Sample ONE random move (no scan of the full neighbourhood):
+        SWAP with probability swap_probability, else REASSIGN
     Build candidate:
-        SWAP: exchange two nurses' assignments on one day, if compatible
-        REASSIGN: replace one nurse/day's assignment with another allowed value
-            (including OFF); if abandoning a shift breaks min cover,
-             try assigning it to another qualified OFF nurse when repair=True
+        SWAP:     exchange two nurses' assignments on one day, if both are qualified
+        REASSIGN: replace one nurse/day assignment with another allowed value (incl. OFF);
+                  if this leaves a shift uncovered and repair=True,
+                  assign it to another qualified nurse who is OFF that day
     If candidate is invalid or cannot be repaired: continue
     score = evaluate(candidate)
     If score < best_cost:
@@ -233,7 +244,7 @@ While time and configured stop criteria permit:
         current = candidate
 
 Return a defensive copy of best
-\`\`\`
+````
 
 **Matiz importante:** el criterio de aceptación no compara el nuevo candidato con el coste de \`current\`, sino con \`best_cost + tolerance\`. Con tolerancia cero puede recorrer movimientos de igual coste al mejor global; no se le debe atribuir aceptación general de empeoramientos.
 

@@ -41,13 +41,17 @@ METHODS = {
         "configs": {"default": {}},     # PENDIENTE: rellenar con #18/#26
     },
     "random_search": {
-        "clase": "random_search.RandomSearch", "stochastic": True,
-        "repetitions": 10, "enabled": False,   # PENDIENTE: localizar baseline (#23)
+        "clase": "baselines_rs_ga.metaheuristic_bl_rs.Metaheuristic",
+        "stochastic": True,
+        "repetitions": 10,
+        "enabled": True,
         "configs": {"default": {}},
     },
     "genetic": {
-        "clase": "genetic.GeneticAlgorithm", "stochastic": True,
-        "repetitions": 10, "enabled": False,   # PENDIENTE: localizar baseline (#23)
+        "clase": "baselines_rs_ga.metaheuristic_bl_ga.Metaheuristic",
+        "stochastic": True,
+        "repetitions": 10,
+        "enabled": True,
         "configs": {"default": {}},
     },
 }

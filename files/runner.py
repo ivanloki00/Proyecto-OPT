@@ -9,7 +9,7 @@ Ejecutar desde la raiz Proyecto-OPT:
 
 Cada ejecucion se guarda en JSONL y puede reanudarse sin duplicados.
 """
-
+import sys
 import argparse
 import importlib
 import inspect
@@ -20,7 +20,7 @@ import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
-
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import protocol
 from schedule_evaluator import evaluate_schedule
 

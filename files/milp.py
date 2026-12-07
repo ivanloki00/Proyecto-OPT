@@ -227,6 +227,10 @@ class MILP:
                 continue
 
             working = self._working_days(solver, nurse_index, nurse)
+            eligible = [
+                shift["shift_id"] for shift in self.shifts
+                if shift["needed_skill"] in nurse["skills"]
+            ]
             for weekend_index, (saturday, sunday) in enumerate(
                 weekend_pairs(self.number_of_days)
             ):
@@ -248,32 +252,15 @@ class MILP:
                         )
                         self.weekend_terms["complete_weekends"].append(indicator)
 
-                if same_shift_weekend:
-                    for saturday_shift in self.shifts:
-                        saturday_id = saturday_shift["shift_id"]
-                        saturday_variable = self.variables.get(
-                            (nurse_index, saturday, saturday_id)
-                        )
-                        if saturday_variable is None:
-                            continue
-                        for sunday_shift in self.shifts:
-                            sunday_id = sunday_shift["shift_id"]
-                            if saturday_id == sunday_id:
-                                continue
-                            sunday_variable = self.variables.get(
-                                (nurse_index, sunday, sunday_id)
-                            )
-                            if sunday_variable is None:
-                                continue
-                            indicator = self._all_match_indicator(
-                                solver,
-                                [saturday_variable, sunday_variable],
-                                (
-                                    f"same_shift_weekend_{nurse_index}_"
-                                    f"{weekend_index}_{saturday_id}_{sunday_id}"
-                                ),
-                            )
-                            self.weekend_terms["same_shift_weekends"].append(indicator)
+                if same_shift_weekend and len(eligible) >= 2:
+                    mismatch = solver.NumVar(0, 1, f"same_shift_weekend_{nurse_index}_{weekend_index}")
+                    for shift_id in eligible:
+                        saturday_shift = self.variables[nurse_index, saturday, shift_id]
+                        sunday_shift = self.variables[nurse_index, sunday, shift_id]
+                        # Vale 1 si trabaja este turno el sábado y otro el domingo.
+                        solver.Add(mismatch >= saturday_shift + working[sunday] - sunday_shift - 1)
+                    # Minimizar el objetivo deja mismatch en cero en los demás casos.
+                    self.weekend_terms["same_shift_weekends"].append(mismatch)
 
     def _add_preference_terms(self, solver):
         """S7, S8 y S9. Cuenta patrones y peticiones incumplidas."""

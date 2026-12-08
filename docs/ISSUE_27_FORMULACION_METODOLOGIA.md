@@ -94,7 +94,7 @@ En S3–S4, una racha corta se reconoce por sus fronteras y se penaliza por su d
 
 ### Resolución y salida
 
-\`MILP(time_deadline, problem_path, solver_type="SCIP")\` crea el modelo con **OR-Tools Linear Solver**; el tipo de solver es configurable (SCIP por defecto). El código fija **un hilo**, cuenta lectura, construcción, resolución y extracción en el presupuesto máximo de **120 s**, y reserva parte del tiempo para extraer el horario. Solo entrega incumbente si el estado es \`OPTIMAL\` o \`FEASIBLE\` y la ejecución no ha agotado el plazo. \`get_best_solution()\` devuelve una matriz \(\lvert\mathcal N\rvert\times28\) con identificadores de turno o \`OFF\`, o una lista vacía \`[]\` si no existe solución entregable. El valor interno \`best_solution\` puede ser \`None\`; el evaluador asigna \(+\\infty\) a un horario infactible, que no es el retorno del getter.
+\`MILP(time_deadline, problem_path, solver_type="SCIP")\` crea el modelo con **OR-Tools Linear Solver**; el tipo de solver es configurable (SCIP por defecto). El código fija **un hilo**, cuenta lectura, construcción, resolución y extracción en el presupuesto máximo de **120 s**, y reserva parte del tiempo para extraer el horario. Solo entrega incumbente si el estado es \`OPTIMAL\` o \`FEASIBLE\` y la ejecución no ha agotado el plazo. \`get_best_solution()\` devuelve una matriz \(\lvert\mathcal N\rvert\times28\) con identificadores de turno o \`OFF\`, o una lista vacía \`[]\` si no existe solución entregable. El valor interno \`best_solution\` puede ser \`None\`; el evaluador asigna \(+\infty\) a un horario infactible, que no es el retorno del getter.
 
 ## 3. Metaheurística realmente implementada
 

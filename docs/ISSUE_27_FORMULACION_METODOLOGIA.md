@@ -68,10 +68,10 @@ En la implementación actual, cada unidad de desviación u ocurrencia penalizada
 | S3 — rachas de trabajo | Para cada racha maximal trabajada de longitud \(\ell\): \(\max(0,L_n^W-\ell)+\max(0,\ell-U_n^W)\) | \`_add_streak_penalty_variables\`, \`_add_streak_terms\` |
 | S4 — rachas libres | Misma desviación para rachas maximales de días \`OFF\`, con límites \(L_n^F,U_n^F\) | mismos métodos |
 | S5 — fin de semana completo | Si se exige, 1 por sábado/domingo en los que se trabaja exactamente uno de los dos días | \`_add_weekend_penalty_terms\` |
-| S6 — mismo turno en fin de semana | Si se exige, 1 cuando se trabajan ambos días con turnos distintos | \`_add_weekend_penalty_terms\` |
-| S7 — patrones no deseados | 1 por cada aparición contigua de un patrón de \(\mathcal P_n\), admitiendo ventanas solapadas | \`_add_pattern_terms\` |
+| S6 — mismo turno en fin de semana | Si se exige, 1 cuando se trabajan ambos días con turnos distintos; variable compacta por persona y fin de semana (Camilo, \`51f6bf6\`) | \`_add_weekend_penalty_terms\` |
+| S7 — patrones no deseados | 1 por cada aparición contigua de un patrón de \(\mathcal P_n\), admitiendo ventanas solapadas; si algún turno del patrón requiere una habilidad que la persona no posee, esa ventana aporta 0 y se omite su indicador | \`_add_pattern_terms\` |
 | S8 — petición de día libre | 1 por cada \(d\in\mathcal R_n^D\) en que \(w_{nd}=1\) | \`_add_preference_terms\` |
-| S9 — petición de turno libre | 1 por cada \((d,s)\in\mathcal R_n^S\) en que \(x_{nds}=1\) | \`_add_preference_terms\` |
+| S9 — petición de turno libre | 1 por petición coincidente: \(m_{nd}(p)=x_{ndp}\) si \(p\) es turno compatible, o \(m_{nd}(\mathrm{OFF})=1-w_{nd}\) | \`_add_preference_terms\` |
 
 Para S1 se introduce una variable entera no negativa \(z_{ds}\) con
 
@@ -90,11 +90,11 @@ h\geq\sum_{j=1}^{k}b_j-k+1,\qquad h\leq b_j\ \forall j,\qquad 0\leq h\leq1.
 \tag{3}
 \]
 
-En S3–S4, una racha corta se reconoce por sus fronteras y se penaliza por su déficit de longitud. Para rachas largas se contabilizan ventanas consecutivas de longitud \(U+1\), que suman \(\ell-U\) para una racha de longitud \(\ell>U\). Los fines de semana, patrones y peticiones se convierten también en términos lineales. La implementación detallada reside en \`files/milp.py\`; esta exposición resume el modelo sin desplegar todas las familias de indicadores y sus índices.
+En S3–S4, una racha corta se reconoce por sus fronteras y se penaliza por su déficit de longitud. Para rachas largas se contabilizan ventanas consecutivas de longitud \(U+1\), que suman \(\ell-U\) para una racha de longitud \(\ell>U\). Para la versión compacta **S6** confirmada por Camilo (commit \`51f6bf6\`), definir \(v_{n,s,u}\in[0,1]\) por profesional y fin de semana con la regla activa y al menos dos turnos compatibles. Para cada turno compatible \(p\), imponer \(v_{n,s,u}\ge x_{n,s,p}+w_{n,u}-x_{n,u,p}-1\), y sumar \(v_{n,s,u}\) en \(P_6\). La minimización deja \(v=0\) si no hay incumplimiento y fuerza \(v=1\) cuando se trabajan turnos diferentes sábado y domingo. **Esta formulación procede de la rama de Camilo; comprobar su integración en el código definitivo.** Los patrones y peticiones se convierten también en términos lineales. La implementación detallada reside en \`files/milp.py\`; esta exposición resume el modelo sin desplegar todas las familias de indicadores y sus índices.
 
 ### Resolución y salida
 
-\`MILP(time_deadline, problem_path, solver_type="SCIP")\` crea el modelo con **OR-Tools Linear Solver**; el tipo de solver es configurable (SCIP por defecto). El código fija **un hilo**, cuenta lectura, construcción, resolución y extracción en el presupuesto máximo de **120 s**, y reserva parte del tiempo para extraer el horario. Solo entrega incumbente si el estado es \`OPTIMAL\` o \`FEASIBLE\` y la ejecución no ha agotado el plazo. \`get_best_solution()\` devuelve una matriz \(\lvert\mathcal N\rvert\times28\) con identificadores de turno o \`OFF\`, o \`None\` si no existe solución entregable.
+\`MILP(time_deadline, problem_path, solver_type="SCIP")\` crea el modelo con **OR-Tools Linear Solver**; el tipo de solver es configurable (SCIP por defecto). El código fija **un hilo**, cuenta lectura, construcción, resolución y extracción en el presupuesto máximo de **120 s**, y reserva parte del tiempo para extraer el horario. Solo entrega incumbente si el estado es \`OPTIMAL\` o \`FEASIBLE\` y la ejecución no ha agotado el plazo. \`get_best_solution()\` devuelve una matriz \(\lvert\mathcal N\rvert\times28\) con identificadores de turno o \`OFF\`, o una lista vacía \`[]\` si no existe solución entregable. El valor interno \`best_solution\` puede ser \`None\`; el evaluador asigna \(+\\infty\) a un horario infactible, que no es el retorno del getter.
 
 ## 3. Metaheurística realmente implementada
 

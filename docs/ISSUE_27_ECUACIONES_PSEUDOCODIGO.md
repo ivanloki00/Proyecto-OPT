@@ -109,15 +109,25 @@ P_5=\sum_{n:\mathrm{complete}_n}\sum_{(s,u)\in\mathcal W}
 
 Aporta **una** unidad cuando se trabaja exactamente uno de los dos días; no aporta ninguna si se trabajan ambos o ninguno.
 
-**S6 — Mismo turno los dos días:** para cada fin de semana y **par ordenado de turnos diferentes** \(p\ne q\), crear
+**S6 — Mismo turno los dos días (formulación compacta revisada por Camilo, commit \`51f6bf6\`):** para cada profesional con la regla activa y al menos dos turnos compatibles, y cada fin de semana \((s,u)\in\mathcal W\), introducir **una sola variable** \(v_{n,s,u}\in[0,1]\).
+
+Para cada turno compatible \(p\in S_n\), imponer
 
 \[
-v_{n,s,u,p,q}=\mathcal A(x_{nsp},x_{nuq}),\quad
-P_6=\sum_{n:\mathrm{sameShift}_n}\sum_{(s,u)\in\mathcal W}
-\sum_{\substack{p,q\in S_n\\p\ne q}}v_{n,s,u,p,q}.
+v_{n,s,u}\ge x_{n,s,p}+w_{n,u}-x_{n,u,p}-1.
+\tag{S6}
 \]
 
-Como H1 impide más de un turno diario, como máximo un indicador se activa por fin de semana. Solo hay penalización si se trabaja **sábado y domingo con turnos distintos**. Trabajar solo un día no activa S6, aunque puede activar S5.
+La penalización es
+
+\[
+P_6=\sum_{\substack{n:\mathrm{sameShift}_n\\ |S_n|\ge2}}\sum_{(s,u)\in\mathcal W}v_{n,s,u}.
+\]
+
+Si el profesional trabaja el turno \(p\) el sábado y un turno diferente el domingo, \(x_{n,s,p}=w_{n,u}=1\) y \(x_{n,u,p}=0\); por tanto \(v_{n,s,u}\ge1\). Si libra uno de los dos días o repite el mismo turno, todas las cotas inferiores son menores o iguales a cero, y la **minimización** fija \(v_{n,s,u}=0\). Si hay menos de dos turnos compatibles no puede existir incumplimiento y el MILP no crea esa variable. Esta reformulación reduce el número de auxiliares frente al modelo por pares de turnos, conservando el valor de S6.
+
+**Trazabilidad:** esta es la formulación de la **rama/commit de Camilo** (\`51f6bf6\`), no la antigua implementación por pares de \`files/milp.py\` de \`main\` usada en el primer borrador. Antes de describirla como versión de entrega, verificar que el código de Camilo haya sido integrado en la rama final.
+
 
 ## 5. S7: patrones de turnos no deseados
 
@@ -145,7 +155,7 @@ La penalización es
 P_7=\sum_n\sum_{p\in\mathcal P_n}\sum_{t=0}^{T-|p|}h_{n,p,t}.
 \]
 
-El código omite una ventana si alguno de sus símbolos no puede asignarse. **Las ventanas pueden solaparse**: una aparición en cada posición de inicio suma una unidad.
+Si el profesional no tiene cualificación para alguno de los turnos del patrón, esa ventana **aporta cero**: el patrón es imposible y el MILP omite su indicador. **Las ventanas pueden solaparse**: una aparición en cada posición de inicio suma una unidad.
 
 Ejemplo: si \`N-N-N\` está prohibido y se asignan cuatro noches consecutivas, aparecen dos coincidencias (días 0–2 y 1–3), y \(P_7\) suma 2 para ese patrón.
 
@@ -157,7 +167,7 @@ Ejemplo: si \`N-N-N\` está prohibido y se asignan cuatro noches consecutivas, a
 P_8=\sum_n\sum_{d\in\mathcal R^D_n}w_{nd}.
 \]
 
-**S9 — Turnos evitados.** Sea \(\mathcal R^S_n\) la colección de pares \((d,p)\). Cada petición incumplida suma el literal de coincidencia \(m_{n,d}(p)\):
+**S9 — Turnos evitados.** La coincidencia vale \(x_{ndp}\) para un turno ordinario compatible \(p\) y \(1-w_{nd}\) para \`OFF\`. Sea \(\mathcal R^S_n\) la colección de pares \((d,p)\). Cada petición incumplida suma el literal de coincidencia \(m_{n,d}(p)\):
 
 \[
 P_9=\sum_n\sum_{(d,p)\in\mathcal R^S_n}m_{n,d}(p).
@@ -176,7 +186,7 @@ Sujeto a H1, H2, a las ecuaciones auxiliares de S1–S9 y a dominios:
 - \(z_{ds},u_n,v_n\): enteras no negativas;
 - indicadores \(r^\pm,h,v\): continuos entre cero y uno pero **forzados a 0/1** por la conjunción con literales enteros.
 
-El modelo de MILP minimiza desviaciones blandas **sin imponer la demanda preferida como restricción dura**. Los valores óptimos de auxiliares de S1/S2 se alcanzan por minimización; los indicadores de conjunción están forzados lógicamente por las restricciones (A).
+El modelo de MILP minimiza desviaciones blandas **sin imponer la demanda preferida como restricción dura**. Los valores óptimos de auxiliares de S1/S2 se alcanzan por minimización; los indicadores de conjunción están forzados lógicamente por las restricciones (A). **La variable compacta de S6 es continua en [0,1] y toma su valor mínimo por la función objetivo, no por una equivalencia bidireccional de conjunción.**
 
 ## 8. Pseudocódigo de la metaheurística implementada
 

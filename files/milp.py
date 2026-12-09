@@ -5,7 +5,7 @@ import time
 
 from ortools.linear_solver import pywraplp
 
-from schedule_evaluator import weekend_pairs
+from schedule_evaluator import evaluate_schedule, weekend_pairs
 
 OFF = "OFF"
 MAX_RUN_SECONDS = 120
@@ -37,8 +37,7 @@ class MILP:
 
         self.variables = {}
         self.demand_deviations = {}
-        self.assignment_under = {}
-        self.assignment_over = {}
+        self.assignment_deviations = {}
         self.streak_terms = {"working_streaks": [], "free_streaks": []}
         self.weekend_terms = {"complete_weekends": [], "same_shift_weekends": []}
         self.preference_terms = {"unwanted_patterns": [], "days_off": [], "shift_off": []}
@@ -115,7 +114,7 @@ class MILP:
             for shift in self.shifts:
                 shift_id = shift["shift_id"]
                 preferred = shift["demand"][day]
-                deviation = solver.IntVar(0, solver.infinity(), f"demand_deviation_{day}_{shift_id}")
+                deviation = solver.NumVar(0, solver.infinity(), f"demand_deviation_{day}_{shift_id}")
                 self.demand_deviations[day, shift_id] = deviation
 
                 excess = solver.Constraint(
@@ -133,12 +132,10 @@ class MILP:
                         shortage.SetCoefficient(variable, -1)
 
     def _add_assignment_deviation_variables(self, solver):
-        # S2. Asignaciones + déficit >= mínimo; asignaciones - exceso <= máximo.
+        # S2. Una sola desviación cubre el déficit o el exceso de asignaciones.
         for nurse_index, nurse in enumerate(self.nurses):
-            under = solver.IntVar(0, solver.infinity(), f"assignment_under_{nurse_index}")
-            over = solver.IntVar(0, solver.infinity(), f"assignment_over_{nurse_index}")
-            self.assignment_under[nurse_index] = under
-            self.assignment_over[nurse_index] = over
+            deviation = solver.NumVar(0, solver.infinity(), f"assignment_deviation_{nurse_index}")
+            self.assignment_deviations[nurse_index] = deviation
 
             minimum = solver.Constraint(
                 nurse["min_assignments"], solver.infinity(), f"S2_assignments_min_{nurse_index}"
@@ -146,8 +143,8 @@ class MILP:
             maximum = solver.Constraint(
                 -solver.infinity(), nurse["max_assignments"], f"S2_assignments_max_{nurse_index}"
             )
-            minimum.SetCoefficient(under, 1)
-            maximum.SetCoefficient(over, -1)
+            minimum.SetCoefficient(deviation, 1)
+            maximum.SetCoefficient(deviation, -1)
             for day in range(self.number_of_days):
                 for shift in self.shifts:
                     variable = self.variables.get((nurse_index, day, shift["shift_id"]))
@@ -235,22 +232,11 @@ class MILP:
                 weekend_pairs(self.number_of_days)
             ):
                 if complete_weekends:
-                    for label, literals in (
-                        (
-                            "saturday_only",
-                            [working[saturday], 1 - working[sunday]],
-                        ),
-                        (
-                            "sunday_only",
-                            [1 - working[saturday], working[sunday]],
-                        ),
-                    ):
-                        indicator = self._all_match_indicator(
-                            solver,
-                            literals,
-                            f"complete_weekend_{nurse_index}_{weekend_index}_{label}",
-                        )
-                        self.weekend_terms["complete_weekends"].append(indicator)
+                    penalty = solver.NumVar(0, 1, f"complete_weekend_{nurse_index}_{weekend_index}")
+                    difference = working[saturday] - working[sunday]
+                    solver.Add(penalty >= difference)
+                    solver.Add(penalty >= -difference)
+                    self.weekend_terms["complete_weekends"].append(penalty)
 
                 if same_shift_weekend and len(eligible) >= 2:
                     mismatch = solver.NumVar(0, 1, f"same_shift_weekend_{nurse_index}_{weekend_index}")
@@ -324,9 +310,7 @@ class MILP:
     def _set_objective(self, solver):
         # Cada familia del evaluador aporta una unidad por desviación u ocurrencia.
         demand = solver.Sum(self.demand_deviations.values())  # S1
-        assignments = solver.Sum(self.assignment_under.values()) + solver.Sum(
-            self.assignment_over.values()
-        )  # S2
+        assignments = solver.Sum(self.assignment_deviations.values())  # S2
         working_streaks = solver.Sum(
             indicator * weight for indicator, weight in self.streak_terms["working_streaks"]
         )  # S3
@@ -386,9 +370,12 @@ class MILP:
             ):
                 return
 
-            # 7. Lectura del objetivo y del horario de un incumbente válido.
-            self.objective_value = solver.Objective().Value()
-            self.best_solution = self._extract_solution()
+            # Un incumbente puede contener holgura en las penalizaciones auxiliares.
+            schedule = self._extract_solution()
+            evaluation = evaluate_schedule(schedule, self.instance)
+            if evaluation.feasible:
+                self.best_solution = schedule
+                self.objective_value = evaluation.total_penalty
             self.phase_seconds["extract"] = time.monotonic() - extract_started
         finally:
             finished = time.monotonic()

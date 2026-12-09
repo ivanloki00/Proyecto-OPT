@@ -38,6 +38,10 @@ class FixedScheduleMILP(MILP or object):
         }
         return super()._extract_solution()
 
+    def _build_model(self, deadline):
+        self.solver = super()._build_model(deadline)
+        return self.solver
+
 
 @unittest.skipIf(pywraplp is None, "OR-Tools is required for the MILP cross-check")
 class MILPAgainstHandCasesTests(unittest.TestCase):
@@ -61,12 +65,29 @@ class MILPAgainstHandCasesTests(unittest.TestCase):
                 self.assertEqual(model.solver_status, pywraplp.Solver.OPTIMAL)
                 self.assertEqual(model.get_best_solution(), [list(row) for row in case.schedule])
                 self.assertAlmostEqual(model.objective_value, case.total, msg=case.manual)
+                self.assertAlmostEqual(model.solver.Objective().Value(), case.total, msg=case.manual)
                 evaluated = evaluate_schedule(case.schedule, case.instance)
                 for family in ("working_streaks", "free_streaks"):
                     with self.subTest(family=family):
                         expected = case.full_penalties[family]
                         self.assertEqual(evaluated.penalties[family], expected)
                         self.assertAlmostEqual(model.streak_costs[family], expected, msg=case.manual)
+
+    def test_reported_cost_with_slack_in_assignment_penalty(self):
+        case = next(c for c in CASES if c.case_id.startswith("H01_"))
+
+        class FixedWithSlack(FixedScheduleMILP):
+            def _add_assignment_deviation_variables(self, solver):
+                super()._add_assignment_deviation_variables(solver)
+                solver.Add(self.assignment_deviations[0] >= case.total + 0.5)
+
+        path = os.path.join(os.path.dirname(__file__), "hand_case_fixtures", case.case_id + ".json")
+        model = FixedWithSlack(path, case.schedule)
+        model.run()
+        self.assertEqual(model.solver_status, pywraplp.Solver.OPTIMAL)
+        evaluated = evaluate_schedule(model.get_best_solution(), case.instance)
+        self.assertGreater(model.solver.Objective().Value(), evaluated.total_penalty)
+        self.assertEqual(model.objective_value, evaluated.total_penalty)
 
     def test_invalid_hand_schedules_fail_coverage_or_skill(self):
         for case in (c for c in CASES if not c.feasible):

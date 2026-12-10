@@ -39,8 +39,7 @@ METHODS = {
         },
     },
     "metaheuristic": {
-        "clase": "metaheuristic.Metaheuristic",
-        "stochastic": True,
+        "clase": "tarea_3_local_search.metaheuristic.Metaheuristic",        "stochastic": True,
         "repetitions": 10,
         "enabled": True,
         "configs": {"default": {}},

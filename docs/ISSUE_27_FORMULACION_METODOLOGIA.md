@@ -113,7 +113,7 @@ El método usa un margen de tiempo previo al límite estricto. Para la discusió
 
 ### 3.2 Alternativa VNS + Tabú
 
-En main 7dd6fbc, otra_metaheuristica/metaheuristic.py implementa construcción factible por caminos aumentantes, representación matricial entera, evaluación incremental de filas y cobertura, cuatro vecindarios (cell, swap_day, row_swap, block_swap), agitación VNS, búsqueda tabú con aspiración y reinicios. Se conserva el mejor global; la búsqueda tabú puede aceptar empeoramientos. Los parámetros por defecto proceden de pruebas sintéticas, no del benchmark oficial. El margen interno de 0,1 s puede ser insuficiente para el tiempo externo del runner; pendiente de reproducir. Véase el pseudocódigo detallado del documento complementario.
+En main 7dd6fbc, otra_metaheuristica/metaheuristic.py implementa construcción factible por caminos aumentantes, representación matricial entera, evaluación incremental de filas y cobertura, cuatro vecindarios (cell, swap_day, row_swap, block_swap), agitación VNS, búsqueda tabú con aspiración y reinicios. Se conserva el mejor global; la búsqueda tabú puede aceptar empeoramientos. Los parámetros por defecto proceden de pruebas sintéticas, no del benchmark oficial. El margen interno de 0,1 s puede ser insuficiente para el tiempo externo del runner; confirmado en QA independiente en 01 y 06 con presupuestos de 20 y 120 s; Isaac ya había observado el problema en el piloto. La causa exacta y la corrección siguen pendientes de revalidación. Véase el pseudocódigo detallado del documento complementario.
 
 ## 4. Metodología experimental definida en código
 
@@ -125,7 +125,7 @@ El protocolo actual está documentado en \`files/protocol.py\` y su ejecución e
 - **Métrica principal:** \`total_penalty\`; menor es mejor. Desempate por tiempo.
 - **Fallos:** \`INFEASIBLE\`, \`NO_SOLUTION\`, \`TIMEOUT\` y \`ERROR\` se conservan; su objetivo se considera infinito (representado como \`null\` en JSONL). No eliminar selectivamente ejecuciones fallidas.
 - **Repeticiones y semillas:** tres por configuración MILP, diez por método estocástico; \`BASE_SEED=2026\`, semilla \`2026+1000*index(instancia)+repetición\`. La igualdad de semilla se aplica al comparador; MILP está clasificado como no estocástico.
-- **Configuraciones definidas actualmente:** SCIP, CBC y HiGHS (3 repeticiones cada uno), metaheuristic, vns_tabu, random_search y genetic (10 cada uno). Total: 343 ejecuciones, 11 h 26 min de presupuesto nominal. El piloto actualizado contiene 14 ejecuciones. La configuración metaheuristic todavía apunta a la plantilla, no a Local Search; resolver antes del benchmark.
+- **Configuraciones definidas actualmente:** SCIP, CBC y HiGHS (3 repeticiones cada uno), metaheuristic, vns_tabu, random_search y genetic (10 cada uno). Total: 343 ejecuciones, 11 h 26 min de presupuesto nominal. El piloto actualizado define 14 ejecuciones; el QA independiente del 10/12 completó las 14 (7 OK, 4 NO_SOLUTION, 3 TIMEOUT), sin constituir el benchmark final. La configuración metaheuristic todavía apunta a la plantilla, no a Local Search; resolver antes del benchmark.
 - **Piloto:** instancias 01 y 06, 20 s y una repetición.
 - **Trazabilidad:** salida JSONL por ejecución, identificación del commit, parámetros, semilla, penalización desglosada, tiempo y estado.
 

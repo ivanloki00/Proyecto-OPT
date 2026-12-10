@@ -10,7 +10,7 @@ Los modelos de programación entera representan explícitamente decisiones de as
 
 Para enmarcar la evaluación, las competiciones de NRP son una referencia relevante. La segunda competición internacional, estudiada por Ceschia et al. [4], ofrece un contexto de comparación de algoritmos bajo reglas comunes. No se debe afirmar que nuestro proyecto reproduce exactamente las restricciones, conjuntos de datos ni el protocolo de esa competición.
 
-**Aportación concreta del proyecto.** Se comparan dos aproximaciones independientes a siete instancias de 28 días: (a) un MILP con OR-Tools que modela explícitamente las dos condiciones duras y nueve familias de penalización; (b) una búsqueda local basada en construcción factible, movimientos de intercambio y reasignación y posible reparación de cobertura. Ambas se evalúan con el mismo validador. En particular, el MILP **no** se utiliza como generador inicial de la búsqueda local en la implementación actual, por lo que no corresponde describir el enfoque como método híbrido MILP+VNS/ALNS. El documento preliminar `Investigación bibliográfica y enfoque recomendado.md` propone tales extensiones como hipótesis de diseño, pero no acredita que se hayan desarrollado.
+**Aportación concreta del proyecto.** Se estudian varias aproximaciones independientes a siete instancias de 28 días: (a) un MILP con OR-Tools que modela explícitamente las dos condiciones duras y nueve familias de penalización; (b) una búsqueda local basada en construcción factible, movimientos de intercambio y reasignación y posible reparación de cobertura. También se ha incorporado una VNS con búsqueda tabú en otra_metaheuristica, y el protocolo activa Random Search y Genetic Algorithm como baselines. Todas las configuraciones se deben evaluar con el mismo validador. En particular, el MILP **no** se utiliza como generador inicial de la búsqueda local en la implementación actual, por lo que no corresponde describir el enfoque como método híbrido MILP+VNS/ALNS. El documento preliminar `Investigación bibliográfica y enfoque recomendado.md` propone tales extensiones como hipótesis de diseño, pero no acredita que se hayan desarrollado.
 
 ## 2. Limitaciones del trabajo (texto propuesto)
 
@@ -19,8 +19,8 @@ Para enmarcar la evaluación, las competiciones de NRP son una referencia releva
 3. **Horizonte y muestra.** Siete instancias con horizonte común de 28 días y dotaciones de 49–50 personas. No basta para generalizar a otros hospitales o configuraciones.
 4. **Presupuesto temporal.** Con 120 s, un modelo MILP puede devolver incumbentes factibles sin certificar optimalidad o no devolver ninguno. La búsqueda local no certifica óptimo global; sus resultados pueden depender de la semilla y los parámetros.
 5. **Comparabilidad experimental.** Las pruebas de QA realizadas a 10 s y las ejecuciones aisladas a 120 s no son el benchmark estadístico homogéneo. Las conclusiones cuantitativas deben basarse en `files/protocol.py` y los resultados definitivos trazables de `files/runner.py`.
-6. **Estado de integración y repetibilidad.** En el momento de este borrador, `files/metaheuristic.py` sigue siendo una plantilla en `main` y el algoritmo desarrollado está en `tarea_3_local_search/metaheuristic.py`. Debe verificarse la integración definitiva, las dependencias, el commit y el entorno.
-7. **Alternativas no implementadas.** No atribuir al grupo VNS, ALNS, CP-SAT, generación de columnas ni un método híbrido MILP+VNS por el simple hecho de aparecer en su investigación bibliográfica.
+6. **Estado de integración y repetibilidad.** En el momento de este borrador, `files/metaheuristic.py` sigue siendo una plantilla en `main` y Local Search está en `tarea_3_local_search/metaheuristic.py` y VNS + Tabú en `otra_metaheuristica/metaheuristic.py`. Debe verificarse la integración definitiva, las dependencias, el commit y el entorno.
+7. **Alternativas no implementadas.** No atribuir al grupo ALNS, CP-SAT, generación de columnas ni un método híbrido MILP+VNS por el simple hecho de aparecer en su investigación bibliográfica.
 
 ## 3. Auditoría del uso de herramientas de IA — borrador verificable
 
@@ -84,3 +84,12 @@ Se debe comprobar la exigencia exacta de la rúbrica antes de escoger el formato
 - [ ] Confirmar integración y versión final de código antes de fijar limitaciones definitivas.
 
 **No cerrar #28 ni afirmar auditoría completa hasta que el equipo valide estas declaraciones.**
+
+
+## Actualización 10/12/2026 (main 7dd6fbc)
+
+La VNS alternativa combina cuatro vecindarios, evaluación incremental, agitación, búsqueda tabú con aspiración y reinicios. No es el híbrido MILP+VNS de [3]: su construcción no llama al MILP. La documentación de la implementación menciona trabajos de Lü y Hao, Ceschia et al. y Burke et al. como inspiración; verificar metadatos y alcance de esos trabajos antes de añadirlos a la bibliografía final. Los experimentos de parámetros documentados se limitan a dos instancias sintéticas y presupuestos cortos; no acreditan superioridad en las siete instancias oficiales. El margen temporal de 0,1 s es una hipótesis de riesgo bajo el runner externo, no un fallo reproducido en esta revisión.
+
+### Registro adicional de IA — SVidal05
+
+En esta sesión se utilizó ChatGPT con acceso al repositorio para inspeccionar el código y actualizar documentación de las ramas propias. Se contrastaron las compactaciones MILP, el protocolo de 343 ejecuciones y la alternativa VNS con los archivos de main. Los cambios documentales se hicieron mediante commits asistidos por IA; no se ejecutaron nuevos experimentos ni se modificaron algoritmos de compañeros. La revisión humana de estas nuevas aportaciones sigue pendiente. No atribuir esta revisión al estudiante como validación ya realizada.

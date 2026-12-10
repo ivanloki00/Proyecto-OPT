@@ -181,7 +181,7 @@ La implementación comprueba límites de índice para S9; para S8 usa indexació
 Sujeto a H1, H2, a las ecuaciones auxiliares de S1–S9 y a dominios:
 - \(x\): binarias sobre asignaciones compatibles;
 - \(z_{ds},e_n\): continuas no negativas;
-- indicadores \(r^\pm,h,v\): continuos entre cero y uno pero **forzados a 0/1** por la conjunción con literales enteros.
+- indicadores \(r^\pm,h\): continuos entre cero y uno, forzados a 0/1 por conjunción; auxiliares \(g,v\): continuos en [0,1], fijados a su mínimo por el objetivo.
 
 El modelo de MILP minimiza desviaciones blandas **sin imponer la demanda preferida como restricción dura**. Los valores óptimos de auxiliares de S1/S2 se alcanzan por minimización; los indicadores de conjunción están forzados lógicamente por las restricciones (A). **La variable compacta de S6 es continua en [0,1] y toma su valor mínimo por la función objetivo, no por una equivalencia bidireccional de conjunción.**
 
@@ -197,7 +197,7 @@ Algorithm: Feasible Construction + Stochastic Local Search
 ```text
 Start wall-clock budget
 hard deadline = start + budget
-soft deadline = hard deadline - margin        // default margin = min(0.1 s, 5 % of budget)
+soft deadline = hard deadline - margin        // default margin = min(0.5 s, 5 % of budget) (main 486da52)
 Read instance and validate input
 Build, for each nurse, the set of qualified shifts and the allowed values (shifts + OFF)
 Initialize a schedule full of OFF
@@ -293,4 +293,7 @@ while time remains and global best cost > 0:
         update stagnation based on global improvement
 return global best
 ```
-Tabu search samples cand_size candidates from cell, swap_day, row_swap and block_swap. Reject coverage violations and incompatible assignments; forbid recently abandoned cell values unless the move improves the global best. Apply best admissible candidate even if worse, update local/global incumbents and stop at ls_patience, deadline or zero cost. Incremental evaluation recomputes affected rows and coverage counts. Default cand_size=200, ls_patience=80, tenure=6–14, shake_moves=2, restart_after=40, kick_moves=12. Parameter evidence is synthetic, not a final benchmark. Internal safety margin is 0.1 s at 120 s; external runner compliance remains unverified.
+Tabu search samples cand_size candidates from cell, swap_day, row_swap and block_swap. Reject coverage violations and incompatible assignments; forbid recently abandoned cell values unless the move improves the global best. Apply best admissible candidate even if worse, update local/global incumbents and stop at ls_patience, deadline or zero cost. Incremental evaluation recomputes affected rows and coverage counts. Default cand_size=200, ls_patience=80, tenure=6–14, shake_moves=2, restart_after=40, kick_moves=12. Parameter evidence is synthetic, not a final benchmark. Internal safety margin is 0.5 s at 120 s since ac4b482. External runner compliance was revalidated for VNS 01/06 at 20 and 120 s. Reading precedes the internal search timer; the external runner includes reading and process startup.
+
+## Revisión 10/12 — main 486da52
+El MILP conserva las ecuaciones anteriores; los cambios recientes afectan al plazo absoluto, recuperación de incumbentes HiGHS y selección por coste del evaluador. La regresión de horario fijado y los 16 tests MILP fueron superados. No confundir factibilidad con optimalidad ni el margen interno con el presupuesto externo. Los auxiliares g y v no están forzados por una conjunción: su valor mínimo se obtiene al minimizar. La selección final de metaheurística sigue pendiente.

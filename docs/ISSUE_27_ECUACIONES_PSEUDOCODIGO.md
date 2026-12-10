@@ -195,10 +195,10 @@ Algorithm: Feasible Construction + Stochastic Local Search
 **Output:** `best` feasible schedule, or `None`
 
 ```text
-Start wall-clock budget
+Read instance and validate input              // external runner already measures elapsed time
+Start internal timer
 hard deadline = start + budget
 soft deadline = hard deadline - margin        // default margin = min(0.5 s, 5 % of budget) (main 486da52)
-Read instance and validate input
 Build, for each nurse, the set of qualified shifts and the allowed values (shifts + OFF)
 Initialize a schedule full of OFF
 
@@ -251,7 +251,7 @@ While time and configured stop criteria permit:
         current = candidate
 
 Return a defensive copy of best
-````
+```
 
 **Matiz importante:** el criterio de aceptación no compara el nuevo candidato con el coste de \`current\`, sino con \`best_cost + tolerance\`. Con tolerancia cero puede recorrer movimientos de igual coste al mejor global; no se le debe atribuir aceptación general de empeoramientos.
 

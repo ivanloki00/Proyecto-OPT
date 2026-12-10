@@ -61,9 +61,9 @@ def verify(records):
             errors.append(f"{ident}: unexpected instance {row['instance']!r}")
         if row["deadline"] != 120:
             errors.append(f"{ident}: deadline {row['deadline']} instead of 120 s")
-        if not isinstance(row["repetition"], int) or row["repetition"] < 0:
+        if type(row["repetition"]) is not int or row["repetition"] < 0:
             errors.append(f"{ident}: invalid repetition")
-        if not isinstance(row["elapsed"], (int, float)) or row["elapsed"] < 0:
+        if not isinstance(row["elapsed"], (int, float)) or not math.isfinite(row["elapsed"]) or row["elapsed"] < 0:
             errors.append(f"{ident}: invalid elapsed")
         if row["status"] not in VALID_STATUS:
             errors.append(f"{ident}: unknown status")
@@ -86,6 +86,8 @@ def verify(records):
         else:
             if row["objective"] is not None:
                 errors.append(f"{ident}: non-OK result has a numeric objective")
+            if row["feasible"] is True:
+                errors.append(f"{ident}: non-OK result marked feasible")
     groups = collections.defaultdict(list)
     for row in records:
         groups[(row["method"], row["config"], row["instance"])].append(row)
@@ -136,7 +138,7 @@ def build_report(records, errors, warns, groups):
         valid = [r for r in rows if r["status"] == "OK" and r["feasible"] is True
                  and isinstance(r["objective"], (int, float)) and math.isfinite(r["objective"])]
         scores = [r["objective"] for r in valid]
-        times = [r["elapsed"] for r in rows if isinstance(r["elapsed"], (int, float))]
+        times = [r["elapsed"] for r in rows if isinstance(r["elapsed"], (int, float)) and math.isfinite(r["elapsed"])]
         lines.append(
             f"| {method} | {config} | {instance} | {len(rows)} | {len(valid)} "
             f"| {100 * len(valid)/len(rows):.1f} "

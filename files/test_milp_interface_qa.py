@@ -41,7 +41,15 @@ class MILPInterfaceQATests(unittest.TestCase):
         instance = {
             "number_of_days": 2,
             "shifts": [{"shift_id": "E", "needed_skill": "Nurse", "demand": [1, 1]}],
-            "nurses": [{"nurse_id": 0, "skills": ["Nurse"]}],
+            "nurses": [{
+                "nurse_id": 0, "skills": ["Nurse"],
+                "min_assignments": 2, "max_assignments": 2,
+                "min_consecutive_days": 1, "max_consecutive_days": 2,
+                "min_consecutive_free_days": 1, "max_consecutive_free_days": 2,
+                "complete_weekends": False, "same_shift_weekend": False,
+                "unwanted_patterns": [], "days_off_requests": [],
+                "shift_off_requests": [],
+            }],
         }
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", suffix=".json", delete=False
@@ -101,7 +109,7 @@ class MILPInterfaceQATests(unittest.TestCase):
                 if status in (pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE):
                     extract.assert_called_once()
                     self.assertEqual(model.get_best_solution(), [["E", "E"]])
-                    self.assertEqual(model.objective_value, 17.0)
+                    self.assertEqual(model.objective_value, 0.0)
                 else:
                     extract.assert_not_called()
                     self.assertEqual(model.get_best_solution(), [])

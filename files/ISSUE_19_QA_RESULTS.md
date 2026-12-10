@@ -101,3 +101,55 @@ Resultado: **5 tests OK**, 0 fallos/errores, tiempo de suite **72.385 s**. Inclu
 Prueba adicional independiente en 01 con presupuesto de 3 s: factible, penalización 279, 2.900 s. Dos ejecuciones previas de 01 con presupuesto de 10 s produjeron ambas penalización 246, pero no forman parte de esta batería y no deben confundirse con la tabla anterior.
 
 **Alcance y pendiente:** el algoritmo de Local Search validado aquí está en `tarea_3_local_search/metaheuristic.py`, no en `files/metaheuristic.py`. El test nuevo **no** subsana la incompatibilidad de las pruebas heredadas, ni valida por sí mismo el archivo definitivo del torneo. Confirmar con Iván/Lidia cómo se trasladará al punto de entrada final antes de dar por cerrada la integración. Los ensayos de 10 s de MILP y Local Search no sustituyen las corridas finales homogéneas de 120 s previstas en el protocolo experimental.
+
+## Actualización 2026-12-10 — QA independiente de integración
+
+Base de referencia revisada: main 7dd6fbc. Ejecuciones locales comunicadas por SVidal05 desde PowerShell, entorno .venv310. No se dispone aquí del JSONL bruto ni de la salida de git rev-parse HEAD de estas corridas; conservarlos localmente para confirmar trazabilidad exacta. No son resultados del benchmark final.
+
+### VNS directa y regresión MILP
+
+Con NRP_QA_FULL=1, python -m unittest discover -s qa_tests -p "test_vns_interface_qa.py" -v: 3 tests OK en 69.417 s (interfaz, cobertura imposible, factibilidad y copia defensiva).
+
+| Instancia | Objetivo | Tiempo (s) |
+|---|---:|---:|
+| 01 | 172 | 9.907 |
+| 02 | 195 | 9.907 |
+| 03 | 203 | 9.906 |
+| 04 | 243 | 9.907 |
+| 05 | 220 | 9.906 |
+| 06 | 68 | 9.906 |
+| 07 | 86 | 9.906 |
+
+Las siete soluciones pasan el evaluador común. La prueba test_milp_regression_qa.py (horarios fijados y comparación del objetivo del solver con el evaluador) pasó 1 test en 6.481 s. Existe además test_vns_incremental_qa.py; adjuntar su salida original antes de certificar el resultado de esa batería.
+
+### Piloto del runner (20 s, repetición 0)
+
+Comando: python files/runner.py --pilot --data-dir instances --out files/qa_pilot_dec10.jsonl.
+
+| Método/config | Instancia 01: estado, objetivo, s | Instancia 06: estado, objetivo, s |
+|---|---|---|
+| milp/scip | OK, 166, 19.550 | NO_SOLUTION, —, 19.405 |
+| milp/cbc | OK, 182, 17.840 | NO_SOLUTION, —, 18.153 |
+| milp/highs | OK, 162, 19.016 | TIMEOUT, —, 20.529 |
+| metaheuristic/default | NO_SOLUTION, —, 0.218 | NO_SOLUTION, —, 0.182 |
+| vns_tabu/default | TIMEOUT, —, 20.100 | TIMEOUT, —, 20.084 |
+| random_search/default | OK, 638, 19.710 | OK, 979, 19.717 |
+| genetic/default | OK, 533, 19.712 | OK, 847, 19.666 |
+
+7 OK, 4 NO_SOLUTION, 3 TIMEOUT. RS/GA reproducen tres de cuatro objetivos del piloto publicado por Isaac en #23 (GA/06: 795 allí, 847 aquí). Isaac ya había comunicado el TIMEOUT de VNS antes de estas pruebas; no atribuir su descubrimiento a este QA.
+
+### Confirmación selectiva con presupuesto oficial (120 s)
+
+Se filtró build_matrix() a repetición 0 y se llamó al run_one original, sin alterar algoritmos ni protocolo. Salida local: files/qa_120s_dec10.jsonl.
+
+| Método | Instancia | Estado | Tiempo (s) |
+|---|---|---|---:|
+| vns_tabu | 01 | TIMEOUT | 120.088 |
+| milp/highs | 06 | TIMEOUT | 120.469 |
+| vns_tabu | 06 | TIMEOUT | 120.107 |
+
+Objetivo null en las tres corridas. Se confirma la incidencia en este entorno a ambos presupuestos; la sobrecarga del runner y el margen interno son hipótesis, no causas aisladas experimentalmente. Lidia señaló la línea de margen interno de VNS y propuso aumentar 0.1. Pendiente aplicar y revalidar por su responsable. HiGHS pendiente de contrastar con Camilo. El punto de entrada metaheuristic sigue pendiente de integración; NO_SOLUTION a 20 s en SCIP/CBC no implica infactibilidad.
+
+### Criterio de revalidación
+
+Tras las correcciones, registrar SHA, entorno y JSONL separados; repetir piloto y las tres corridas selectivas, comprobar OK/factibilidad/objetivo/tiempo <= presupuesto, y conservar los fallos previos. No relajar el límite ni mezclar pilotos con benchmark. Issue #19 permanece cerrada; PR #40 abierta para evidencias y revisión. No se han modificado algoritmos de otros integrantes.

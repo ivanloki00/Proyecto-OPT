@@ -153,3 +153,37 @@ Objetivo null en las tres corridas. Se confirma la incidencia en este entorno a 
 ### Criterio de revalidación
 
 Tras las correcciones, registrar SHA, entorno y JSONL separados; repetir piloto y las tres corridas selectivas, comprobar OK/factibilidad/objetivo/tiempo <= presupuesto, y conservar los fallos previos. No relajar el límite ni mezclar pilotos con benchmark. Issue #19 permanece cerrada; PR #40 abierta para evidencias y revisión. No se han modificado algoritmos de otros integrantes.
+
+
+## Revalidación posterior a las correcciones — 10/12/2026
+
+Main de referencia 486da52, incorporado a la rama local qa/regression-dec10 mediante merge 0f1e120fe25e5716fc711dcb61dc52e987fdcf79. Entorno .venv310, Windows PowerShell, HiGHS 1.12.0. Salidas comunicadas por SVidal05; JSONL bruto no inspeccionado directamente.
+
+- ac4b482: margen interno de metaheurísticas ampliado.
+- 809a23b / PR #46: plazo absoluto del MILP, recuperación de incumbentes HiGHS y medición del runner hasta recepción del horario.
+- Regresión MILP con horario fijado: 1/1 OK, 6.430 s.
+- Primera batería MILP: tres errores en dos métodos de test QA por contrato simulado incompleto y expectativa de objetivo obsoleta. Se corrigió exclusivamente el test en 00817e8, sin modificar algoritmos. Tras restaurar el archivo corregido localmente: 16/16 OK, 0.628 s.
+
+### Piloto posterior (20 s)
+
+| Método/config | 01: estado, objetivo, s | 06: estado, objetivo, s |
+|---|---|---|
+| milp/scip | OK, 163, 19.625 | NO_SOLUTION, —, 18.828 |
+| milp/cbc | OK, 182, 18.375 | NO_SOLUTION, —, 18.719 |
+| milp/highs | OK, 162, 17.703 | OK, 708, 18.172 |
+| metaheuristic/default | NO_SOLUTION, —, 0.172 | NO_SOLUTION, —, 0.172 |
+| vns_tabu/default | OK, 171, 19.671 | OK, 44, 19.672 |
+| random_search/default | OK, 638, 19.657 | OK, 979, 19.672 |
+| genetic/default | OK, 533, 19.656 | OK, 847, 19.671 |
+
+10 OK, 4 NO_SOLUTION, 0 TIMEOUT. Archivo local files/qa_pilot_dec10_v2.jsonl. Segunda invocación: 0 pendientes, 14 guardadas; confirma reanudación sin duplicados en este caso.
+
+### Revalidación selectiva (120 s, repetición 0)
+
+| Método | Instancia | Estado | Objetivo | Tiempo (s) |
+|---|---|---|---:|---:|
+| vns_tabu | 01 | OK | 164 | 119.704 |
+| milp/highs | 06 | OK | 670 | 118.312 |
+| vns_tabu | 06 | OK | 36 | 119.672 |
+
+Archivo local files/qa_120s_dec10_v2.jsonl. Las tres incidencias temporales anteriores quedan revalidadas satisfactoriamente en estos casos, no se garantiza ausencia de TIMEOUT en todas las semillas o máquinas. El test corregido estaba modificado localmente sin commit durante esta última ejecución; no se modificaron algoritmos según git status posterior. Pendiente comprobar integración del punto de entrada Local Search y adjuntar logs originales. No son resultados definitivos del benchmark.

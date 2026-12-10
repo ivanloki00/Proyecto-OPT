@@ -88,7 +88,7 @@ Se debe comprobar la exigencia exacta de la rúbrica antes de escoger el formato
 
 ## Actualización 10/12/2026 (main 7dd6fbc)
 
-La VNS alternativa combina cuatro vecindarios, evaluación incremental, agitación, búsqueda tabú con aspiración y reinicios. No es el híbrido MILP+VNS de [3]: su construcción no llama al MILP. La documentación de la implementación menciona trabajos de Lü y Hao, Ceschia et al. y Burke et al. como inspiración; verificar metadatos y alcance de esos trabajos antes de añadirlos a la bibliografía final. Los experimentos de parámetros documentados se limitan a dos instancias sintéticas y presupuestos cortos; no acreditan superioridad en las siete instancias oficiales. El margen temporal de 0,1 s es una hipótesis de riesgo bajo el runner externo, no un fallo reproducido en esta revisión.
+La VNS alternativa combina cuatro vecindarios, evaluación incremental, agitación, búsqueda tabú con aspiración y reinicios. No es el híbrido MILP+VNS de [3]: su construcción no llama al MILP. La documentación de la implementación menciona trabajos de Lü y Hao, Ceschia et al. y Burke et al. como inspiración; verificar metadatos y alcance de esos trabajos antes de añadirlos a la bibliografía final. Los experimentos de parámetros documentados se limitan a dos instancias sintéticas y presupuestos cortos; no acreditan superioridad en las siete instancias oficiales. El margen histórico de 0,1 s motivó una hipótesis de riesgo temporal. Posteriormente Isaac comunicó TIMEOUT y Sergio lo reprodujo a 20 y 120 s. Tras ampliar el margen y actualizar el runner, las tres corridas selectivas de 120 s fueron satisfactorias; véase el registro QA. Esto no demuestra ausencia universal de TIMEOUT.
 
 ### Registro adicional de IA — SVidal05
 

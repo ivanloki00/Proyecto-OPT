@@ -31,19 +31,48 @@ Several other penalties use an indicator $h\in[0,1]$ for the conjunction of bina
 \begin{equation}
 h\leq b_j\quad(\forall j),\qquad h\geq \sum_{j=1}^k b_j-k+1.
 \end{equation}
-These inequalities make $h$ exactly binary for integer decisions. S3--S4 count short maximal working/free runs through indicators of their active days and inactive neighbors, weighted by missing days. Long runs use overlapping active windows of length $U+1$, one unit per excess day. S5 uses one continuous $g\in[0,1]$ per applicable weekend with $g\geq w_{ns}-w_{nu}$ and $g\geq w_{nu}-w_{ns}$, counting weekends worked on exactly one day.
+These inequalities make $h$ exactly binary for integer decisions. For S3--S4, let $b_d=w_{nd}$ for working runs and $b_d=1-w_{nd}$ for free runs, with respective contract bounds $L,U$. Write $\mathcal A(B)$ for the conjunction of a list of binary literals. A maximal run of length $\ell$ starting at $t$ is recognized by
+\begin{equation}
+r_{t,\ell}=\mathcal A(b_t,\ldots,b_{t+\ell-1},
+\text{boundary literals}),
+\end{equation}
+where the boundary literals are $1-b_{t-1}$ and $1-b_{t+\ell}$ whenever the corresponding days exist. For each nurse the short-run penalty is
+\begin{equation}
+\sum_{\ell=1}^{L-1}\sum_{t=0}^{T-\ell}(L-\ell)r_{t,\ell},
+\end{equation}
+with $T=28$ and empty sums interpreted as zero. For nonnegative $U$, the long-run penalty is
+\begin{equation}
+\sum_{t=0}^{T-U-1}\mathcal A(b_t,\ldots,b_{t+U}).
+\end{equation}
+A maximal run of length $k>U$ contains exactly $k-U$ such windows. Summing both penalties over nurses gives S3 or S4. For example, six consecutive working days with maximum four incur two penalty units, not one. This construction avoids penalizing nonmaximal short subruns. S5 uses one continuous $g\in[0,1]$ per applicable weekend with $g\geq w_{ns}-w_{nu}$ and $g\geq w_{nu}-w_{ns}$, counting weekends worked on exactly one day.
 
 For S6, the compact formulation is integrated in main (PR 44; S1, S2 and S5 in PR 45). For every applicable nurse with at least two compatible shifts and weekend $(s,u)$, define one $v_{n,s,u}\in[0,1]$. For every compatible shift $p\in S_n$, require
 \begin{equation}
 v_{n,s,u}\geq x_{n,s,p}+w_{n,u}-x_{n,u,p}-1,
 \end{equation}
-and set $P_6=\sum_{n,(s,u)}v_{n,s,u}$ over the variables created. Different shifts on both days force $v=1$; otherwise minimization sets it to zero. S7 counts overlapping occurrences of forbidden patterns, omitting impossible occurrences requiring a shift for which a nurse lacks qualification. S8 is $P_8=\sum_n\sum_{d\in R_n^D}w_{nd}$. For S9, matching a compatible ordinary shift $p$ contributes $x_{ndp}$ while matching OFF contributes $1-w_{nd}$.
+and set $P_6=\sum_{n,(s,u)}v_{n,s,u}$ over the variables created. Different shifts on both days force $v=1$; otherwise minimization sets it to zero. For S7, define $m_{nd}(p)$ as $1-w_{nd}$ for OFF, $x_{ndp}$ for a compatible shift, and zero otherwise. For each nonempty unwanted pattern $p=(p_0,\ldots,p_{k-1})$ in the nurse's pattern list $\mathcal P_n$,
+\begin{equation}
+P_7=\sum_n\sum_{p\in\mathcal P_n}
+\sum_{t=0}^{T-|p|}\mathcal A
+\bigl(m_{n,t}(p_0),\ldots,m_{n,t+k-1}(p_{k-1})\bigr).
+\end{equation}
+Impossible occurrences are omitted from the model. Overlapping matches count separately: four consecutive nights contain two occurrences of a three-night pattern. S8 is $P_8=\sum_n\sum_{d\in R_n^D}w_{nd}$. For S9, matching a compatible ordinary shift $p$ contributes $x_{ndp}$ while matching OFF contributes $1-w_{nd}$.
 
 The model uses one solver thread and counts reading, construction, solving and extraction against its time budget. The public getter returns a roster or the empty list when no valid incumbent can be returned. The internal state can be None; the evaluator separately scores invalid rosters as infinity.
 \section{Feasible Construction and Local Search}
 The independently developed local search reads the instance, checks nurse qualifications and builds an initially feasible roster. It processes shift types by scarcity of qualified personnel and assigns a qualified nurse to each shift/day, preferring less flexible nurses, fewer conflicting requests and lower normalized workload. When direct coverage is impossible, an augmenting reassignment of already assigned nurses is attempted. If coverage cannot be achieved, no initial solution is returned.
 
 An optional completion stage approaches preferred demand, with stricter filters for assignment maxima and days/shift-off requests. The search then samples one random move per iteration: a same-day swap between two nurses, or a reassignment of one nurse/day to a compatible shift or OFF. A reassignment that leaves a shift uncovered may be repaired by assigning another qualified free nurse; otherwise the move is rejected. Strictly better candidates update the best roster. Otherwise, a candidate may update the current roster only when its penalty does not exceed the global best penalty plus the specified tolerance. Ties are accepted at the default zero tolerance. Stopping criteria include the deadline, a zero penalty and optional iteration or stagnation limits. This algorithm does not prove global optimality.
+
+\subsection{Local search procedure}
+\begin{enumerate}
+\item Construct minimum qualified coverage; optionally fill toward preferred demand.
+\item Evaluate the feasible roster and initialize current and best solutions.
+\item Sample a swap or reassignment; reject or repair hard-constraint violations.
+\item Evaluate the candidate. Update the best if strictly improved; otherwise accept as current only within the tolerance of the best.
+\item Repeat until a stopping criterion holds; return the best feasible roster.
+\end{enumerate}
+The construction separates mandatory coverage from soft demand, so failure to reach preferred demand does not imply infeasibility.
 % Methodology revised by Lidia on PR 41; check against frozen integration.
 \subsection{Alternative VNS with Tabu Search}
 The alternative uses an integer roster matrix, a feasible construction with augmenting paths, and incremental evaluation of affected nurse rows and coverage counts. Four neighborhoods change a cell, exchange two nurses' assignments on one day, exchange two days within a row, or exchange a contiguous block between nurses. Variable-neighborhood shaking precedes tabu search, which selects the best admissible sampled move, including worsening moves. Recently abandoned cell values are tabu unless the move improves the global incumbent. The outer search accepts improvements and equal-cost solutions, changes neighborhoods on non-improvement, and periodically restarts from a strongly perturbed global best. The best feasible roster is retained throughout. Default parameters include 200 sampled candidates, patience 80 and tabu tenure 6--14 iterations. These settings are provisional: their documented evidence uses synthetic instances and short budgets.

@@ -187,3 +187,9 @@ Main de referencia 486da52, incorporado a la rama local qa/regression-dec10 medi
 | vns_tabu | 06 | OK | 36 | 119.672 |
 
 Archivo local files/qa_120s_dec10_v2.jsonl. Las tres incidencias temporales anteriores quedan revalidadas satisfactoriamente en estos casos, no se garantiza ausencia de TIMEOUT en todas las semillas o máquinas. El test corregido estaba modificado localmente sin commit durante esta última ejecución; no se modificaron algoritmos según git status posterior. Pendiente comprobar integración del punto de entrada Local Search y adjuntar logs originales. No son resultados definitivos del benchmark.
+
+### Regresión incremental VNS posterior al merge
+
+Comando: python -m unittest discover -s qa_tests -p "test_vns_incremental_qa.py" -v
+
+Resultado comunicado por SVidal05: test_all_instances_and_neighborhoods OK; 1 test en 1.540 s. Comprueba equivalencia de costes incrementales y evaluador común en las siete instancias y cuatro vecindarios, para los movimientos muestreados. No constituye una demostración exhaustiva. La issue #19 está abierta (reabierta el 10/12); cualquier referencia anterior a su cierre describe el estado histórico. Pendiente integración del punto de entrada y revisión de PR #40.

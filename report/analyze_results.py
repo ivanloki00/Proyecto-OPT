@@ -14,7 +14,11 @@ import statistics
 from pathlib import Path
 
 INSTANCES = tuple(f"{i:02d}.json" for i in range(1, 8))
-EXPECTED_REPS = {"milp": 3, "metaheuristic": 10}
+EXPECTED_REPS = {"milp": 3, "metaheuristic": 10, "vns_tabu": 10, "random_search": 10, "genetic": 10}
+EXPECTED_CONFIGS = {("milp", c) for c in ("scip", "cbc", "highs")} | {
+    (m, "default") for m in EXPECTED_REPS if m != "milp"
+}
+VALID_STATUS = {"OK", "INFEASIBLE", "NO_SOLUTION", "TIMEOUT", "ERROR"}
 REQUIRED = {
     "run_id", "method", "config", "instance", "repetition",
     "deadline", "status", "feasible", "objective", "elapsed",
@@ -61,7 +65,20 @@ def verify(records):
             errors.append(f"{ident}: invalid repetition")
         if not isinstance(row["elapsed"], (int, float)) or row["elapsed"] < 0:
             errors.append(f"{ident}: invalid elapsed")
+        if row["status"] not in VALID_STATUS:
+            errors.append(f"{ident}: unknown status")
+        if (row["method"], row["config"]) not in EXPECTED_CONFIGS:
+            errors.append(f"{ident}: unexpected method/config")
+        expected_id = f"{row['method']}|{row['config']}|{row['instance']}|{row['repetition']}"
+        if ident != expected_id:
+            errors.append(f"{ident}: inconsistent run_id")
+        if row["instance"] in INSTANCES and isinstance(row["repetition"], int):
+            expected_seed = 2026 + 1000 * INSTANCES.index(row["instance"]) + row["repetition"]
+            if row["seed"] != expected_seed:
+                errors.append(f"{ident}: incorrect paired seed")
         if row["status"] == "OK":
+            if isinstance(row["elapsed"], (int, float)) and row["elapsed"] > 120:
+                errors.append(f"{ident}: OK beyond deadline")
             if row["feasible"] is not True:
                 errors.append(f"{ident}: OK without feasible=True")
             if not isinstance(row["objective"], (int, float)) or not math.isfinite(row["objective"]):
@@ -73,10 +90,10 @@ def verify(records):
     for row in records:
         groups[(row["method"], row["config"], row["instance"])].append(row)
     methods = {(r["method"], r["config"]) for r in records}
-    for method, config in sorted(methods):
+    for method, config in sorted(methods | EXPECTED_CONFIGS):
         expected = EXPECTED_REPS.get(method)
         for instance in INSTANCES:
-            rows = groups[(method, config, instance)]
+            rows = groups.get((method, config, instance), [])
             reps = {r["repetition"] for r in rows}
             if not rows:
                 warns.append(f"{method}/{config}/{instance}: no executions")

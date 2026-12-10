@@ -4,7 +4,7 @@
 
 ## 1. Para la sección de IA del informe IEEE
 
-The use of generative AI was limited here to assisting with explanations of the required interface, proposing black-box acceptance tests, interpreting test outputs, and drafting technical documentation. The student ran the tests on his own Windows machine and verified their outputs against an independent feasibility and objective evaluator. AI suggestions were not accepted as conclusive evidence: the workflow required checking actual installed tools, correcting module import paths, and inspecting the returned solver statuses. Human-in-the-loop validation and the provenance of reported experiments were preserved.
+Generative AI assisted with interface explanations, generation and revision of test code, interpretation of test outputs, technical documentation and repository edits. The student executed the tests locally; AI did not run the solvers. The student ran the tests on his own Windows machine and verified their outputs against an independent feasibility and objective evaluator. AI suggestions were not accepted as conclusive evidence: the workflow required checking actual installed tools, correcting module import paths, and inspecting the returned solver statuses. Human-in-the-loop validation and the provenance of reported experiments were preserved.
 
 **No afirmar** que estos son todos los usos de IA del equipo: faltan declaraciones individuales y, si la rúbrica lo exige, extractos auténticos de prompts/respuestas.
 

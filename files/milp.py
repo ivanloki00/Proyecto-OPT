@@ -1,9 +1,11 @@
 """Modelo MILP de asignación de turnos con OR-Tools."""
 
 import json
+import tempfile
 import time
+from pathlib import Path
 
-from ortools.linear_solver import pywraplp
+from ortools.linear_solver import linear_solver_pb2, pywraplp
 
 from schedule_evaluator import evaluate_schedule, weekend_pairs
 
@@ -14,9 +16,11 @@ MAX_RUN_SECONDS = 120
 class MILP:
     """Construye y resuelve el modelo con la interfaz del torneo."""
 
-    def __init__(self, time_deadline, problem_path, solver_type="SCIP", **kwargs):
+    def __init__(self, time_deadline, problem_path, solver_type="SCIP", *,
+                 absolute_deadline=None, **kwargs):
         self.problem_path = problem_path
         self.time_deadline = time_deadline
+        self.absolute_deadline = absolute_deadline
         self.solver_type = solver_type
         self.best_solution = None
         self.objective_value = None
@@ -329,18 +333,94 @@ class MILP:
             same_shift_weekends, patterns, days_off, shift_off,
         )))
 
+    def _keep_if_better(self, schedule):
+        evaluation = evaluate_schedule(schedule, self.instance)
+        if evaluation.feasible and (
+            self.objective_value is None or evaluation.total_penalty < self.objective_value
+        ):
+            self.best_solution = schedule
+            self.objective_value = evaluation.total_penalty
+
+    def _recover_highs_schedules(self, path, column_count):
+        if not path.is_file():
+            return
+        decisions = {var.name(): key for key, var in self.variables.items()}
+        with path.open(encoding="utf-8") as report:
+            for line in report:
+                if not line.startswith("Objective "):
+                    continue
+                if next(report, "").split() != ["#", "Columns", str(column_count)]:
+                    continue
+                schedule = [[OFF] * self.number_of_days for _ in self.nurses]
+                seen = set()
+                valid = True
+                for _ in range(column_count):
+                    row = next(report, "").split()
+                    if len(row) != 2:
+                        return  # El último bloque puede estar incompleto.
+                    name, raw = row
+                    if name not in decisions:
+                        continue
+                    nurse, day, shift = decisions[name]
+                    value = float(raw)
+                    if name in seen or not (abs(value) <= 1e-6 or abs(value - 1) <= 1e-6):
+                        valid = False
+                    seen.add(name)
+                    if value > 0.5:
+                        if schedule[nurse][day] != OFF:
+                            valid = False
+                        schedule[nurse][day] = shift
+                if valid and len(seen) == len(decisions):
+                    self._keep_if_better(schedule)
+
+    def _solve(self, solver, solve_deadline, report_path=None):
+        # En OR-Tools 9.14, la interfaz Solve() de HiGHS omite SetTimeLimit.
+        request = None
+        if report_path is not None:
+            request = linear_solver_pb2.MPModelRequest(
+                solver_type=linear_solver_pb2.MPModelRequest.HIGHS_MIXED_INTEGER_PROGRAMMING,
+                solver_specific_parameters=(
+                    f"threads=1,mip_improving_solution_file={report_path.as_posix()}"
+                ),
+            )
+            solver.ExportModelToProto(request.model)
+
+        milliseconds = int((solve_deadline - time.monotonic()) * 1000)
+        if milliseconds < 1:
+            self.deadline_reached = True
+            return None
+        self.solver_limit_seconds = milliseconds / 1000
+        if request is None:
+            solver.SetTimeLimit(milliseconds)
+            return solver.Solve()
+
+        request.solver_time_limit_seconds = self.solver_limit_seconds
+        response = linear_solver_pb2.MPSolutionResponse()
+        solver.SolveWithProto(request, response)
+        if (response.status in (pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE)
+                and len(response.variable_value) == solver.NumVariables()):
+            if not solver.LoadSolutionFromProto(response):
+                raise RuntimeError("HiGHS devolvió una solución que no se pudo cargar")
+            self._keep_if_better(self._extract_solution())
+        return response.status
+
     def run(self):
         """Ejecuta lectura, construcción, resolución y extracción con un límite común."""
         started = time.monotonic()
         budget = min(self.time_deadline, MAX_RUN_SECONDS)
         deadline = started + budget
+        if self.absolute_deadline is not None:
+            deadline = min(deadline, self.absolute_deadline)
         self.best_solution = None
         self.objective_value = None
         self.solver_status = None
+        self.solver_limit_seconds = None
         self.deadline_reached = False
         self.phase_seconds = dict.fromkeys(("read", "build", "solve", "extract", "total"))
 
         try:
+            if started >= deadline:
+                return
             self.read_problem_instance(self.problem_path)
             build_started = time.monotonic()
             self.phase_seconds["read"] = build_started - started
@@ -353,29 +433,32 @@ class MILP:
                 return
 
             # Reserva una parte del presupuesto para extraer y devolver el horario.
-            reserve = min(1.0, budget * 0.05)
-            milliseconds = int((deadline - time.monotonic() - reserve) * 1000)
-            if milliseconds < 1:
-                self.deadline_reached = True
-                return
-
+            highs = self.solver_type.upper() in ("HIGHS", "HIGHS_MIXED_INTEGER_PROGRAMMING")
+            reserve = min(3.0, budget * 0.15) if highs else min(1.0, budget * 0.05)
             # 6. Resolución y lectura del estado del solver.
-            solver.SetTimeLimit(milliseconds)
             solve_started = time.monotonic()
-            self.solver_status = solver.Solve()
-            extract_started = time.monotonic()
+            if highs:
+                # El analizador de opciones de OR-Tools separa por espacio, coma e igual.
+                base = tempfile.gettempdir()
+                if any(c in base for c in " ,=\r\n"):
+                    base = "."
+                with tempfile.TemporaryDirectory(dir=base) as directory:
+                    folder = Path(directory)
+                    if base == ".":
+                        folder = Path(folder.name)
+                    report = folder / "incumbents.sol"
+                    self.solver_status = self._solve(solver, deadline - reserve, report)
+                    extract_started = time.monotonic()
+                    if extract_started < deadline:
+                        self._recover_highs_schedules(report, solver.NumVariables())
+            else:
+                self.solver_status = self._solve(solver, deadline - reserve)
+                extract_started = time.monotonic()
+                if extract_started < deadline and self.solver_status in (
+                    pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
+                ):
+                    self._keep_if_better(self._extract_solution())
             self.phase_seconds["solve"] = extract_started - solve_started
-            if extract_started >= deadline or self.solver_status not in (
-                pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
-            ):
-                return
-
-            # Un incumbente puede contener holgura en las penalizaciones auxiliares.
-            schedule = self._extract_solution()
-            evaluation = evaluate_schedule(schedule, self.instance)
-            if evaluation.feasible:
-                self.best_solution = schedule
-                self.objective_value = evaluation.total_penalty
             self.phase_seconds["extract"] = time.monotonic() - extract_started
         finally:
             finished = time.monotonic()

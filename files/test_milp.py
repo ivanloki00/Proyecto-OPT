@@ -1,12 +1,68 @@
 import json
 import os
 import tempfile
+import time
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from ortools.linear_solver import pywraplp
 
 from milp import MILP
 from schedule_evaluator import OFF, evaluate_schedule
+
+
+class MILPDeadlineTests(unittest.TestCase):
+    def test_expired_runner_deadline_skips_instance_read(self):
+        model = MILP(120, "missing.json", absolute_deadline=time.monotonic() - 1)
+        model.run()
+        self.assertTrue(model.deadline_reached)
+        self.assertIsNone(model.solver_limit_seconds)
+        self.assertEqual(model.get_best_solution(), [])
+
+    def test_highs_uses_remaining_time_and_returns_a_valid_schedule(self):
+        if pywraplp.Solver.CreateSolver("Highs") is None:
+            self.skipTest("HiGHS no está disponible")
+        path = Path(__file__).parent / "hand_case_fixtures" / "H01_feasible_reference.json"
+        model = MILP(120, path, "Highs", absolute_deadline=time.monotonic() + 10)
+        model.run()
+        self.assertGreater(model.solver_limit_seconds, 0)
+        self.assertLess(model.solver_limit_seconds, 10)
+        evaluation = evaluate_schedule(model.get_best_solution(), model.instance)
+        self.assertTrue(evaluation.feasible)
+        self.assertEqual(model.objective_value, evaluation.total_penalty)
+
+    def test_unknown_status_keeps_best_valid_native_schedule(self):
+        path = Path(__file__).parent / "hand_case_fixtures" / "H01_feasible_reference.json"
+        best = json.loads(path.with_suffix(".expected.json").read_text())["schedule"]
+        worse = [row[:] for row in best]
+        worse[2][0] = "E"  # Cobertura adicional y petición de turno incumplida.
+        invalid = [[OFF] * len(row) for row in best]
+        model = MILP(10, path, "Highs")
+
+        def solve(solver, deadline, report):
+            with report.open("w", encoding="utf-8") as output:
+                # El orden del objetivo auxiliar no garantiza el del evaluador.
+                for objective, schedule in [(40, worse), (30, best), (20, worse), (10, invalid)]:
+                    print("Objective", objective, file=output)
+                    print("# Columns", solver.NumVariables(), file=output)
+                    values = {
+                        var.name(): int(schedule[n][d] == shift)
+                        for (n, d, shift), var in model.variables.items()
+                    }
+                    for var in solver.variables():
+                        print(var.name(), values.get(var.name(), 0), file=output)
+                print("Objective 9", file=output)
+                print("# Columns", solver.NumVariables(), file=output)
+            return 99
+
+        if pywraplp.Solver.CreateSolver("Highs") is None:
+            self.skipTest("HiGHS no está disponible")
+        with patch.object(model, "_solve", side_effect=solve):
+            model.run()
+        self.assertEqual(model.solver_status, 99)
+        self.assertEqual(model.get_best_solution(), best)
+        self.assertEqual(model.objective_value, 0)
 
 
 class MILPWeekendTests(unittest.TestCase):

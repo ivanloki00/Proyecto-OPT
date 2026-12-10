@@ -31,3 +31,14 @@ The use of generative AI was limited here to assisting with explanations of the 
 - El PR #40 tiene registrado el resumen de las comprobaciones; la integración final del algoritmo en `files/metaheuristic.py` requiere verificación separada.
 - No describir los cambios o tests sugeridos por IA como si demostraran por sí mismos corrección global ni como evidencia de optimalidad estadística.
 - Antes de entregar el informe, incorporar declaraciones de cada miembro del equipo, distinguir recomendaciones aceptadas de rechazadas y conservar únicamente evidencias auténticas de uso de IA.
+
+
+## 10/12/2026 — QA de integración y revisión crítica
+
+La IA propuso y escribió tres pruebas independientes (interfaz VNS, evaluación incremental y regresión MILP con horario fijado) en la rama de QA, y sugirió ejecutar el piloto original y tres corridas selectivas de 120 s. SVidal05 ejecutó los comandos localmente y comunicó las salidas. La IA no ejecutó los solvers ni tuvo acceso directo a los JSONL locales.
+
+Evidencia comunicada: 3 tests de interfaz VNS OK, siete instancias factibles a 10 s; 1 test de regresión MILP OK; piloto de 14 corridas con 7 OK, 4 NO_SOLUTION y 3 TIMEOUT; tres corridas selectivas a 120 s con TIMEOUT (VNS 01/06 y HiGHS 06). La salida original del test incremental debe adjuntarse antes de certificarla.
+
+Revisión humana: SVidal05 cuestionó si las incidencias eran nuevas y si los resultados eran definitivos. La revisión de GitHub y la comunicación posterior del estudiante aclararon que Isaac ya había detectado el TIMEOUT de VNS; Lidia propuso aumentar el margen interno. Se corrigió la atribución: el QA aporta confirmación independiente a 120 s, no descubrimiento original. No se ha probado aún la corrección ni aislado la causa exacta. No se modificaron algoritmos ajenos ni se relajó el protocolo.
+
+Decisión pendiente del equipo: integración final y reservas temporales. Los datos no constituyen una comparación estadística ni permiten afirmar superioridad definitiva. La evidencia detallada está en PR #40; este registro no sustituye los logs de prompts y la validación personal de cada integrante.

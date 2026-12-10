@@ -35,7 +35,7 @@ Aunque en el código se usa \`solver.NumVar(0,1)\` y no \`BoolVar\`, estas desig
 
 ## 2. S1 y S2: desviaciones numéricas
 
-**S1 — Demanda preferida.** Para cada día y turno, variable \(z_{ds}\ge0\), entera, con
+**S1 — Demanda preferida.** Para cada día y turno, variable \(z_{ds}\ge0\), continua, con
 
 \[
 z_{ds}\ge c_{ds}-q_{ds},\qquad z_{ds}\ge q_{ds}-c_{ds}.
@@ -44,11 +44,11 @@ z_{ds}\ge c_{ds}-q_{ds},\qquad z_{ds}\ge q_{ds}-c_{ds}.
 P_1=\sum_{d,s} z_{ds}.
 \]
 
-**S2 — Asignaciones preferidas.** \(u_n,v_n\ge0\), enteras, con \(a_n+u_n\ge L^A_n\) y \(a_n-v_n\le U^A_n\). Entonces
+**S2 — Asignaciones preferidas.** Introducir una única variable continua \(e_n\ge0\), con
 \[
-P_2=\sum_n(u_n+v_n).
+a_n+e_n\ge L^A_n,\qquad a_n-e_n\le U^A_n,\qquad P_2=\sum_n e_n.
 \]
-Como se minimiza su suma y son no negativas, toman el déficit y exceso estrictamente necesarios.
+Para límites coherentes \(L^A_n\le U^A_n\), minimizar fija \(e_n=\max(0,L^A_n-a_n,a_n-U^A_n)\), equivalente a sumar déficit y exceso.
 
 ## 3. S3 y S4: rachas de trabajo y descanso
 
@@ -96,18 +96,15 @@ La penalización de cada familia suma las partes corta y larga para todos los en
 
 El horizonte empieza en lunes. \(\mathcal W=\{(5,6),(12,13),(19,20),(26,27)\}\) para \(T=28\). Las reglas solo generan penalización si están activadas para la enfermera correspondiente.
 
-**S5 — Fin de semana completo:** para cada \((s,u)\in\mathcal W\), crear dos indicadores:
-
+**S5 — Fin de semana completo:** Para cada fin de semana aplicable, introducir \(g_{n,s,u}\in[0,1]\):
 \[
-h^{(s)}_{n,s,u}=\mathcal A(w_{ns},1-w_{nu}),\qquad
-h^{(u)}_{n,s,u}=\mathcal A(1-w_{ns},w_{nu}),
+g_{n,s,u}\ge w_{ns}-w_{nu},\qquad g_{n,s,u}\ge w_{nu}-w_{ns}.
 \]
 \[
-P_5=\sum_{n:\mathrm{complete}_n}\sum_{(s,u)\in\mathcal W}
-\left(h^{(s)}_{n,s,u}+h^{(u)}_{n,s,u}\right).
+P_5=\sum_{n:\mathrm{complete}_n}\sum_{(s,u)\in\mathcal W}g_{n,s,u}.
 \]
+La minimización fija el valor absoluto de la diferencia: uno si trabaja exactamente un día y cero en otro caso.
 
-Aporta **una** unidad cuando se trabaja exactamente uno de los dos días; no aporta ninguna si se trabajan ambos o ninguno.
 
 **S6 — Mismo turno los dos días (formulación compacta revisada por Camilo, commit \`51f6bf6\`):** para cada profesional con la regla activa y al menos dos turnos compatibles, y cada fin de semana \((s,u)\in\mathcal W\), introducir **una sola variable** \(v_{n,s,u}\in[0,1]\).
 
@@ -126,7 +123,7 @@ P_6=\sum_{\substack{n:\mathrm{sameShift}_n\\ |S_n|\ge2}}\sum_{(s,u)\in\mathcal W
 
 Si el profesional trabaja el turno \(p\) el sábado y un turno diferente el domingo, \(x_{n,s,p}=w_{n,u}=1\) y \(x_{n,u,p}=0\); por tanto \(v_{n,s,u}\ge1\). Si libra uno de los dos días o repite el mismo turno, todas las cotas inferiores son menores o iguales a cero, y la **minimización** fija \(v_{n,s,u}=0\). Si hay menos de dos turnos compatibles no puede existir incumplimiento y el MILP no crea esa variable. Esta reformulación reduce el número de auxiliares frente al modelo por pares de turnos, conservando el valor de S6.
 
-**Trazabilidad:** esta es la formulación de la **rama/commit de Camilo** (\`51f6bf6\`), no la antigua implementación por pares de \`files/milp.py\` de \`main\` usada en el primer borrador. Antes de describirla como versión de entrega, verificar que el código de Camilo haya sido integrado en la rama final.
+**Trazabilidad:** S6 integrada en main mediante PR #44; S1, S2 y S5 mediante PR #45. Código contrastado en main 7dd6fbc.
 
 
 ## 5. S7: patrones de turnos no deseados
@@ -183,14 +180,14 @@ La implementación comprueba límites de índice para S9; para S8 usa indexació
 
 Sujeto a H1, H2, a las ecuaciones auxiliares de S1–S9 y a dominios:
 - \(x\): binarias sobre asignaciones compatibles;
-- \(z_{ds},u_n,v_n\): enteras no negativas;
+- \(z_{ds},e_n\): continuas no negativas;
 - indicadores \(r^\pm,h,v\): continuos entre cero y uno pero **forzados a 0/1** por la conjunción con literales enteros.
 
 El modelo de MILP minimiza desviaciones blandas **sin imponer la demanda preferida como restricción dura**. Los valores óptimos de auxiliares de S1/S2 se alcanzan por minimización; los indicadores de conjunción están forzados lógicamente por las restricciones (A). **La variable compacta de S6 es continua en [0,1] y toma su valor mínimo por la función objetivo, no por una equivalencia bidireccional de conjunción.**
 
 ## 8. Pseudocódigo de la metaheurística implementada
 
-Este pseudocódigo sigue \`Metaheuristic.run\`, \`_construct_initial_schedule\`, \`_sample_move\`, \`_apply_move\` y \`_local_search\`. **No es GA, VNS ni ALNS.**
+Este pseudocódigo sigue \`Metaheuristic.run\`, \`_construct_initial_schedule\`, \`_sample_move\`, \`_apply_move\` y \`_local_search\`. **Esta sección describe exclusivamente Local Search, no la alternativa VNS + Tabú.**
 
 Algorithm: Feasible Construction + Stochastic Local Search
 
@@ -271,3 +268,29 @@ Esos ejemplos ilustran la lógica del algoritmo **sin afirmar que proceden de un
 - Lidia: confirmar criterios de selección, tolerancia, reparación y cómo explicar la heurística en entrevista.
 - Isaac: verificar protocolo experimental, configuraciones finales y artefactos reproducibles.
 - Sergio: seleccionar las ecuaciones y pseudocódigo que caben en un informe IEEE en inglés de hasta 10 páginas y conservar el anexo como apoyo de defensa técnica.
+
+
+## Actualización 10/12/2026 — alternativa VNS + Tabú
+
+Fuente: main 7dd6fbc, otra_metaheuristica/metaheuristic.py y METAHEURISTICA.md. La plantilla files/metaheuristic.py sigue sin integrar un algoritmo; no confundir ambos puntos de entrada.
+
+```text
+Construct feasible roster using scarcity ordering and augmenting paths
+Fill toward preferred demand with workload and request filters
+best = current = initial roster; k = 0; stagnation = 0
+while time remains and global best cost > 0:
+    if stagnation >= restart_after:
+        perturb global best with kick_moves mixed moves
+        current = tabu_search(perturbed roster)
+        k = 0; stagnation = 0
+    else:
+        base = current
+        perturb current using shake_moves in neighborhood k
+        local = tabu_search(perturbed roster)
+        if cost(local) < cost(base): current = local; k = 0
+        else if equal: current = local; advance k cyclically
+        else: current = base; advance k cyclically
+        update stagnation based on global improvement
+return global best
+```
+Tabu search samples cand_size candidates from cell, swap_day, row_swap and block_swap. Reject coverage violations and incompatible assignments; forbid recently abandoned cell values unless the move improves the global best. Apply best admissible candidate even if worse, update local/global incumbents and stop at ls_patience, deadline or zero cost. Incremental evaluation recomputes affected rows and coverage counts. Default cand_size=200, ls_patience=80, tenure=6–14, shake_moves=2, restart_after=40, kick_moves=12. Parameter evidence is synthetic, not a final benchmark. Internal safety margin is 0.1 s at 120 s; external runner compliance remains unverified.

@@ -193,3 +193,7 @@ Archivo local files/qa_120s_dec10_v2.jsonl. Las tres incidencias temporales ante
 Comando: python -m unittest discover -s qa_tests -p "test_vns_incremental_qa.py" -v
 
 Resultado comunicado por SVidal05: test_all_instances_and_neighborhoods OK; 1 test en 1.540 s. Comprueba equivalencia de costes incrementales y evaluador común en las siete instancias y cuatro vecindarios, para los movimientos muestreados. No constituye una demostración exhaustiva. La issue #19 está abierta (reabierta el 10/12); cualquier referencia anterior a su cierre describe el estado histórico. Pendiente integración del punto de entrada y revisión de PR #40.
+
+
+## Revisión estática adicional — 10/12/2026
+En VNS, `_shake` aplica movimientos sin actualizar el incumbente global; `_tabu_search` inicializa su mejor local con el horario perturbado y solo actualiza el global al mejorar posteriormente ese mejor local. Hipótesis: una mejora obtenida exclusivamente durante la perturbación puede no registrarse como incumbente global. Pendiente prueba dirigida y revisión con la autora; no es un fallo reproducido ni invalida las pruebas de factibilidad previas. No se modifica el algoritmo desde QA.

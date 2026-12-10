@@ -25,10 +25,8 @@ import protocol
 from schedule_evaluator import evaluate_schedule
 
 
-def _worker(run, conn):
+def _worker(run, conn, deadline):
     """Ejecuta el algoritmo en un proceso independiente."""
-    inicio = time.perf_counter()
-
     try:
         random.seed(run["seed"])
 
@@ -44,21 +42,25 @@ def _worker(run, conn):
         ):
             kwargs["seed"] = run["seed"]
 
+        if "absolute_deadline" in parametros:
+            kwargs["absolute_deadline"] = deadline
         algoritmo = cls(run["deadline"], run["path"], **kwargs)
         algoritmo.run()
 
-        conn.send((
-            "ok",
-            algoritmo.get_best_solution(),
-            time.perf_counter() - inicio
-        ))
+        metrics = {}
+        if hasattr(algoritmo, "solver_limit_seconds"):
+            metrics = {
+                "solver_limit_seconds": algoritmo.solver_limit_seconds,
+                "solver_status": algoritmo.solver_status,
+                "phase_seconds": algoritmo.phase_seconds,
+            }
+        conn.send(("ok", algoritmo.get_best_solution(), metrics))
 
     except Exception as exc:
         try:
             conn.send((
                 "error",
-                f"{type(exc).__name__}: {exc}",
-                time.perf_counter() - inicio
+                f"{type(exc).__name__}: {exc}", {}
             ))
         except (BrokenPipeError, EOFError, OSError):
             pass
@@ -69,44 +71,23 @@ def _worker(run, conn):
 
 def run_one(run, commit):
     """Ejecuta una prueba con limite de tiempo y evalua el resultado."""
-    inicio = time.perf_counter()
+    inicio = time.monotonic()
+    limite = inicio + run["deadline"]
     receptor, emisor = mp.Pipe(duplex=False)
 
-    proceso = mp.Process(target=_worker, args=(run, emisor))
+    proceso = mp.Process(target=_worker, args=(run, emisor, limite))
     proceso.start()
     emisor.close()
 
     mensaje = None
-    limite = inicio + run["deadline"] + 10
-
     try:
-        while time.perf_counter() < limite:
-            if receptor.poll(0.1):
-                try:
-                    mensaje = receptor.recv()
-                except (EOFError, OSError):
-                    mensaje = (
-                        "error",
-                        "El proceso termino sin devolver resultado",
-                        0.0
-                    )
-                break
-
-            if not proceso.is_alive():
-                if receptor.poll():
-                    try:
-                        mensaje = receptor.recv()
-                    except (EOFError, OSError):
-                        pass
-
-                if mensaje is None:
-                    mensaje = (
-                        "error",
-                        "El proceso termino sin devolver resultado",
-                        0.0
-                    )
-                break
-
+        if receptor.poll(max(0.0, limite - time.monotonic())):
+            try:
+                mensaje = receptor.recv()
+            except (EOFError, OSError):
+                mensaje = ("error", "El proceso termino sin devolver resultado", {})
+        # La limpieza del proceso ocurre después de recibir el horario.
+        fin = time.monotonic()
     finally:
         if proceso.is_alive():
             proceso.terminate()
@@ -121,7 +102,7 @@ def run_one(run, commit):
 
         receptor.close()
 
-    tiempo_total = time.perf_counter() - inicio
+    tiempo_total = fin - inicio
 
     registro = {
         k: run[k]
@@ -142,18 +123,15 @@ def run_one(run, commit):
         timestamp=datetime.now().isoformat(timespec="seconds")
     )
 
-    if mensaje is None:
+    if mensaje is None or fin > limite:
         registro["status"] = "TIMEOUT"
         return registro
 
-    tipo, resultado, _ = mensaje
+    tipo, resultado, metrics = mensaje
+    registro.update(metrics)
 
     if tipo == "error":
         registro.update(status="ERROR", error=resultado)
-        return registro
-
-    if tiempo_total > run["deadline"]:
-        registro["status"] = "TIMEOUT"
         return registro
 
     if resultado is None or resultado == []:

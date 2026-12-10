@@ -199,9 +199,12 @@ class Metaheuristic:
 
     def run(self) -> None:
         """Ejecuta lectura -> construcción factible -> búsqueda local bajo presupuesto."""
+        # 1. Lectura de instancia
+        self.read_problem_instance(self.problem_path)
+
         started = time.monotonic()
         budget = self.time_deadline
-        margin = min(0.1, 0.05 * budget) if self.safety_margin is None else self.safety_margin
+        margin = min(0.5, 0.05 * budget) if self.safety_margin is None else self.safety_margin
         hard = started + budget
         soft = started + max(0.0, budget - margin)
         hard_expired = lambda: time.monotonic() >= hard
@@ -209,9 +212,7 @@ class Metaheuristic:
 
         self.best_solution = None
         self.termination_reason = "interrupted"
-
-        # 1. Lectura de instancia
-        self.read_problem_instance(self.problem_path)
+        
         if hard_expired():
             self.termination_reason = "deadline_before_construction"
             return

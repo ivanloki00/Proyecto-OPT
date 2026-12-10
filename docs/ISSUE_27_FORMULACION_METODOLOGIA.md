@@ -1,6 +1,6 @@
 # Issue #27 — Problema, formulación matemática y metodología
 
-**Estado:** borrador técnico para revisión de Camilo (MILP), Lidia (búsqueda local) e Isaac/equipo de experimentación. **Fecha:** 06/12/2026. **Base comprobada:** \`main\` del proyecto tras el commit \`5f9090d\`. Este texto actualiza la descripción *histórica* de MILP-0/MILP-1 de \`Borrador de informe.md\`: el MILP actual incorpora S1–S9.
+**Estado:** borrador técnico para revisión de Camilo (MILP), Lidia (búsqueda local) e Isaac/equipo de experimentación. **Fecha:** 10/12/2026. **Base comprobada:** \`main\` del proyecto tras el commit \`7dd6fbc\`. Este texto actualiza la descripción *histórica* de MILP-0/MILP-1 de \`Borrador de informe.md\`: el MILP actual incorpora S1–S9.
 
 ## 1. Problema y datos
 
@@ -73,7 +73,7 @@ En la implementación actual, cada unidad de desviación u ocurrencia penalizada
 | S8 — petición de día libre | 1 por cada \(d\in\mathcal R_n^D\) en que \(w_{nd}=1\) | \`_add_preference_terms\` |
 | S9 — petición de turno libre | 1 por petición coincidente: \(m_{nd}(p)=x_{ndp}\) si \(p\) es turno compatible, o \(m_{nd}(\mathrm{OFF})=1-w_{nd}\) | \`_add_preference_terms\` |
 
-Para S1 se introduce una variable entera no negativa \(z_{ds}\) con
+Para S1 se introduce una variable continua no negativa \(z_{ds}\) con
 
 \[
 z_{ds}\geq \sum_n x_{nds}-q_{ds},\qquad
@@ -81,22 +81,22 @@ z_{ds}\geq q_{ds}-\sum_n x_{nds}.
 \tag{2}
 \]
 
-Para S2, variables \(u_n,v_n\geq0\) satisfacen \(a_n+u_n\geq L_n^A\) y \(a_n-v_n\leq U_n^A\); se minimiza \(\sum_n(u_n+v_n)\).
+Para S2, una variable continua \(e_n\ge0\) satisface \(a_n+e_n\ge L_n^A\) y \(a_n-e_n\le U_n^A\); se minimiza \(\sum_n e_n\). Para límites coherentes, equivale a sumar déficit y exceso.
 
-Para S3–S7, el código utiliza **indicadores de conjunción de literales binarios**. Si \(b_1,\dots,b_k\) son literales, el indicador \(h\) de que todos valen 1 se modela mediante
+Para S3, S4 y S7, el código utiliza **indicadores de conjunción de literales binarios**. Si \(b_1,\dots,b_k\) son literales, el indicador \(h\) de que todos valen 1 se modela mediante
 
 \[
 h\geq\sum_{j=1}^{k}b_j-k+1,\qquad h\leq b_j\ \forall j,\qquad 0\leq h\leq1.
 \tag{3}
 \]
 
-En S3–S4, una racha corta se reconoce por sus fronteras y se penaliza por su déficit de longitud. Para rachas largas se contabilizan ventanas consecutivas de longitud \(U+1\), que suman \(\ell-U\) para una racha de longitud \(\ell>U\). Para la versión compacta **S6** confirmada por Camilo (commit \`51f6bf6\`), definir \(v_{n,s,u}\in[0,1]\) por profesional y fin de semana con la regla activa y al menos dos turnos compatibles. Para cada turno compatible \(p\), imponer \(v_{n,s,u}\ge x_{n,s,p}+w_{n,u}-x_{n,u,p}-1\), y sumar \(v_{n,s,u}\) en \(P_6\). La minimización deja \(v=0\) si no hay incumplimiento y fuerza \(v=1\) cuando se trabajan turnos diferentes sábado y domingo. **Esta formulación procede de la rama de Camilo; comprobar su integración en el código definitivo.** Los patrones y peticiones se convierten también en términos lineales. La implementación detallada reside en \`files/milp.py\`; esta exposición resume el modelo sin desplegar todas las familias de indicadores y sus índices.
+En S3–S4, una racha corta se reconoce por sus fronteras y se penaliza por su déficit de longitud. Para rachas largas se contabilizan ventanas consecutivas de longitud \(U+1\), que suman \(\ell-U\) para una racha de longitud \(\ell>U\). Para la versión compacta **S6** confirmada por Camilo (commit \`51f6bf6\`), definir \(v_{n,s,u}\in[0,1]\) por profesional y fin de semana con la regla activa y al menos dos turnos compatibles. Para cada turno compatible \(p\), imponer \(v_{n,s,u}\ge x_{n,s,p}+w_{n,u}-x_{n,u,p}-1\), y sumar \(v_{n,s,u}\) en \(P_6\). La minimización deja \(v=0\) si no hay incumplimiento y fuerza \(v=1\) cuando se trabajan turnos diferentes sábado y domingo. **S6 integrada en main por PR #44; S1, S2 y S5 por PR #45.** S5 usa una variable continua \(g\in[0,1]\) por fin de semana aplicable, con \(g\ge w_{ns}-w_{nu}\) y \(g\ge w_{nu}-w_{ns}\). Los patrones y peticiones se convierten también en términos lineales. La implementación detallada reside en \`files/milp.py\`; esta exposición resume el modelo sin desplegar todas las familias de indicadores y sus índices.
 
 ### Resolución y salida
 
 \`MILP(time_deadline, problem_path, solver_type="SCIP")\` crea el modelo con **OR-Tools Linear Solver**; el tipo de solver es configurable (SCIP por defecto). El código fija **un hilo**, cuenta lectura, construcción, resolución y extracción en el presupuesto máximo de **120 s**, y reserva parte del tiempo para extraer el horario. Solo entrega incumbente si el estado es \`OPTIMAL\` o \`FEASIBLE\` y la ejecución no ha agotado el plazo. \`get_best_solution()\` devuelve una matriz \(\lvert\mathcal N\rvert\times28\) con identificadores de turno o \`OFF\`, o una lista vacía \`[]\` si no existe solución entregable. El valor interno \`best_solution\` puede ser \`None\`; el evaluador asigna \(+\infty\) a un horario infactible, que no es el retorno del getter.
 
-## 3. Metaheurística realmente implementada
+## 3. Local Search original
 
 **Fuente:** \`tarea_3_local_search/metaheuristic.py\`, revisada tras la refactorización de 05/12/2026 (commit \`5f9090d\`). El punto de entrada \`files/metaheuristic.py\` todavía es una plantilla en \`main\`, por lo que su integración final debe confirmarse.
 
@@ -111,6 +111,10 @@ La clase \`Metaheuristic\` implementa **construcción factible seguida de búsqu
 
 El método usa un margen de tiempo previo al límite estricto. Para la discusión experimental, distinguir **factibilidad inicial** de **mejora de calidad** y el objetivo conseguido de una posible garantía de optimalidad, que aquí no existe.
 
+### 3.2 Alternativa VNS + Tabú
+
+En main 7dd6fbc, otra_metaheuristica/metaheuristic.py implementa construcción factible por caminos aumentantes, representación matricial entera, evaluación incremental de filas y cobertura, cuatro vecindarios (cell, swap_day, row_swap, block_swap), agitación VNS, búsqueda tabú con aspiración y reinicios. Se conserva el mejor global; la búsqueda tabú puede aceptar empeoramientos. Los parámetros por defecto proceden de pruebas sintéticas, no del benchmark oficial. El margen interno de 0,1 s puede ser insuficiente para el tiempo externo del runner; pendiente de reproducir. Véase el pseudocódigo detallado del documento complementario.
+
 ## 4. Metodología experimental definida en código
 
 El protocolo actual está documentado en \`files/protocol.py\` y su ejecución en \`files/runner.py\`:
@@ -120,8 +124,8 @@ El protocolo actual está documentado en \`files/protocol.py\` y su ejecución e
 - **Ejecución:** secuencial, un hilo, sin otros procesos pesados según el protocolo.
 - **Métrica principal:** \`total_penalty\`; menor es mejor. Desempate por tiempo.
 - **Fallos:** \`INFEASIBLE\`, \`NO_SOLUTION\`, \`TIMEOUT\` y \`ERROR\` se conservan; su objetivo se considera infinito (representado como \`null\` en JSONL). No eliminar selectivamente ejecuciones fallidas.
-- **Repeticiones y semillas:** tres por configuración MILP, diez para Local Search; \`BASE_SEED=2026\`, semilla \`2026+1000*index(instancia)+repetición\`. La igualdad de semilla se aplica al comparador; MILP está clasificado como no estocástico.
-- **Configuraciones definidas actualmente:** MILP con SCIP, CBC y \`Highs\`; Local Search con configuración \`default\`. Random Search y Genetic aparecen desactivados en el protocolo, aunque haya implementaciones en otra carpeta.
+- **Repeticiones y semillas:** tres por configuración MILP, diez por método estocástico; \`BASE_SEED=2026\`, semilla \`2026+1000*index(instancia)+repetición\`. La igualdad de semilla se aplica al comparador; MILP está clasificado como no estocástico.
+- **Configuraciones definidas actualmente:** SCIP, CBC y HiGHS (3 repeticiones cada uno), metaheuristic, vns_tabu, random_search y genetic (10 cada uno). Total: 343 ejecuciones, 11 h 26 min de presupuesto nominal. El piloto actualizado contiene 14 ejecuciones. La configuración metaheuristic todavía apunta a la plantilla, no a Local Search; resolver antes del benchmark.
 - **Piloto:** instancias 01 y 06, 20 s y una repetición.
 - **Trazabilidad:** salida JSONL por ejecución, identificación del commit, parámetros, semilla, penalización desglosada, tiempo y estado.
 

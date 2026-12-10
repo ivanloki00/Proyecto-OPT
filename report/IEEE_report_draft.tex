@@ -1,7 +1,7 @@
 \documentclass[conference]{IEEEtran}
 \usepackage{amsmath,booktabs}
 \begin{document}
-\title{Nurse Rostering with Mixed-Integer Programming and Feasible Local Search}
+\title{Nurse Rostering with Mixed-Integer Programming and Feasible Metaheuristics}
 \author{\IEEEauthorblockN{Project team --- names to confirm}}
 \maketitle
 \begin{abstract}
@@ -12,11 +12,11 @@ This working draft investigates nurse rostering with mixed-integer linear progra
 Nurse rostering, MILP, local search, experimental evaluation
 \end{IEEEkeywords}
 \section{Introduction and Related Work}
-Nurse rostering assigns qualified personnel to daily shifts, balancing hard coverage and skill constraints against softer workload and personal preferences. Burke et al. survey nurse rostering approaches \cite{burke2004}, while Ernst et al. review general staff scheduling \cite{ernst2004}. Existing research includes hybrid integer-programming and variable-neighborhood methods \cite{burke2010}; our two implementations are separate, not hybrid. The Second International Nurse Rostering Competition motivates standardized experimental evaluation \cite{ceschia2019}, but its instances and rules differ from our assignment.
+Nurse rostering assigns qualified personnel to daily shifts, balancing hard coverage and skill constraints against softer workload and personal preferences. Burke et al. survey nurse rostering approaches \cite{burke2004}, while Ernst et al. review general staff scheduling \cite{ernst2004}. Existing research includes hybrid integer-programming and variable-neighborhood methods \cite{burke2010}; our implementations are separate, not hybrid. The Second International Nurse Rostering Competition motivates standardized experimental evaluation \cite{ceschia2019}, but its instances and rules differ from our assignment.
 
-Seven provided JSON instances cover 28 days, five shift types and two skill categories, with 49 or 50 nurses. We compare an OR-Tools mixed-integer linear program (MILP) with an independent feasible-first local search (LS), evaluated by a shared independent evaluator.
+Seven provided JSON instances cover 28 days, five shift types and two skill categories, with 49 or 50 nurses. We study an OR-Tools mixed-integer linear program (MILP), feasible-first local search (LS), and an alternative variable neighborhood search (VNS) with tabu search, alongside random and genetic baselines under a shared evaluator.
 \section{Use of Generative AI}
-AI assistance was used by SVidal05 for validation test drafts, interpretation of execution errors, and technical documentation. The student executed tests independently and compared scores to the shared evaluator. The rest of the team's use of AI must be documented individually, without inventing conversations.
+AI assistance was used by SVidal05 for validation test drafts, interpretation of execution errors, and technical documentation. The student executed tests independently and compared scores to the shared evaluator. AI also assisted the repository inspection and documentation commits of 10 December; these changes require human review. The rest of the team's use of AI must be documented individually, without inventing conversations.
 \section{MILP Model}
 Let $N$, $D=\{0,\ldots,27\}$ and $S$ denote nurses, days and shifts, and $S_n\subseteq S$ the shifts compatible with nurse $n$'s qualifications. Binary $x_{nds}$ denotes the assignment of nurse $n$ to shift $s$ on day $d$, for $s\in S_n$. Define $w_{nd}=\sum_{s\in S_n}x_{nds}$, $a_n=\sum_d w_{nd}$ and $c_{ds}=\sum_{n:s\in S_n}x_{nds}$. The hard constraints are
 \begin{align}
@@ -25,15 +25,15 @@ Let $N$, $D=\{0,\ldots,27\}$ and $S$ denote nurses, days and shifts, and $S_n\su
 \end{align}
 Only one qualified nurse is strictly required per shift/day; preferred demand is a soft target. The unweighted objective is $\min \sum_{j=1}^9 P_j$, comprising deviations in demand (S1), assignment counts (S2), working and free streaks (S3--S4), complete weekends (S5), same-shift weekends (S6), unwanted patterns (S7), days off (S8), and shift-off requests (S9).
 
-Let $q_{ds}$ be preferred demand. For S1, nonnegative integer $z_{ds}$ satisfies $z_{ds}\geq c_{ds}-q_{ds}$ and $z_{ds}\geq q_{ds}-c_{ds}$, with $P_1=\sum_{d,s}z_{ds}$. For S2, nonnegative integer $u_n,v_n$ satisfies $a_n+u_n\geq L_n^A$ and $a_n-v_n\leq U_n^A$, and $P_2=\sum_n(u_n+v_n)$.
+Let $q_{ds}$ be preferred demand. For S1, nonnegative continuous $z_{ds}$ satisfies $z_{ds}\geq c_{ds}-q_{ds}$ and $z_{ds}\geq q_{ds}-c_{ds}$, with $P_1=\sum_{d,s}z_{ds}$. For S2, a nonnegative continuous $e_n$ satisfies $a_n+e_n\geq L_n^A$ and $a_n-e_n\leq U_n^A$, with $P_2=\sum_n e_n$.
 
 Several other penalties use an indicator $h\in[0,1]$ for the conjunction of binary literals $b_1,\dots,b_k$:
 \begin{equation}
 h\leq b_j\quad(\forall j),\qquad h\geq \sum_{j=1}^k b_j-k+1.
 \end{equation}
-These inequalities make $h$ exactly binary for integer decisions. S3--S4 count short maximal working/free runs through indicators of their active days and inactive neighbors, weighted by missing days. Long runs use overlapping active windows of length $U+1$, one unit per excess day. S5 counts a weekend worked on exactly one of Saturday and Sunday.
+These inequalities make $h$ exactly binary for integer decisions. S3--S4 count short maximal working/free runs through indicators of their active days and inactive neighbors, weighted by missing days. Long runs use overlapping active windows of length $U+1$, one unit per excess day. S5 uses one continuous $g\in[0,1]$ per applicable weekend with $g\geq w_{ns}-w_{nu}$ and $g\geq w_{nu}-w_{ns}$, counting weekends worked on exactly one day.
 
-For S6, Camilo confirmed the compact formulation in commit 51f6bf6, pending integration into the final submission. For every applicable nurse with at least two compatible shifts and weekend $(s,u)$, define one $v_{n,s,u}\in[0,1]$. For every compatible shift $p\in S_n$, require
+For S6, the compact formulation is integrated in main (PR 44; S1, S2 and S5 in PR 45). For every applicable nurse with at least two compatible shifts and weekend $(s,u)$, define one $v_{n,s,u}\in[0,1]$. For every compatible shift $p\in S_n$, require
 \begin{equation}
 v_{n,s,u}\geq x_{n,s,p}+w_{n,u}-x_{n,u,p}-1,
 \end{equation}
@@ -45,8 +45,11 @@ The independently developed local search reads the instance, checks nurse qualif
 
 An optional completion stage approaches preferred demand, with stricter filters for assignment maxima and days/shift-off requests. The search then samples one random move per iteration: a same-day swap between two nurses, or a reassignment of one nurse/day to a compatible shift or OFF. A reassignment that leaves a shift uncovered may be repaired by assigning another qualified free nurse; otherwise the move is rejected. Strictly better candidates update the best roster. Otherwise, a candidate may update the current roster only when its penalty does not exceed the global best penalty plus the specified tolerance. Ties are accepted at the default zero tolerance. Stopping criteria include the deadline, a zero penalty and optional iteration or stagnation limits. This algorithm does not prove global optimality.
 % Methodology revised by Lidia on PR 41; check against frozen integration.
+\subsection{Alternative VNS with Tabu Search}
+The alternative uses an integer roster matrix, a feasible construction with augmenting paths, and incremental evaluation of affected nurse rows and coverage counts. Four neighborhoods change a cell, exchange two nurses' assignments on one day, exchange two days within a row, or exchange a contiguous block between nurses. Variable-neighborhood shaking precedes tabu search, which selects the best admissible sampled move, including worsening moves. Recently abandoned cell values are tabu unless the move improves the global incumbent. The outer search accepts improvements and equal-cost solutions, changes neighborhoods on non-improvement, and periodically restarts from a strongly perturbed global best. The best feasible roster is retained throughout. Default parameters include 200 sampled candidates, patience 80 and tabu tenure 6--14 iterations. These settings are provisional: their documented evidence uses synthetic instances and short budgets.
+
 \section{Experimental Methodology}
-The recorded protocol specifies a 120-second end-to-end budget, seven instances, common feasibility scoring, sequential runs, three repetitions per MILP configuration and ten for stochastic configurations. The complete configuration set and final environment need verification.
+The recorded protocol specifies a 120-second end-to-end budget, seven instances, common feasibility scoring, sequential runs, three repetitions per MILP configuration and ten for stochastic configurations. The current protocol enables SCIP, CBC and HiGHS (three repetitions each), and four stochastic methods (ten each): LS, VNS-tabu, random search and genetic search. This yields 343 planned runs. The LS protocol entry still points to a template in main and must be corrected before the final benchmark. The final environment and timing compliance require verification.
 \section{Results and Discussion}
 \subsection{Preliminary observations --- not a final benchmark}
 The repository file \texttt{metaheuristics\_results.txt} reports the following one-off feasible 120-second observations on instance 01. These observations cannot establish statistical superiority or performance across all seven instances.
@@ -67,7 +70,7 @@ A separate pilot in \texttt{files/piloto\_final.jsonl} used only 20 seconds on 2
 \subsection{Final comparison --- pending}
 % TODO: Add verified 120-second results, rates of feasibility, central tendency, dispersion, run times and justified significance tests. Do not invent p-values.
 \section{Conclusions}
-The two implemented approaches use the same objective evaluator and prioritize feasible nurse assignments. Final evidence-backed comparative conclusions will follow the controlled benchmark.
+The implemented approaches use the same objective evaluator and prioritize feasible nurse assignments. Final evidence-backed comparative conclusions will follow the controlled benchmark.
 \begin{thebibliography}{2}
 \bibitem{burke2004} E. K. Burke et al., ``The state of the art of nurse rostering,'' \emph{Journal of Scheduling}, 2004.
 \bibitem{ernst2004} A. T. Ernst et al., ``Staff scheduling and rostering: A review of applications, methods and models,'' \emph{European Journal of Operational Research}, 2004.

@@ -63,11 +63,12 @@ class Metaheuristic:
         return [[names[x] for x in row] for row in self.best_solution]
 
     def run(self):
+        self.read_problem_instance(self.problem_path)
+        
         start = time.monotonic()
-        self._end = start + self.time_deadline - min(0.1, 0.05 * self.time_deadline)
+        self._end = start + self.time_deadline - min(0.5, 0.05 * self.time_deadline)
         self.best_solution = None
         self.termination_reason = "interrupted"
-        self.read_problem_instance(self.problem_path)
         self._prepare()
         rng = random.Random(self.seed)
 

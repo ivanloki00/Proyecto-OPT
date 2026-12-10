@@ -44,6 +44,14 @@ class AuditTests(unittest.TestCase):
         report = build_report(rows, errors, warnings, groups)
         self.assertIn("90.0", report)
 
+    def test_nonfinite_time_and_conflicting_status(self):
+        rows = synthetic_matrix()
+        rows[0].update(elapsed=float("nan"))
+        rows[1].update(status="TIMEOUT", objective=None, feasible=True)
+        errors, _, _ = verify(rows)
+        self.assertTrue(any("invalid elapsed" in e for e in errors))
+        self.assertTrue(any("marked feasible" in e for e in errors))
+
     def test_pilot_rejected(self):
         rows = synthetic_matrix()[:1]
         rows[0]["deadline"] = 20

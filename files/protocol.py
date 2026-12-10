@@ -28,7 +28,10 @@ BASE_SEED = 2026                    # semilla base del experimento
 # "kwargs": argumentos opcionales del constructor (ademas de deadline y ruta).
 METHODS = {
     "milp": {
-        "clase": "milp.MILP", "stochastic": False, "repetitions": 3, "enabled": True,
+        "clase": "milp.MILP",
+        "stochastic": False,
+        "repetitions": 3,
+        "enabled": True,
         "configs": {
             "scip": {"solver_type": "SCIP"},
             "cbc": {"solver_type": "CBC"},
@@ -36,9 +39,18 @@ METHODS = {
         },
     },
     "metaheuristic": {
-        "clase": "metaheuristic.Metaheuristic", "stochastic": True,
-        "repetitions": 10, "enabled": True,
-        "configs": {"default": {}},     # PENDIENTE: rellenar con #18/#26
+        "clase": "metaheuristic.Metaheuristic",
+        "stochastic": True,
+        "repetitions": 10,
+        "enabled": True,
+        "configs": {"default": {}},
+    },
+    "vns_tabu": {
+        "clase": "otra_metaheuristica.metaheuristic.Metaheuristic",
+        "stochastic": True,
+        "repetitions": 10,
+        "enabled": True,
+        "configs": {"default": {}},
     },
     "random_search": {
         "clase": "baselines_rs_ga.metaheuristic_bl_rs.Metaheuristic",

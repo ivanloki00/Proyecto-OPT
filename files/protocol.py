@@ -12,8 +12,9 @@ Reglas fijadas ANTES de ejecutar el benchmark:
 - Las ejecuciones fallidas se guardan SIEMPRE; no se eliminan ni se repiten.
 - Semilla = f(instancia, repeticion), identica para todos los metodos y
   configuraciones (comparacion emparejada).
-- Los parametros del metaheuristico estan PENDIENTES de #18/#26: aqui solo hay
-  una configuracion "default". No se consideran optimos hasta experimentarlos.
+- Los parámetros seleccionados mediante el análisis de sensibilidad:
+    2 instancias, 3 semillas, 3 configuraciones por algoritmo y 120 s.
+    Se selecciona la configuración con menor penalización media. 
 """
 import math
 from itertools import product
@@ -39,17 +40,22 @@ METHODS = {
         },
     },
     "metaheuristic": {
-        "clase": "tarea_3_local_search.metaheuristic.Metaheuristic",        "stochastic": True,
-        "repetitions": 10,
-        "enabled": True,
-        "configs": {"default": {}},
+    "clase": "tarea_3_local_search.metaheuristic.Metaheuristic",
+    "stochastic": True,
+    "repetitions": 10,
+    "enabled": True,
+    "configs": {
+        "default": {"swap_probability": 0.50}
+        },
     },
     "vns_tabu": {
-        "clase": "otra_metaheuristica.metaheuristic.Metaheuristic",
-        "stochastic": True,
-        "repetitions": 10,
-        "enabled": True,
-        "configs": {"default": {}},
+    "clase": "otra_metaheuristica.metaheuristic.Metaheuristic",
+    "stochastic": True,
+    "repetitions": 10,
+    "enabled": True,
+    "configs": {
+        "default": {"cand_size": 200}
+        },
     },
     "random_search": {
         "clase": "baselines_rs_ga.metaheuristic_bl_rs.Metaheuristic",

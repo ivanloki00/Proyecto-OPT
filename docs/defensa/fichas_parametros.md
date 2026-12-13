@@ -39,9 +39,9 @@ Una ficha por parámetro configurable: dónde está, valor por defecto, qué hac
 
 ---
 
-## 3. VNS + búsqueda tabú (`otra_metaheuristica/metaheuristic.py`)
+## 3. VNS + búsqueda tabú (`metaheuristica_vns_tabu/metaheuristic.py`)
 
-La evidencia detallada está en `otra_metaheuristica/PARAMETROS.md`.
+La evidencia detallada está en `metaheuristica_vns_tabu/PARAMETROS.md`.
 
 > **Limitación de esa evidencia:**
 > - Se obtuvo con **2 instancias sintéticas** (no las 7 oficiales), 3 semillas y 6–15 s, no 120 s.
@@ -71,9 +71,9 @@ La evidencia detallada está en `otra_metaheuristica/PARAMETROS.md`.
 
 ---
 
-## 4. Búsqueda local (`tarea_3_local_search/metaheuristic.py`)
+## 4. Búsqueda local (`metaheuristica_local_search/metaheuristic.py`)
 
-La evidencia está en `tarea_3_local_search/exploration_results.csv`. La tabla da la media de 3 semillas a **5 s** en las instancias 01, 04 y 06 (menor es mejor):
+La evidencia está en `metaheuristica_local_search/exploration_results.csv`. La tabla da la media de 3 semillas a **5 s** en las instancias 01, 04 y 06 (menor es mejor):
 
 | Config. | 01 | 04 | 06 |
 |---|---|---|---|

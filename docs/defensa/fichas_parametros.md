@@ -13,7 +13,7 @@ Una ficha por parámetro configurable: dónde está, valor por defecto, qué hac
 | **Débil** | Dentro del ruido. |
 | **Ninguna** | Valor por diseño o por requisito. |
 
-> ⚠️ **Pendiente.** Los defaults finales deben salir del benchmark de María (#24–#26) sobre las 7 instancias reales a 120 s. Cuando lleguen, actualizar la columna "Evidencia" y añadir una referencia al fichero de resultados.
+> **Evidencia a 120 s (actualizado el 14 dic):** el benchmark de las 7 instancias reales está en `experimentos/resultados_benchmark.jsonl` (343 ejecuciones) y la sensibilidad en `experimentos/resultados_sensibilidad.jsonl`. Las tablas salen de `docs/informe/latex/make_assets.py` (Tablas III–VI del informe). El ajuste amplio de la VNS (`experimentos/resultados_tuning_vns.jsonl`) sigue en marcha; cuando termine, se añade aquí.
 
 ---
 
@@ -21,7 +21,7 @@ Una ficha por parámetro configurable: dónde está, valor por defecto, qué hac
 
 | Constante | Valor | Origen |
 |---|---|---|
-| Tiempo por ejecución | 120 s, lectura incluida | Enunciado. `MAX_RUN_SECONDS` en `src/milp.py` |
+| Tiempo por ejecución | 120 s, lectura incluida | Enunciado. `src/milp.py` usa todo el `time_deadline` que le pasa el tester (`budget = self.time_deadline`); ya no hay tope propio |
 | Hilos | 1 | Enunciado (sin paralelismo). `SetNumThreads(1)` |
 | Pesos de las 9 penalizaciones | 1 | Enunciado. `_set_objective` |
 | Fin de semana | días 5–6 de cada semana | `weekend_pairs`: el horizonte empieza en lunes |
@@ -32,10 +32,10 @@ Una ficha por parámetro configurable: dónde está, valor por defecto, qué hac
 
 | Parámetro | Defecto | Rango probado | Efecto | Evidencia |
 |---|---|---|---|---|
-| `solver_type` | `"SCIP"` | SCIP, CBC, HiGHS (`src/protocol.py`, 3 repeticiones) | Cambia la potencia de ramificación y los cortes. HiGHS necesita un camino especial para respetar el tiempo. | **Pendiente** del benchmark. Hasta ahora solo hay SCIP en las 7 instancias (`docs/historico/issues_camilo/resultados-tarea15.jsonl`). |
+| `solver_type` | `"CBC"` | SCIP, CBC, HiGHS (`src/protocol.py`, 3 repeticiones a 120 s en las 7 instancias) | Cambia la potencia de ramificación y los cortes. HiGHS necesita un camino especial para respetar el tiempo. | **Moderada.** Los tres demuestran el óptimo en 01–05. En 06/07: CBC 190/315, SCIP 530/486 (y 1 TIMEOUT de 3 en 06), HiGHS 670/642. Friedman $p=0.223$ (solo 7 bloques, no significativo). Tabla III del informe. |
 | Reserva de tiempo | SCIP/CBC: min(1 s, 5 %). HiGHS: min(3 s, 15 %) | — | Deja margen para extraer y validar la solución antes de los 120 s. Si es demasiado pequeña, se pierde la solución por pasarse de plazo. | **Débil/diagnóstica.** El margen se amplió tras un TIMEOUT que reportó Isaac y reprodujo Sergio (QA #19, commits `ac4b482` y `809a23b`). |
 
-**Por qué SCIP por defecto:** es el solver MIP gratuito más fuerte de los que trae OR-Tools y respeta `SetTimeLimit`. Hay que confirmarlo con la comparación de los 3 solvers.
+**Por qué CBC por defecto:** no es peor que los otros en ninguna instancia, es con diferencia el mejor en las dos difíciles y nunca se pasó del límite. La diferencia no es estadísticamente significativa con 7 instancias, y hay que decirlo así en la defensa. Además, CBC y SCIP no escriben en disco (HiGHS usa un fichero temporal, por eso no es el defecto).
 
 ---
 
@@ -49,7 +49,7 @@ La evidencia detallada está en `metaheuristicas/vns_tabu/PARAMETROS.md`.
 
 | Parámetro | Defecto | Rango probado | Qué es | ↑ Subirlo | ↓ Bajarlo | Evidencia |
 |---|---|---|---|---|---|---|
-| `cand_size` | 200 | 25–800 | candidatos evaluados por iteración tabú | más cerca de la "mejor mejora", pero menos iteraciones por segundo | más iteraciones pero casi aleatorias | **Fuerte**: 25 → 89,3 y 200 → 50,0 en `inst2`. Por encima de 200 no mejora. |
+| `cand_size` | 200 | 25–800 (sintéticas); 100/200/400 a 120 s en 01 y 06 | candidatos evaluados por iteración tabú | más cerca de la "mejor mejora", pero menos iteraciones por segundo | más iteraciones pero casi aleatorias | **Fuerte**: 25 → 89,3 y 200 → 50,0 en `inst2`. A 120 s, 200 es el mejor en 01 (162,7) y 06 (31,3 frente a 39,0 y 39,7); Friedman $p=0.016$ (Tabla IV). |
 | `ls_patience` | 80 | 20–150 | iteraciones tabú sin mejora antes de volver al ciclo VNS | búsqueda local más profunda | más agitaciones | **Débil**: 20–40 empeora en `inst2`. |
 | `tenure_min/max` | 6 / 14 | 3–25 | iteraciones que una celda tiene prohibido volver a su valor anterior (sorteado en el rango) | más diversificación | riesgo de ciclar | **Débil**: todo dentro del ruido. |
 | `shake_moves` | 2 | 2, 4 | movimientos de la agitación en el vecindario *k* | escapa más, pero puede romper demasiado | vuelve al mismo óptimo | **Débil**: no se probó 1. |
@@ -89,7 +89,7 @@ La evidencia está en `metaheuristicas/local_search/exploration_results.csv`. La
 
 | Parámetro | Defecto | Qué es | Evidencia (de la tabla) |
 |---|---|---|---|
-| `swap_probability` | 0,5 | probabilidad de swap frente a reassign | **Depende de la instancia.** En 06 más swap es mucho mejor (504 frente a 645) y en 01 un poco peor. 0,5 es un compromiso, no un óptimo. |
+| `swap_probability` | 0,5 | probabilidad de swap frente a reassign | **Depende de la instancia.** A 5 s, en 06 más swap es mucho mejor (504 frente a 645) y en 01 un poco peor. A 120 s (0,25/0,5/0,75 en 01 y 06), 0,5 da la mejor media pero sin significación (Friedman $p=0.070$, Tabla IV). Es un compromiso, no un óptimo demostrado. |
 | `tolerance` | 0 | acepta empeoramientos de hasta `tolerance` (meseta) | **Moderada**: 1 y 2 empeoran en las 3 instancias. Aceptar peores sin control (no es recocido) solo hace deriva. |
 | `fill_to_demand` | True | la construcción rellena hasta la demanda preferida | **Fuerte**: apagarlo empeora entre 50 y 100 puntos en todas las instancias. |
 | `repair` | True | si un reassign deja un turno sin cubrir, se trae una reserva | **Débil**: casi igual. Pero sin reparar se rechazan más movimientos, así que se mantiene por factibilidad. |

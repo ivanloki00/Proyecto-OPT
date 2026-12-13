@@ -2,7 +2,7 @@
 
 Guía para que **cualquier miembro** pueda seguir una regla del enunciado hasta su ecuación, el código que la implementa y el test que la comprueba. Para abrir el código, busca en el IDE el nombre del método.
 
-- **Versión revisada:** `main` en el commit `486da52` (12 dic 2026), MILP compacto.
+- **Versión revisada:** `main` en el commit `486da52` (12 dic 2026), MILP compacto. Repasada el 14 dic 2026 tras cambiar el solver por defecto a CBC y quitar el tope de 120 s.
 - **Estado de los tests en esa versión:** 30/30 en verde.
 
 ```
@@ -143,7 +143,7 @@ Medido construyendo el modelo de `main` (`_build_model`) sin resolverlo:
   - 02 no cierra el gap.
   - 06 y 07 dan objetivos de unas 4 veces más (777 y 796 frente a 160–230).
 
-  Hay que confirmarlo con el benchmark nuevo.
+  **Confirmado con el benchmark nuevo** (modelo compacto, 120 s, `experimentos/resultados_benchmark.jsonl`): los tres solvers demuestran el óptimo en 01–05 (162, 185, 198, 232, 213) y ninguno cierra el gap en 06–07 (mejor: CBC con 190 y 315). La VNS llega a 35,1 y 66,9 de media en esas dos.
 
 ---
 
@@ -151,11 +151,11 @@ Medido construyendo el modelo de `main` (`_build_model`) sin resolverlo:
 
 | Aspecto | Qué hace | Código | Test |
 |---|---|---|---|
-| Presupuesto | $\min(\text{time\_deadline}, 120)$ desde el inicio de `run`, con la lectura incluida | `run`, `MAX_RUN_SECONDS` | `test_expired_runner_deadline_skips_instance_read` |
+| Presupuesto | todo el `time_deadline` desde el inicio de `run`, con la lectura incluida (ya no hay tope propio de 120 s) | `run` (`budget = self.time_deadline`) | `test_expired_runner_deadline_skips_instance_read` |
 | Corte en la construcción | se comprueba el plazo entre cada familia de restricciones | `_build_model` | idem |
 | Reserva | SCIP/CBC: $\min(1\,s, 5\%)$. HiGHS: $\min(3\,s, 15\%)$ para extraer la solución | `run` | — |
 | HiGHS | OR-Tools no aplica `SetTimeLimit` a HiGHS, así que se resuelve vía proto y se leen las soluciones mejoradas de un fichero | `_solve`, `_recover_highs_schedules` | `test_highs_uses_remaining_time_and_returns_a_valid_schedule` |
-| Validez | toda solución pasa por `evaluate_schedule` antes de guardarse; si está fuera de plazo se descarta | `_keep_if_better`, bloque `finally` | `test_unknown_status_keeps_best_valid_native_schedule` |
+| Validez | si `schedule_evaluator` está disponible, toda solución pasa por `evaluate_schedule` antes de guardarse; si no (zip del torneo sin él), se usa el objetivo del solver. Si está fuera de plazo se descarta | `_keep_if_better`, bloque `finally` | `test_unknown_status_keeps_best_valid_native_schedule` |
 | Hilos | `SetNumThreads(1)` (lo exige el torneo) | `_build_model` | — |
 
 ---

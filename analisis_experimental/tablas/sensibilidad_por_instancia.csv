@@ -1,0 +1,13 @@
+method,parameter,value,instance,repetitions,mean,median,std,minimum,maximum,mean_time
+metaheuristic,swap_probability,0.2500,01.json,3,173.3333,174.0000,3.0551,170,176,119.6043
+metaheuristic,swap_probability,0.2500,06.json,3,76.6667,75.0000,6.6583,71,84,119.5937
+metaheuristic,swap_probability,0.5000,01.json,3,171.3333,171.0000,2.5166,169,174,119.5883
+metaheuristic,swap_probability,0.5000,06.json,3,68.6667,70.0000,4.1633,64,72,119.5940
+metaheuristic,swap_probability,0.7500,01.json,3,173.6667,174.0000,0.5774,173,174,119.5940
+metaheuristic,swap_probability,0.7500,06.json,3,77.6667,77.0000,2.0817,76,80,119.5830
+vns_tabu,cand_size,100.0000,01.json,3,163.3333,164.0000,1.1547,162,164,119.5887
+vns_tabu,cand_size,100.0000,06.json,3,39.0000,40.0000,3.6056,35,42,119.5887
+vns_tabu,cand_size,200.0000,01.json,3,162.6667,163.0000,0.5774,162,163,119.5937
+vns_tabu,cand_size,200.0000,06.json,3,31.3333,32.0000,3.0551,28,34,119.5887
+vns_tabu,cand_size,400.0000,01.json,3,164.6667,165.0000,0.5774,164,165,119.5937
+vns_tabu,cand_size,400.0000,06.json,3,39.6667,39.0000,4.0415,36,44,119.5837

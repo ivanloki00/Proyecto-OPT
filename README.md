@@ -12,7 +12,8 @@ Un modelo MILP y una metaheurística para asignar turnos a enfermeras durante 28
 | `metaheuristicas/local_search/` | Búsqueda local con reparación de cobertura. |
 | `metaheuristicas/vns_tabu/` | VNS con búsqueda tabú. |
 | `metaheuristicas/baselines_rs_ga/` | Baselines del enunciado: random search y algoritmo genético. |
-| `experimentos/` | Benchmark, análisis de sensibilidad, validación de instancias, resultados (`.jsonl`), tablas y figuras. |
+| `experimentos/` | `experiments_milp.py` y `experiments_metaheuristic.py` (los que pide el enunciado), benchmark, análisis de sensibilidad, validación de instancias, resultados (`.jsonl`), tablas y figuras. |
+| `entrega/` | `empaquetar.py` genera el zip para PoliformaT (`milp.py`, `metaheuristic.py` = VNS, `experiments_*.py`, módulos de apoyo, instancias y resultados) tras comprobar Python 3.10, imports permitidos y la interfaz de la plantilla. `tester.py` prueba cualquiera de los dos métodos como en el torneo. |
 | `docs/defensa/` | Material para la defensa: mapa código → ecuación → test, fichas de parámetros y explorador visual del código. |
 | `docs/informe/` | Borrador del informe. |
 | `docs/planificacion/` | Plan de trabajo, notas del proyecto e investigación bibliográfica. |
@@ -37,6 +38,16 @@ python -m experimentos.validacion_instancias
 
 # Análisis del benchmark (tablas y figuras)
 python -m experimentos.analisis_benchmark
+
+# Experimentos del enunciado (añadir --quick para una prueba de humo)
+python experimentos/experiments_milp.py --stage size
+python experimentos/experiments_milp.py --stage analyze --results experimentos/resultados_benchmark.jsonl
+python experimentos/experiments_metaheuristic.py --stage tuning
+python experimentos/experiments_metaheuristic.py --stage analyze --results experimentos/resultados_benchmark.jsonl
+
+# Probar un método como en el torneo y generar el zip de entrega
+python entrega/tester.py -d 120 -i instances/01.json [--milp]
+python entrega/empaquetar.py
 
 # Regenerar el explorador visual del código
 python docs/defensa/explorador/build.py

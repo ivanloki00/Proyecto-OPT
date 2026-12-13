@@ -1,4 +1,16 @@
-"""Modelo MILP de asignación de turnos con OR-Tools."""
+"""Modelo MILP de asignación de turnos con OR-Tools.
+
+Interfaz de la plantilla del torneo: MILP(time_deadline, problem_path, solver_type="CBC"),
+run() y get_best_solution() (lista de listas de cadenas, "OFF" = libre). CBC es el
+valor por defecto porque fue el mejor solver en el benchmark de 120 s.
+
+El archivo funciona solo: si schedule_evaluator.py está al lado se usa para informar
+del coste exacto del horario; si no, se informa del valor objetivo del solver.
+CBC y SCIP no escriben nada a disco. HiGHS solo se usa en los
+experimentos de selección de solver (experiments_milp.py): OR-Tools ignora su límite
+de tiempo con Solve(), así que se le pasa por proto y sus soluciones mejoradas se
+leen de un archivo temporal.
+"""
 
 import json
 import tempfile
@@ -7,16 +19,24 @@ from pathlib import Path
 
 from ortools.linear_solver import linear_solver_pb2, pywraplp
 
-from schedule_evaluator import evaluate_schedule, weekend_pairs
+try:  # Solo para informar del coste; las decisiones las toma el modelo.
+    from schedule_evaluator import evaluate_schedule
+except ImportError:  # milp.py entregado sin el evaluador
+    evaluate_schedule = None
 
 OFF = "OFF"
-MAX_RUN_SECONDS = 120
+
+
+def weekend_pairs(number_of_days):
+    """Pares (sábado, domingo); el horizonte empieza en lunes (día 0)."""
+    return [(day, day + 1) for day in range(5, number_of_days - 1, 7)]
 
 
 class MILP:
     """Construye y resuelve el modelo con la interfaz del torneo."""
 
-    def __init__(self, time_deadline, problem_path, solver_type="SCIP", *,
+    # Por defecto CBC: el mejor solver en el benchmark de 120 s (experiments_milp.py).
+    def __init__(self, time_deadline, problem_path, solver_type="CBC", *,
                  absolute_deadline=None, **kwargs):
         self.problem_path = problem_path
         self.time_deadline = time_deadline
@@ -333,13 +353,20 @@ class MILP:
             same_shift_weekends, patterns, days_off, shift_off,
         )))
 
-    def _keep_if_better(self, schedule):
-        evaluation = evaluate_schedule(schedule, self.instance)
-        if evaluation.feasible and (
-            self.objective_value is None or evaluation.total_penalty < self.objective_value
+    def _keep_if_better(self, schedule, solver_objective=None):
+        """Guarda el horario si mejora. Coste: el evaluador si está, si no el del solver."""
+        if evaluate_schedule is not None:
+            evaluation = evaluate_schedule(schedule, self.instance)
+            if not evaluation.feasible:
+                return
+            cost = evaluation.total_penalty
+        else:
+            cost = solver_objective
+        if self.best_solution is None or cost is None or (
+            self.objective_value is not None and cost < self.objective_value
         ):
             self.best_solution = schedule
-            self.objective_value = evaluation.total_penalty
+            self.objective_value = cost
 
     def _recover_highs_schedules(self, path, column_count):
         if not path.is_file():
@@ -349,6 +376,10 @@ class MILP:
             for line in report:
                 if not line.startswith("Objective "):
                     continue
+                try:
+                    objective = float(line.split()[1])
+                except (IndexError, ValueError):
+                    objective = None
                 if next(report, "").split() != ["#", "Columns", str(column_count)]:
                     continue
                 schedule = [[OFF] * self.number_of_days for _ in self.nurses]
@@ -371,7 +402,7 @@ class MILP:
                             valid = False
                         schedule[nurse][day] = shift
                 if valid and len(seen) == len(decisions):
-                    self._keep_if_better(schedule)
+                    self._keep_if_better(schedule, objective)
 
     def _solve(self, solver, solve_deadline, report_path=None):
         # En OR-Tools 9.14, la interfaz Solve() de HiGHS omite SetTimeLimit.
@@ -401,13 +432,14 @@ class MILP:
                 and len(response.variable_value) == solver.NumVariables()):
             if not solver.LoadSolutionFromProto(response):
                 raise RuntimeError("HiGHS devolvió una solución que no se pudo cargar")
-            self._keep_if_better(self._extract_solution())
+            self._keep_if_better(self._extract_solution(), response.objective_value)
         return response.status
 
     def run(self):
         """Ejecuta lectura, construcción, resolución y extracción con un límite común."""
         started = time.monotonic()
-        budget = min(self.time_deadline, MAX_RUN_SECONDS)
+        # El plazo lo fija quien llama (120 s en los experimentos, el del torneo después).
+        budget = self.time_deadline
         deadline = started + budget
         if self.absolute_deadline is not None:
             deadline = min(deadline, self.absolute_deadline)
@@ -457,7 +489,7 @@ class MILP:
                 if extract_started < deadline and self.solver_status in (
                     pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE,
                 ):
-                    self._keep_if_better(self._extract_solution())
+                    self._keep_if_better(self._extract_solution(), solver.Objective().Value())
             self.phase_seconds["solve"] = extract_started - solve_started
             self.phase_seconds["extract"] = time.monotonic() - extract_started
         finally:

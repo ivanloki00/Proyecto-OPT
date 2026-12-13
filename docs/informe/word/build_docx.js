@@ -15,7 +15,16 @@ const {
 const { toRuns, group } = require("./latexlite");
 
 const LATEX = path.resolve(__dirname, "..", "latex");
-const OUT = path.resolve(__dirname, "..", "informe_IEEE.docx");
+// node build_docx.js      -> versión en inglés (main.tex, la de la entrega)
+// node build_docx.js es   -> versión en español (main_es.tex)
+const LANG = process.argv[2] === "es" ? "es" : "en";
+const T = {
+  en: { source: "main.tex", out: "informe_IEEE.docx", table: "TABLE", abstract: "Abstract—",
+    keywords: "Index Terms—", references: "References", todo: "  [TODO: surnames, emails]" },
+  es: { source: "main_es.tex", out: "informe_IEEE_es.docx", table: "TABLA", abstract: "Resumen—",
+    keywords: "Palabras clave—", references: "Referencias", todo: "  [PENDIENTE: apellidos, correos]" },
+}[LANG];
+const OUT = path.resolve(__dirname, "..", T.out);
 
 // ---------------------------------------------------------------- página (IEEE A4)
 const MM = 56.6929; // twips por mm
@@ -46,7 +55,7 @@ const roman = (n) => ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"
   "XIII", "XIV", "XV"][n];
 
 // ---------------------------------------------------------------- lectura de main.tex
-const tex = stripComments(fs.readFileSync(path.join(LATEX, "main.tex"), "utf8"));
+const tex = stripComments(fs.readFileSync(path.join(LATEX, T.source), "utf8"));
 // Macros sin argumentos de la forma \newcommand{\X}{...} del preámbulo.
 const macros = [...tex.matchAll(/\\newcommand\{\\([A-Za-z]+)\}\{(.*)\}\s*$/gm)].map((m) => [m[1], m[2]]);
 const title = argOf(tex, "\\title").replace(/\\\\/g, " ");
@@ -122,8 +131,8 @@ while ((m = TOKEN.exec(body))) {
     end = body.indexOf("\\end{figure}", m.index) + "\\end{figure}".length;
     const f = body.slice(m.index, end);
     const tab = between(f, "\\begin{tabbing}", "\\end{tabbing}");
-    const lines = tab.split("\\\\").map((l) => l.replace(/\[\d+pt\]/, "").replace(/^\s*\n/, ""))
-      .filter((l) => !l.includes("\\kill"));
+    const lines = tab.split("\\\\").map((l) => l.replace(/^[\s\S]*\\kill/, "")  // fila de tabuladores
+      .replace(/\[\d+pt\]/, "").replace(/^\s*\n/, "")).filter((l) => l.trim());
     blocks.push({ type: "pseudo", lines, caption: argOf(f, "\\caption"), label: argOf(f, "\\label") });
   } else if (tok === "\\input{") {
     const [file, j] = group(body, m.index + tok.length - 1);
@@ -303,7 +312,7 @@ function table(b) {
   const cap = resolve(t.caption);
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 160, after: 0 }, keepNext: true,
-      children: [new TextRun({ text: `TABLE ${b.num}`, size: PT(8) })] }),
+      children: [new TextRun({ text: `${T.table} ${b.num}`, size: PT(8) })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 80 }, keepNext: true, keepLines: true,
       children: toRuns(cap, { size: PT(8), smallCaps: true }) }),
     new Table({ width: { size: COL_W, type: WidthType.DXA }, columnWidths: widths, rows,
@@ -357,17 +366,17 @@ const front = [
     children: toRuns(title, { size: PT(24) }) }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 },
     children: [...toRuns(authors.replace(/\\\\/g, ""), { size: PT(11) }),
-      new TextRun({ text: "  [TODO: surnames, emails]", size: PT(9), highlight: HighlightColor.YELLOW })] }),
+      new TextRun({ text: T.todo, size: PT(9), highlight: HighlightColor.YELLOW })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 360 },
     children: toRuns(affiliation, { size: PT(10), italics: true }) }),
 ];
 
 const main = [
   new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120 },
-    children: [new TextRun({ text: "Abstract—", bold: true, italics: true, size: PT(9) }),
+    children: [new TextRun({ text: T.abstract, bold: true, italics: true, size: PT(9) }),
       ...toRuns(resolve(abstract), { bold: true, size: PT(9) })] }),
   new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120 },
-    children: [new TextRun({ text: "Index Terms—", bold: true, italics: true, size: PT(9) }),
+    children: [new TextRun({ text: T.keywords, bold: true, italics: true, size: PT(9) }),
       ...toRuns(keywords, { bold: true, italics: true, size: PT(9) })] }),
 ];
 for (const b of blocks) {
@@ -382,7 +391,7 @@ for (const b of blocks) {
   else if (b.type === "pseudo") main.push(...pseudo(b));
 }
 main.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 200, after: 100 },
-  heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: "References", smallCaps: true, size: PT(10) })] }));
+  heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: T.references, smallCaps: true, size: PT(10) })] }));
 for (const [i, key] of citeOrder.entries()) {
   if (!bib[key]) console.warn("Cita sin entrada en la bibliografía:", key);
   main.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, indent: { left: 360, hanging: 360 },

@@ -7,8 +7,11 @@ mismo contenido.
 ```
 cd docs/informe/word
 npm install          # solo la primera vez (dependencia: docx)
-node build_docx.js   # escribe ../informe_IEEE.docx
+node build_docx.js      # versión en inglés (la de la entrega) -> ../informe_IEEE.docx
+node build_docx.js es   # versión en español (main_es.tex)    -> ../informe_IEEE_es.docx
 ```
+
+La versión en español usa las tablas y figuras de `../latex/make_assets_es.py`.
 
 - `build_docx.js`: lee `main.tex` (secciones, ecuaciones, tablas, figuras, pseudocódigo y
   bibliografía), numera y resuelve `\ref`, `\eqref` y `\cite`, y maqueta a dos columnas

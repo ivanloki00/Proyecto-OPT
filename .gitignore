@@ -9,3 +9,6 @@ entrega/*.zip
 
 # Dependencias del generador del informe en Word
 node_modules/
+
+# Ficheros temporales de Word/Office abiertos
+~$*

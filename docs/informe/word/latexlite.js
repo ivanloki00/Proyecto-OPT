@@ -21,6 +21,8 @@ const IGNORE = new Set(["textstyle", "displaystyle", "left", "right", "bigl", "b
 
 const KNOWN_WORDS = new Set(["max", "min", "log", "exp", "arg", "argmin", "argmax"]);
 
+const ACCENTS = { "'": "\u0301", "`": "\u0300", "~": "\u0303", '"': "\u0308", "^": "\u0302" };
+
 // Lee un grupo {...} empezando en s[i] === "{"; devuelve [contenido, índice siguiente].
 function group(s, i) {
   let depth = 0;
@@ -125,6 +127,12 @@ function textPieces(s, fmt) {
         return out;
       }
       i = j;
+      if (ACCENTS[cmd] && i < s.length) {  // \'a, \'{\i}, \~n...
+        let letter = s[i];
+        if (letter === "{") { const [c, k] = group(s, i); letter = c.replace("\\i", "i"); i = k; } else i++;
+        buf += (letter + ACCENTS[cmd]).normalize("NFC");
+        continue;
+      }
       if (cmd === ",") buf += " ";
       else if (cmd === "quad") buf += " ";
       else if (cmd === " ") buf += " ";

@@ -5,7 +5,10 @@ Everything in `tables/` and `figures/` is generated from the real results. Do no
 ```bash
 python docs/informe/latex/convergence.py   # optional, ~12 min: curves for fig_convergence (data/convergence.json)
 python docs/informe/latex/make_assets.py   # tables/*.tex, figures/*.pdf and figures/*.tex
+python docs/informe/latex/make_assets_es.py   # Spanish copies in tables/es/ and figures/es/ (for main_es.tex)
 ```
+
+`main_es.tex` is a Spanish translation of `main.tex` with the same content, for the team. The submitted report is the English one: any change to `main.tex` has to be copied to `main_es.tex` too.
 
 **Sources:**
 

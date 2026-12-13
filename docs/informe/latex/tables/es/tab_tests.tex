@@ -1,0 +1,27 @@
+% Generado por make_assets_es.py: no editar a mano.
+\begin{table}[t]
+\centering
+\caption{Pruebas no paramétricas pareadas ($\alpha=0.05$). Friedman compara todas las configuraciones;
+Wilcoxon de rangos con signo compara la de mejor rango medio con cada una de las demás;
+$p_{\mathrm{H}}$: valor $p$ ajustado por Holm. Las ejecuciones fallidas reciben el peor rango.}
+\label{tab:tests}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllc@{}}
+\toprule
+Comparación & Prueba & Valor $p$ & Sig. \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Metaheurísticas} (bloques: instancia $\times$ ejecución, $n=70$)} \\
+\quad Friedman, todas & $\chi^2=209.7$ & $p=3.4\times10^{-45}$ & sí \\
+\quad VNS vs RS & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & sí \\
+\quad VNS vs GA & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & sí \\
+\quad VNS vs LS & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & sí \\
+\multicolumn{4}{@{}l}{\emph{Solvers MILP} (bloques: instancia, $n=7$)} \\
+\quad Friedman, todas & $\chi^2=3.0$ & $p=0.223$ & no \\
+\quad CBC vs SCIP & Wilcoxon & $p_{\mathrm{H}}=1.000$ & no \\
+\quad CBC vs HiGHS & Wilcoxon & $p_{\mathrm{H}}=1.000$ & no \\
+\multicolumn{4}{@{}l}{\emph{VNS-Tabu vs mejor solver MILP} (bloques: instancia, $n=7$)} \\
+\quad CBC vs VNS & Wilcoxon & $p_{\mathrm{H}}=0.938$ & no \\
+\bottomrule
+\end{tabular}
+\end{table}

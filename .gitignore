@@ -6,3 +6,6 @@ __pycache__/
 *.jsonl
 # Zip de entrega (se regenera con entrega/empaquetar.py)
 entrega/*.zip
+
+# Dependencias del generador del informe en Word
+node_modules/

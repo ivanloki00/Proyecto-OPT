@@ -1,0 +1,6 @@
+{
+  "name": "informe-ieee-word",
+  "private": true,
+  "description": "Genera docs/informe/informe_IEEE.docx: node build_docx.js",
+  "dependencies": { "docx": "^9.0.0" }
+}

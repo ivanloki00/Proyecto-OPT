@@ -1,26 +1,24 @@
 % Generado por make_assets.py: no editar a mano.
-\begin{table*}[t]
+\begin{table}[t]
 \centering
-\caption{Instance characteristics and size of the MILP model (28 days, 5 shift types, 2 skills).
-$|x|$: binary assignment variables created only for qualified nurse--shift pairs;
-build time excludes solving.}
+\caption{Instances (28 days, 5 shift types, 2 skills; total preferred demand
+740 or 752) and size of the MILP model. HN: nurses with the HeadNurse skill;
+Req.: day-off plus shift-off requests; $|x|$: assignment variables (only qualified pairs).
+Building the model takes 0.37--0.98\,s.}
 \label{tab:instances}
 \footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
- & \multicolumn{6}{c}{Instance} & \multicolumn{4}{c}{MILP model} \\
-\cmidrule(lr){2-7}\cmidrule(lr){8-11}
-Inst. & Nurses & Head n. & $\sum q_{ds}$ & Patterns & Days off & Shifts off
- & $|x|$ & Variables & Constraints & Build (s) \\
+Inst. & Nurses & HN & Patterns & Req. & $|x|$ & Variables & Constraints \\
 \midrule
-01 & 49 & 6 & 740 & 98 & 490 & 245 & 5{,}656 & 11{,}368 & 30{,}999 & 0.36 \\
-02 & 49 & 6 & 740 & 98 & 490 & 245 & 5{,}656 & 11{,}459 & 29{,}620 & 0.34 \\
-03 & 49 & 6 & 740 & 98 & 490 & 245 & 5{,}656 & 10{,}944 & 29{,}877 & 0.35 \\
-04 & 49 & 6 & 740 & 98 & 490 & 245 & 5{,}656 & 11{,}374 & 30{,}747 & 0.36 \\
-05 & 49 & 6 & 740 & 98 & 490 & 245 & 5{,}656 & 11{,}349 & 31{,}022 & 0.42 \\
-06 & 50 & 4 & 752 & 400 & 0 & 0 & 5{,}712 & 21{,}593 & 65{,}049 & 0.94 \\
-07 & 50 & 2 & 752 & 400 & 0 & 0 & 5{,}656 & 21{,}294 & 64{,}052 & 0.94 \\
+01 & 49 & 6 & 98 & 735 & 5{,}656 & 11{,}368 & 30{,}999 \\
+02 & 49 & 6 & 98 & 735 & 5{,}656 & 11{,}459 & 29{,}620 \\
+03 & 49 & 6 & 98 & 735 & 5{,}656 & 10{,}944 & 29{,}877 \\
+04 & 49 & 6 & 98 & 735 & 5{,}656 & 11{,}374 & 30{,}747 \\
+05 & 49 & 6 & 98 & 735 & 5{,}656 & 11{,}349 & 31{,}022 \\
+06 & 50 & 4 & 400 & 0 & 5{,}712 & 21{,}593 & 65{,}049 \\
+07 & 50 & 2 & 400 & 0 & 5{,}656 & 21{,}294 & 64{,}052 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}

@@ -195,28 +195,28 @@ def table_instances():
         rows.append((inst, len(nurses), head, demand, patterns, days_off, shift_off,
                      len(model.variables), solver.NumVariables(), solver.NumConstraints(), build))
     body = "\n".join(
-        f"{i} & {n} & {h} & {d:,} & {p} & {do} & {so} & {x:,} & {v:,} & {c:,} & {b:.2f} \\\\"
-        .replace(",", "{,}") for i, n, h, d, p, do, so, x, v, c, b in rows)
+        f"{i} & {n} & {h} & {p} & {do + so} & {x:,} & {v:,} & {c:,} \\\\".replace(",", "{,}")
+        for i, n, h, d, p, do, so, x, v, c, b in rows)
+    demand = sorted({r[3] for r in rows})
+    builds = [r[10] for r in rows]
     write("tab_instances.tex", rf"""% Generado por make_assets.py: no editar a mano.
-\begin{{table*}}[t]
+\begin{{table}}[t]
 \centering
-\caption{{Instance characteristics and size of the MILP model (28 days, 5 shift types, 2 skills).
-$|x|$: binary assignment variables created only for qualified nurse--shift pairs;
-build time excludes solving.}}
+\caption{{Instances (28 days, 5 shift types, 2 skills; total preferred demand
+{" or ".join(map(str, demand))}) and size of the MILP model. HN: nurses with the HeadNurse skill;
+Req.: day-off plus shift-off requests; $|x|$: assignment variables (only qualified pairs).
+Building the model takes {min(builds):.2f}--{max(builds):.2f}\,s.}}
 \label{{tab:instances}}
 \footnotesize
-\setlength{{\tabcolsep}}{{4.5pt}}
-\begin{{tabular}}{{@{{}}lrrrrrrrrrr@{{}}}}
+\setlength{{\tabcolsep}}{{3pt}}
+\begin{{tabular}}{{@{{}}lrrrrrrr@{{}}}}
 \toprule
- & \multicolumn{{6}}{{c}}{{Instance}} & \multicolumn{{4}}{{c}}{{MILP model}} \\
-\cmidrule(lr){{2-7}}\cmidrule(lr){{8-11}}
-Inst. & Nurses & Head n. & $\sum q_{{ds}}$ & Patterns & Days off & Shifts off
- & $|x|$ & Variables & Constraints & Build (s) \\
+Inst. & Nurses & HN & Patterns & Req. & $|x|$ & Variables & Constraints \\
 \midrule
 {body}
 \bottomrule
 \end{{tabular}}
-\end{{table*}}
+\end{{table}}
 """)
 
 
@@ -514,6 +514,7 @@ Config. & Parameters & {header} & Mean rank & $p_{{\mathrm{{H}}}}$ \\
 # ----------------------------------------------------------------------
 def save(fig, name):
     fig.savefig(FIGURES / name)
+    fig.savefig(FIGURES / name.replace(".pdf", ".png"), dpi=300)  # para el informe en Word
     preview = os.environ.get("PREVIEW_DIR")  # copia PNG opcional para revisar las figuras
     if preview:
         fig.savefig(Path(preview) / name.replace(".pdf", ".png"), dpi=220)
@@ -524,7 +525,7 @@ def save(fig, name):
 def figure_rpd(data):
     """RPD frente a la mejor solución conocida, por instancia y metaheurística."""
     best_known = {inst: min(objective(r) for l in data for r in data[l][inst]) for inst in INSTANCES}
-    fig, ax = plt.subplots(figsize=(PAGE, 2.1))
+    fig, ax = plt.subplots(figsize=(COLUMN, 2.5))
     width = 0.19
     for k, label in enumerate(METAHEURISTICS):
         positions = [i + (k - 1.5) * width for i in range(len(INSTANCES))]
@@ -542,10 +543,12 @@ def figure_rpd(data):
     ax.plot(range(len(INSTANCES)), milp, linestyle="none", marker="x", markersize=5,
             color=COLOR["MILP (CBC)"], label="Best MILP (120 s)")
     ax.set_yscale("symlog", linthresh=1)
-    ax.set_xticks(range(len(INSTANCES)), [f"Instance {i}" for i in INSTANCES])
+    ax.set_xticks(range(len(INSTANCES)), INSTANCES)
+    ax.set_xlabel("Instance")
     ax.set_ylabel("RPD to best known (%)")
     ax.grid(axis="x", visible=False)
-    ax.legend(ncol=5, loc="upper left", frameon=False, bbox_to_anchor=(0, 1.16))
+    ax.legend(ncol=3, loc="lower left", frameon=False, bbox_to_anchor=(0, 1.0), columnspacing=1.0,
+              handletextpad=0.3)
     save(fig, "fig_rpd.pdf")
 
 
@@ -618,7 +621,8 @@ def figure_neighbourhoods():
         ("(d) block_swap", [(0, d) for d in (1, 2, 3)] + [(1, d) for d in (1, 2, 3)],
          {(0, 1): "-", (0, 2): "L", (0, 3): "L", (1, 1): "L", (1, 2): "D", (1, 3): "N"}, []),
     ]
-    fig, axes = plt.subplots(1, 4, figsize=(PAGE, 1.45))
+    fig, axes = plt.subplots(2, 2, figsize=(COLUMN, 2.7))
+    axes = axes.ravel()
     for ax, (title, cells, after, arrows) in zip(axes, moves):
         ax.set_axis_off()
         ax.set_xlim(-0.6, 7)
@@ -649,13 +653,13 @@ def figure_neighbourhoods():
 
 
 FIGURE_SNIPPETS = {
-    "fig_neighbourhoods": ("figure*", r"\textwidth",
+    "fig_neighbourhoods": ("figure", r"\columnwidth",
         r"The four neighbourhoods of VNS-Tabu on a fragment of a roster (rows: nurses; columns: days; "
         r"$\cdot$ = OFF). Highlighted cells change: (a) one nurse--day takes another compatible shift or OFF; "
         r"(b) two nurses exchange their assignments on the same day; (c) one nurse exchanges the assignments of two days; "
         r"(d) two nurses exchange a block of consecutive days. Every move is evaluated incrementally and "
         r"rejected if it leaves a shift without a qualified nurse."),
-    "fig_rpd": ("figure*", r"\textwidth",
+    "fig_rpd": ("figure", r"\columnwidth",
         r"Relative percentage deviation (RPD) from the best known objective of each instance over 10 runs "
         r"of 120\,s (symmetric log scale). Crosses: best MILP objective within 120\,s."),
     "fig_penalties": ("figure", r"\columnwidth",

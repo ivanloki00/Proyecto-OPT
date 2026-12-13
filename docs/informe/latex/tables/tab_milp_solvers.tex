@@ -1,0 +1,27 @@
+% Generado por make_assets.py: no editar a mano.
+\begin{table}[t]
+\centering
+\caption{MILP solver selection: mean objective over 3 runs of 120\,s and mean wall time (s).
+$^{*}$\,optimality proven; $^{\dagger}$\,scored $\infty$: SCIP on 06: 1 of 3 runs exceeded 120\,s (the others returned 530). Friedman test (blocks = instances, $n=7$):
+$\chi^2=3.00$, $p=0.223$.}
+\label{tab:solvers}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{SCIP} & \multicolumn{2}{c}{CBC} & \multicolumn{2}{c}{HiGHS} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Inst. & Obj. & Time & Obj. & Time & Obj. & Time \\
+\midrule
+01 & \textbf{162$^{*}$} & 18.2 & \textbf{162$^{*}$} & 43.2 & \textbf{162$^{*}$} & 12.4 \\
+02 & \textbf{185$^{*}$} & 15.2 & \textbf{185$^{*}$} & 31.2 & \textbf{185$^{*}$} & 12.0 \\
+03 & \textbf{198$^{*}$} & 8.1 & \textbf{198$^{*}$} & 5.6 & \textbf{198$^{*}$} & 9.4 \\
+04 & \textbf{232$^{*}$} & 11.1 & \textbf{232$^{*}$} & 25.0 & \textbf{232$^{*}$} & 9.3 \\
+05 & \textbf{213$^{*}$} & 13.0 & \textbf{213$^{*}$} & 6.9 & \textbf{213$^{*}$} & 10.8 \\
+06 & $\infty^{\dagger}$ & 119.6 & \textbf{190} & 115.6 & 670 & 118.2 \\
+07 & 486 & 119.3 & \textbf{315} & 116.2 & 642 & 118.0 \\
+\midrule
+Mean rank & \multicolumn{2}{c}{2.29} & \multicolumn{2}{c}{1.86} & \multicolumn{2}{c}{1.86} \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -41,7 +41,7 @@ def chapter(file, title, sub, steps):
     return {"file": file, "title": title, "sub": sub, "code": code, "steps": out}
 
 
-milp = chapter("files/milp.py", "El modelo MILP",
+milp = chapter("src/milp.py", "El modelo MILP",
   "Traduce cada regla del enunciado a ecuaciones lineales sobre una sola variable binaria y deja que SCIP encuentre el horario de menor penalización dentro de los 120 segundos.", [
   ("Interfaz", "Una clase con la forma que exige el torneo",
    ("class MILP", "# 1. Datos"),
@@ -169,7 +169,7 @@ milp = chapter("files/milp.py", "El modelo MILP",
    None, "out"),
 ])
 
-vns = chapter("metaheuristica_vns_tabu/metaheuristic.py", "La metaheurística",
+vns = chapter("metaheuristicas/vns_tabu/metaheuristic.py", "La metaheurística",
   "VNS con búsqueda tabú: parte de un horario que ya cubre todos los turnos y lo mejora con cambios pequeños, sin pisar nunca un horario infactible.", [
   ("Interfaz", "Los parámetros, a la vista",
    ("class Metaheuristic", "# Interfaz de la plantilla"),

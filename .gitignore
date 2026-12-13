@@ -4,3 +4,5 @@ __pycache__/
 *$py.class
 .venv/
 *.jsonl
+# Zip de entrega (se regenera con entrega/empaquetar.py)
+entrega/*.zip

@@ -1,0 +1,27 @@
+% Generado por make_assets.py: no editar a mano.
+\begin{table}[t]
+\centering
+\caption{Non-parametric paired tests ($\alpha=0.05$). Friedman compares all configurations;
+Wilcoxon signed-rank compares the best mean-ranked one with each other one;
+$p_{\mathrm{H}}$: Holm-adjusted $p$-value. Failed runs are ranked last.}
+\label{tab:tests}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllc@{}}
+\toprule
+Comparison & Test & $p$-value & Sig. \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Metaheuristics} (blocks: instance $\times$ run, $n=70$)} \\
+\quad Friedman, all & $\chi^2=209.7$ & $p=3.4\times10^{-45}$ & yes \\
+\quad VNS vs RS & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & yes \\
+\quad VNS vs GA & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & yes \\
+\quad VNS vs LS & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & yes \\
+\multicolumn{4}{@{}l}{\emph{MILP solvers} (blocks: instance, $n=7$)} \\
+\quad Friedman, all & $\chi^2=3.0$ & $p=0.223$ & no \\
+\quad CBC vs SCIP & Wilcoxon & $p_{\mathrm{H}}=1.000$ & no \\
+\quad CBC vs HiGHS & Wilcoxon & $p_{\mathrm{H}}=1.000$ & no \\
+\multicolumn{4}{@{}l}{\emph{VNS-Tabu vs best MILP solver} (blocks: instance, $n=7$)} \\
+\quad CBC vs VNS & Wilcoxon & $p_{\mathrm{H}}=0.938$ & no \\
+\bottomrule
+\end{tabular}
+\end{table}

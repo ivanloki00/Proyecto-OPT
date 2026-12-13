@@ -1,0 +1,442 @@
+algorithm,instance,component,valid_solutions,mean_penalty,median_penalty,std_penalty,min_penalty,max_penalty,mean_objective,contribution_pct
+Genetic Algorithm,01.json,days_off,10,215.0000,218.5000,8.5375,203,225,527.3000,40.7738
+Genetic Algorithm,01.json,assignments,10,163.9000,162.5000,5.7436,155,176,527.3000,31.0829
+Genetic Algorithm,01.json,complete_weekends,10,69.6000,70.0000,5.5618,60,76,527.3000,13.1993
+Genetic Algorithm,01.json,same_shift_weekends,10,26.5000,26.0000,3.9511,20,33,527.3000,5.0256
+Genetic Algorithm,01.json,working_streaks,10,24.0000,24.5000,3.8586,16,29,527.3000,4.5515
+Genetic Algorithm,01.json,shift_off,10,17.1000,16.0000,3.8715,12,24,527.3000,3.2429
+Genetic Algorithm,01.json,unwanted_patterns,10,10.5000,10.5000,1.6499,8,13,527.3000,1.9913
+Genetic Algorithm,01.json,free_streaks,10,0.7000,0.0000,1.0593,0,3,527.3000,0.1328
+Genetic Algorithm,01.json,demand,10,0.0000,0.0000,0.0000,0,0,527.3000,0.0000
+Local Search,01.json,demand,10,77.6000,78.5000,5.4406,66,84,172.4000,45.0116
+Local Search,01.json,assignments,10,72.5000,71.5000,5.3800,66,84,172.4000,42.0534
+Local Search,01.json,days_off,10,20.3000,20.0000,2.1108,18,24,172.4000,11.7749
+Local Search,01.json,complete_weekends,10,1.3000,1.0000,1.3375,0,3,172.4000,0.7541
+Local Search,01.json,working_streaks,10,0.5000,0.0000,0.7071,0,2,172.4000,0.2900
+Local Search,01.json,shift_off,10,0.2000,0.0000,0.4216,0,1,172.4000,0.1160
+Local Search,01.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,172.4000,0.0000
+Local Search,01.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,172.4000,0.0000
+Local Search,01.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,172.4000,0.0000
+MILP - CBC,01.json,demand,3,125.0000,125.0000,0.0000,125,125,162.0000,77.1605
+MILP - CBC,01.json,assignments,3,30.0000,30.0000,0.0000,30,30,162.0000,18.5185
+MILP - CBC,01.json,days_off,3,6.0000,6.0000,0.0000,6,6,162.0000,3.7037
+MILP - CBC,01.json,complete_weekends,3,1.0000,1.0000,0.0000,1,1,162.0000,0.6173
+MILP - CBC,01.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - CBC,01.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - CBC,01.json,shift_off,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - CBC,01.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - CBC,01.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - HiGHS,01.json,demand,3,131.0000,131.0000,0.0000,131,131,162.0000,80.8642
+MILP - HiGHS,01.json,assignments,3,19.0000,19.0000,0.0000,19,19,162.0000,11.7284
+MILP - HiGHS,01.json,days_off,3,12.0000,12.0000,0.0000,12,12,162.0000,7.4074
+MILP - HiGHS,01.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - HiGHS,01.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - HiGHS,01.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - HiGHS,01.json,shift_off,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - HiGHS,01.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - HiGHS,01.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - SCIP,01.json,demand,3,112.0000,112.0000,0.0000,112,112,162.0000,69.1358
+MILP - SCIP,01.json,assignments,3,39.0000,39.0000,0.0000,39,39,162.0000,24.0741
+MILP - SCIP,01.json,days_off,3,8.0000,8.0000,0.0000,8,8,162.0000,4.9383
+MILP - SCIP,01.json,complete_weekends,3,2.0000,2.0000,0.0000,2,2,162.0000,1.2346
+MILP - SCIP,01.json,free_streaks,3,1.0000,1.0000,0.0000,1,1,162.0000,0.6173
+MILP - SCIP,01.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - SCIP,01.json,shift_off,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - SCIP,01.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+MILP - SCIP,01.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,162.0000,0.0000
+Random Search,01.json,days_off,10,246.0000,243.5000,5.9067,237,253,634.4000,38.7768
+Random Search,01.json,assignments,10,187.4000,188.5000,5.2536,180,195,634.4000,29.5397
+Random Search,01.json,complete_weekends,10,82.0000,82.0000,5.4975,74,92,634.4000,12.9256
+Random Search,01.json,working_streaks,10,48.6000,49.0000,4.5509,40,56,634.4000,7.6608
+Random Search,01.json,same_shift_weekends,10,27.1000,26.0000,3.7253,22,34,634.4000,4.2718
+Random Search,01.json,shift_off,10,20.3000,20.0000,2.5841,17,25,634.4000,3.1999
+Random Search,01.json,unwanted_patterns,10,18.0000,18.0000,2.2608,14,22,634.4000,2.8373
+Random Search,01.json,free_streaks,10,5.0000,3.5000,5.0332,0,16,634.4000,0.7881
+Random Search,01.json,demand,10,0.0000,0.0000,0.0000,0,0,634.4000,0.0000
+VNS + Tabu,01.json,demand,10,77.3000,78.0000,4.1913,69,84,163.2000,47.3652
+VNS + Tabu,01.json,assignments,10,73.0000,72.5000,4.0825,67,81,163.2000,44.7304
+VNS + Tabu,01.json,days_off,10,12.1000,12.0000,1.6633,10,16,163.2000,7.4142
+VNS + Tabu,01.json,complete_weekends,10,0.4000,0.0000,0.5164,0,1,163.2000,0.2451
+VNS + Tabu,01.json,working_streaks,10,0.3000,0.0000,0.4830,0,1,163.2000,0.1838
+VNS + Tabu,01.json,free_streaks,10,0.1000,0.0000,0.3162,0,1,163.2000,0.0613
+VNS + Tabu,01.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,163.2000,0.0000
+VNS + Tabu,01.json,shift_off,10,0.0000,0.0000,0.0000,0,0,163.2000,0.0000
+VNS + Tabu,01.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,163.2000,0.0000
+Genetic Algorithm,02.json,days_off,10,223.4000,222.5000,9.2760,209,242,577.3000,38.6974
+Genetic Algorithm,02.json,assignments,10,178.0000,178.5000,3.7118,173,184,577.3000,30.8332
+Genetic Algorithm,02.json,complete_weekends,10,76.2000,78.0000,6.3561,66,84,577.3000,13.1994
+Genetic Algorithm,02.json,working_streaks,10,42.8000,42.5000,7.6999,30,54,577.3000,7.4138
+Genetic Algorithm,02.json,same_shift_weekends,10,26.0000,26.0000,4.6188,18,34,577.3000,4.5037
+Genetic Algorithm,02.json,shift_off,10,17.0000,18.5000,4.2687,10,21,577.3000,2.9447
+Genetic Algorithm,02.json,unwanted_patterns,10,12.0000,12.0000,1.9437,8,15,577.3000,2.0786
+Genetic Algorithm,02.json,free_streaks,10,1.9000,1.0000,2.2336,0,7,577.3000,0.3291
+Genetic Algorithm,02.json,demand,10,0.0000,0.0000,0.0000,0,0,577.3000,0.0000
+Local Search,02.json,assignments,10,93.2000,92.5000,4.7796,86,104,194.8000,47.8439
+Local Search,02.json,demand,10,67.8000,68.0000,3.9665,60,75,194.8000,34.8049
+Local Search,02.json,days_off,10,28.8000,28.0000,3.2249,24,33,194.8000,14.7844
+Local Search,02.json,working_streaks,10,2.7000,2.5000,1.8288,0,6,194.8000,1.3860
+Local Search,02.json,complete_weekends,10,1.9000,1.5000,1.5239,0,4,194.8000,0.9754
+Local Search,02.json,free_streaks,10,0.4000,0.0000,0.5164,0,1,194.8000,0.2053
+Local Search,02.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,194.8000,0.0000
+Local Search,02.json,shift_off,10,0.0000,0.0000,0.0000,0,0,194.8000,0.0000
+Local Search,02.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,194.8000,0.0000
+MILP - CBC,02.json,demand,3,95.0000,95.0000,0.0000,95,95,185.0000,51.3514
+MILP - CBC,02.json,assignments,3,71.0000,71.0000,0.0000,71,71,185.0000,38.3784
+MILP - CBC,02.json,days_off,3,18.0000,18.0000,0.0000,18,18,185.0000,9.7297
+MILP - CBC,02.json,working_streaks,3,1.0000,1.0000,0.0000,1,1,185.0000,0.5405
+MILP - CBC,02.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - CBC,02.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - CBC,02.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - CBC,02.json,shift_off,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - CBC,02.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - HiGHS,02.json,demand,3,104.0000,104.0000,0.0000,104,104,185.0000,56.2162
+MILP - HiGHS,02.json,assignments,3,57.0000,57.0000,0.0000,57,57,185.0000,30.8108
+MILP - HiGHS,02.json,days_off,3,24.0000,24.0000,0.0000,24,24,185.0000,12.9730
+MILP - HiGHS,02.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - HiGHS,02.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - HiGHS,02.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - HiGHS,02.json,shift_off,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - HiGHS,02.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - HiGHS,02.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - SCIP,02.json,assignments,3,85.0000,85.0000,0.0000,85,85,185.0000,45.9459
+MILP - SCIP,02.json,demand,3,81.0000,81.0000,0.0000,81,81,185.0000,43.7838
+MILP - SCIP,02.json,days_off,3,14.0000,14.0000,0.0000,14,14,185.0000,7.5676
+MILP - SCIP,02.json,working_streaks,3,4.0000,4.0000,0.0000,4,4,185.0000,2.1622
+MILP - SCIP,02.json,complete_weekends,3,1.0000,1.0000,0.0000,1,1,185.0000,0.5405
+MILP - SCIP,02.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - SCIP,02.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - SCIP,02.json,shift_off,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+MILP - SCIP,02.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,185.0000,0.0000
+Random Search,02.json,days_off,10,251.0000,249.5000,5.2068,245,261,679.2000,36.9552
+Random Search,02.json,assignments,10,191.8000,190.5000,5.4528,183,199,679.2000,28.2391
+Random Search,02.json,complete_weekends,10,94.6000,96.0000,7.7775,76,104,679.2000,13.9282
+Random Search,02.json,working_streaks,10,77.9000,79.5000,7.7524,62,91,679.2000,11.4694
+Random Search,02.json,same_shift_weekends,10,21.9000,20.5000,4.7011,16,30,679.2000,3.2244
+Random Search,02.json,shift_off,10,20.2000,20.0000,3.3928,16,27,679.2000,2.9741
+Random Search,02.json,unwanted_patterns,10,17.4000,16.0000,3.7178,13,25,679.2000,2.5618
+Random Search,02.json,free_streaks,10,4.4000,3.5000,4.0332,0,12,679.2000,0.6478
+Random Search,02.json,demand,10,0.0000,0.0000,0.0000,0,0,679.2000,0.0000
+VNS + Tabu,02.json,assignments,10,88.5000,90.0000,4.7668,82,94,187.7000,47.1497
+VNS + Tabu,02.json,demand,10,71.7000,70.0000,4.9677,66,78,187.7000,38.1993
+VNS + Tabu,02.json,days_off,10,23.9000,24.0000,1.9692,21,28,187.7000,12.7331
+VNS + Tabu,02.json,working_streaks,10,2.4000,2.5000,1.2649,1,5,187.7000,1.2786
+VNS + Tabu,02.json,complete_weekends,10,1.2000,1.0000,0.9189,0,3,187.7000,0.6393
+VNS + Tabu,02.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,187.7000,0.0000
+VNS + Tabu,02.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,187.7000,0.0000
+VNS + Tabu,02.json,shift_off,10,0.0000,0.0000,0.0000,0,0,187.7000,0.0000
+VNS + Tabu,02.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,187.7000,0.0000
+Genetic Algorithm,03.json,days_off,10,204.9000,205.5000,9.1827,185,217,522.4000,39.2228
+Genetic Algorithm,03.json,assignments,10,198.9000,198.5000,2.1318,196,203,522.4000,38.0743
+Genetic Algorithm,03.json,complete_weekends,10,67.8000,67.0000,6.4256,56,76,522.4000,12.9786
+Genetic Algorithm,03.json,same_shift_weekends,10,25.7000,26.5000,4.1110,21,33,522.4000,4.9196
+Genetic Algorithm,03.json,shift_off,10,14.4000,15.0000,3.3066,8,20,522.4000,2.7565
+Genetic Algorithm,03.json,unwanted_patterns,10,8.1000,7.0000,2.6013,5,14,522.4000,1.5505
+Genetic Algorithm,03.json,working_streaks,10,2.5000,2.0000,1.7159,0,5,522.4000,0.4786
+Genetic Algorithm,03.json,free_streaks,10,0.1000,0.0000,0.3162,0,1,522.4000,0.0191
+Genetic Algorithm,03.json,demand,10,0.0000,0.0000,0.0000,0,0,522.4000,0.0000
+Local Search,03.json,demand,10,112.2000,111.0000,7.6855,103,126,202.7000,55.3527
+Local Search,03.json,assignments,10,82.8000,84.0000,7.6855,69,92,202.7000,40.8485
+Local Search,03.json,days_off,10,7.1000,7.0000,1.7288,4,9,202.7000,3.5027
+Local Search,03.json,complete_weekends,10,0.6000,0.0000,0.8433,0,2,202.7000,0.2960
+Local Search,03.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,202.7000,0.0000
+Local Search,03.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,202.7000,0.0000
+Local Search,03.json,shift_off,10,0.0000,0.0000,0.0000,0,0,202.7000,0.0000
+Local Search,03.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,202.7000,0.0000
+Local Search,03.json,working_streaks,10,0.0000,0.0000,0.0000,0,0,202.7000,0.0000
+MILP - CBC,03.json,demand,3,191.0000,191.0000,0.0000,191,191,198.0000,96.4646
+MILP - CBC,03.json,assignments,3,5.0000,5.0000,0.0000,5,5,198.0000,2.5253
+MILP - CBC,03.json,complete_weekends,3,1.0000,1.0000,0.0000,1,1,198.0000,0.5051
+MILP - CBC,03.json,days_off,3,1.0000,1.0000,0.0000,1,1,198.0000,0.5051
+MILP - CBC,03.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - CBC,03.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - CBC,03.json,shift_off,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - CBC,03.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - CBC,03.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - HiGHS,03.json,demand,3,194.0000,194.0000,0.0000,194,194,198.0000,97.9798
+MILP - HiGHS,03.json,assignments,3,2.0000,2.0000,0.0000,2,2,198.0000,1.0101
+MILP - HiGHS,03.json,days_off,3,2.0000,2.0000,0.0000,2,2,198.0000,1.0101
+MILP - HiGHS,03.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - HiGHS,03.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - HiGHS,03.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - HiGHS,03.json,shift_off,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - HiGHS,03.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - HiGHS,03.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - SCIP,03.json,demand,3,124.0000,124.0000,0.0000,124,124,198.0000,62.6263
+MILP - SCIP,03.json,assignments,3,73.0000,73.0000,0.0000,73,73,198.0000,36.8687
+MILP - SCIP,03.json,days_off,3,1.0000,1.0000,0.0000,1,1,198.0000,0.5051
+MILP - SCIP,03.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - SCIP,03.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - SCIP,03.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - SCIP,03.json,shift_off,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - SCIP,03.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+MILP - SCIP,03.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,198.0000,0.0000
+Random Search,03.json,days_off,10,245.4000,245.0000,7.2755,234,258,626.8000,39.1512
+Random Search,03.json,assignments,10,216.6000,215.5000,5.8916,210,229,626.8000,34.5565
+Random Search,03.json,complete_weekends,10,83.2000,83.0000,8.6513,72,100,626.8000,13.2738
+Random Search,03.json,same_shift_weekends,10,25.7000,27.5000,5.4375,12,31,626.8000,4.1002
+Random Search,03.json,shift_off,10,21.3000,21.5000,3.3350,17,28,626.8000,3.3982
+Random Search,03.json,working_streaks,10,17.9000,17.5000,4.5814,12,25,626.8000,2.8558
+Random Search,03.json,unwanted_patterns,10,16.0000,16.0000,3.3665,8,20,626.8000,2.5526
+Random Search,03.json,free_streaks,10,0.7000,0.5000,0.9487,0,3,626.8000,0.1117
+Random Search,03.json,demand,10,0.0000,0.0000,0.0000,0,0,626.8000,0.0000
+VNS + Tabu,03.json,demand,10,117.2000,118.0000,8.7152,98,128,198.9000,58.9241
+VNS + Tabu,03.json,assignments,10,77.8000,77.0000,8.7152,67,97,198.9000,39.1151
+VNS + Tabu,03.json,days_off,10,3.8000,4.0000,0.6325,3,5,198.9000,1.9105
+VNS + Tabu,03.json,complete_weekends,10,0.1000,0.0000,0.3162,0,1,198.9000,0.0503
+VNS + Tabu,03.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,198.9000,0.0000
+VNS + Tabu,03.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,198.9000,0.0000
+VNS + Tabu,03.json,shift_off,10,0.0000,0.0000,0.0000,0,0,198.9000,0.0000
+VNS + Tabu,03.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,198.9000,0.0000
+VNS + Tabu,03.json,working_streaks,10,0.0000,0.0000,0.0000,0,0,198.9000,0.0000
+Genetic Algorithm,04.json,assignments,10,231.2000,231.0000,0.9189,230,233,624.9000,36.9979
+Genetic Algorithm,04.json,days_off,10,212.8000,214.5000,10.8197,194,231,624.9000,34.0534
+Genetic Algorithm,04.json,complete_weekends,10,76.6000,76.0000,3.7771,72,84,624.9000,12.2580
+Genetic Algorithm,04.json,working_streaks,10,54.2000,54.5000,4.2895,46,60,624.9000,8.6734
+Genetic Algorithm,04.json,same_shift_weekends,10,24.2000,24.0000,3.0111,20,30,624.9000,3.8726
+Genetic Algorithm,04.json,shift_off,10,14.7000,14.0000,2.8694,10,19,624.9000,2.3524
+Genetic Algorithm,04.json,unwanted_patterns,10,10.8000,10.5000,2.0440,8,14,624.9000,1.7283
+Genetic Algorithm,04.json,free_streaks,10,0.4000,0.0000,0.6992,0,2,624.9000,0.0640
+Genetic Algorithm,04.json,demand,10,0.0000,0.0000,0.0000,0,0,624.9000,0.0000
+Local Search,04.json,demand,10,152.9000,151.5000,5.4661,145,163,244.1000,62.6383
+Local Search,04.json,assignments,10,77.1000,78.5000,5.4661,67,85,244.1000,31.5854
+Local Search,04.json,days_off,10,12.1000,12.5000,2.8460,8,15,244.1000,4.9570
+Local Search,04.json,working_streaks,10,1.3000,1.5000,1.0593,0,3,244.1000,0.5326
+Local Search,04.json,complete_weekends,10,0.7000,0.5000,0.9487,0,3,244.1000,0.2868
+Local Search,04.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,244.1000,0.0000
+Local Search,04.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,244.1000,0.0000
+Local Search,04.json,shift_off,10,0.0000,0.0000,0.0000,0,0,244.1000,0.0000
+Local Search,04.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,244.1000,0.0000
+MILP - CBC,04.json,demand,3,206.0000,206.0000,0.0000,206,206,232.0000,88.7931
+MILP - CBC,04.json,assignments,3,24.0000,24.0000,0.0000,24,24,232.0000,10.3448
+MILP - CBC,04.json,days_off,3,2.0000,2.0000,0.0000,2,2,232.0000,0.8621
+MILP - CBC,04.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - CBC,04.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - CBC,04.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - CBC,04.json,shift_off,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - CBC,04.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - CBC,04.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - HiGHS,04.json,demand,3,206.0000,206.0000,0.0000,206,206,232.0000,88.7931
+MILP - HiGHS,04.json,assignments,3,24.0000,24.0000,0.0000,24,24,232.0000,10.3448
+MILP - HiGHS,04.json,days_off,3,2.0000,2.0000,0.0000,2,2,232.0000,0.8621
+MILP - HiGHS,04.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - HiGHS,04.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - HiGHS,04.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - HiGHS,04.json,shift_off,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - HiGHS,04.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - HiGHS,04.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - SCIP,04.json,demand,3,164.0000,164.0000,0.0000,164,164,232.0000,70.6897
+MILP - SCIP,04.json,assignments,3,66.0000,66.0000,0.0000,66,66,232.0000,28.4483
+MILP - SCIP,04.json,days_off,3,1.0000,1.0000,0.0000,1,1,232.0000,0.4310
+MILP - SCIP,04.json,working_streaks,3,1.0000,1.0000,0.0000,1,1,232.0000,0.4310
+MILP - SCIP,04.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - SCIP,04.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - SCIP,04.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - SCIP,04.json,shift_off,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+MILP - SCIP,04.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,232.0000,0.0000
+Random Search,04.json,assignments,10,242.4000,242.5000,4.5753,235,249,735.0000,32.9796
+Random Search,04.json,days_off,10,241.9000,240.0000,7.2488,233,252,735.0000,32.9116
+Random Search,04.json,working_streaks,10,97.5000,97.0000,5.6026,89,105,735.0000,13.2653
+Random Search,04.json,complete_weekends,10,88.6000,88.0000,8.0581,74,102,735.0000,12.0544
+Random Search,04.json,same_shift_weekends,10,26.4000,25.5000,4.8120,21,35,735.0000,3.5918
+Random Search,04.json,shift_off,10,18.5000,17.5000,3.9511,12,25,735.0000,2.5170
+Random Search,04.json,unwanted_patterns,10,17.9000,17.5000,4.0675,12,27,735.0000,2.4354
+Random Search,04.json,free_streaks,10,1.8000,1.0000,2.1499,0,6,735.0000,0.2449
+Random Search,04.json,demand,10,0.0000,0.0000,0.0000,0,0,735.0000,0.0000
+VNS + Tabu,04.json,demand,10,149.9000,150.0000,6.9354,140,162,233.0000,64.3348
+VNS + Tabu,04.json,assignments,10,80.1000,80.0000,6.9354,68,90,233.0000,34.3777
+VNS + Tabu,04.json,days_off,10,2.5000,2.5000,0.8498,1,4,233.0000,1.0730
+VNS + Tabu,04.json,working_streaks,10,0.5000,0.0000,0.7071,0,2,233.0000,0.2146
+VNS + Tabu,04.json,complete_weekends,10,0.0000,0.0000,0.0000,0,0,233.0000,0.0000
+VNS + Tabu,04.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,233.0000,0.0000
+VNS + Tabu,04.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,233.0000,0.0000
+VNS + Tabu,04.json,shift_off,10,0.0000,0.0000,0.0000,0,0,233.0000,0.0000
+VNS + Tabu,04.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,233.0000,0.0000
+Genetic Algorithm,05.json,assignments,10,211.7000,211.0000,1.0593,211,214,601.9000,35.1720
+Genetic Algorithm,05.json,days_off,10,207.8000,210.5000,6.1065,196,213,601.9000,34.5240
+Genetic Algorithm,05.json,complete_weekends,10,69.0000,68.0000,8.4459,60,82,601.9000,11.4637
+Genetic Algorithm,05.json,working_streaks,10,59.2000,58.5000,6.8443,51,72,601.9000,9.8355
+Genetic Algorithm,05.json,same_shift_weekends,10,26.7000,26.0000,5.6578,21,40,601.9000,4.4360
+Genetic Algorithm,05.json,shift_off,10,16.4000,16.5000,1.8974,13,20,601.9000,2.7247
+Genetic Algorithm,05.json,unwanted_patterns,10,10.8000,10.0000,3.7357,6,17,601.9000,1.7943
+Genetic Algorithm,05.json,free_streaks,10,0.3000,0.0000,0.4830,0,1,601.9000,0.0498
+Genetic Algorithm,05.json,demand,10,0.0000,0.0000,0.0000,0,0,601.9000,0.0000
+Local Search,05.json,demand,10,151.3000,152.0000,4.7854,142,157,224.1000,67.5145
+Local Search,05.json,assignments,10,59.7000,59.0000,4.7854,54,69,224.1000,26.6399
+Local Search,05.json,days_off,10,10.5000,10.5000,2.7183,7,16,224.1000,4.6854
+Local Search,05.json,working_streaks,10,2.1000,1.0000,1.7288,0,5,224.1000,0.9371
+Local Search,05.json,complete_weekends,10,0.4000,0.0000,0.5164,0,1,224.1000,0.1785
+Local Search,05.json,shift_off,10,0.1000,0.0000,0.3162,0,1,224.1000,0.0446
+Local Search,05.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,224.1000,0.0000
+Local Search,05.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,224.1000,0.0000
+Local Search,05.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,224.1000,0.0000
+MILP - CBC,05.json,demand,3,188.0000,188.0000,0.0000,188,188,213.0000,88.2629
+MILP - CBC,05.json,assignments,3,23.0000,23.0000,0.0000,23,23,213.0000,10.7981
+MILP - CBC,05.json,days_off,3,2.0000,2.0000,0.0000,2,2,213.0000,0.9390
+MILP - CBC,05.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - CBC,05.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - CBC,05.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - CBC,05.json,shift_off,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - CBC,05.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - CBC,05.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - HiGHS,05.json,demand,3,203.0000,203.0000,0.0000,203,203,213.0000,95.3052
+MILP - HiGHS,05.json,assignments,3,8.0000,8.0000,0.0000,8,8,213.0000,3.7559
+MILP - HiGHS,05.json,days_off,3,2.0000,2.0000,0.0000,2,2,213.0000,0.9390
+MILP - HiGHS,05.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - HiGHS,05.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - HiGHS,05.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - HiGHS,05.json,shift_off,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - HiGHS,05.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - HiGHS,05.json,working_streaks,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - SCIP,05.json,demand,3,172.0000,172.0000,0.0000,172,172,213.0000,80.7512
+MILP - SCIP,05.json,assignments,3,39.0000,39.0000,0.0000,39,39,213.0000,18.3099
+MILP - SCIP,05.json,days_off,3,1.0000,1.0000,0.0000,1,1,213.0000,0.4695
+MILP - SCIP,05.json,working_streaks,3,1.0000,1.0000,0.0000,1,1,213.0000,0.4695
+MILP - SCIP,05.json,complete_weekends,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - SCIP,05.json,free_streaks,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - SCIP,05.json,same_shift_weekends,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - SCIP,05.json,shift_off,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+MILP - SCIP,05.json,unwanted_patterns,3,0.0000,0.0000,0.0000,0,0,213.0000,0.0000
+Random Search,05.json,days_off,10,248.7000,249.0000,5.9451,238,257,713.1000,34.8759
+Random Search,05.json,assignments,10,218.0000,218.0000,3.3333,214,223,713.1000,30.5707
+Random Search,05.json,working_streaks,10,95.7000,96.5000,3.9172,87,101,713.1000,13.4203
+Random Search,05.json,complete_weekends,10,86.4000,86.0000,4.7889,80,94,713.1000,12.1161
+Random Search,05.json,same_shift_weekends,10,25.2000,25.0000,2.8597,21,30,713.1000,3.5339
+Random Search,05.json,shift_off,10,21.6000,21.5000,2.9136,18,27,713.1000,3.0290
+Random Search,05.json,unwanted_patterns,10,15.9000,17.0000,2.9231,11,20,713.1000,2.2297
+Random Search,05.json,free_streaks,10,1.6000,2.0000,1.3499,0,4,713.1000,0.2244
+Random Search,05.json,demand,10,0.0000,0.0000,0.0000,0,0,713.1000,0.0000
+VNS + Tabu,05.json,demand,10,157.2000,156.0000,5.1381,149,166,213.4000,73.6645
+VNS + Tabu,05.json,assignments,10,53.8000,55.0000,5.1381,45,62,213.4000,25.2109
+VNS + Tabu,05.json,days_off,10,1.9000,2.0000,0.5676,1,3,213.4000,0.8903
+VNS + Tabu,05.json,working_streaks,10,0.5000,0.5000,0.5270,0,1,213.4000,0.2343
+VNS + Tabu,05.json,complete_weekends,10,0.0000,0.0000,0.0000,0,0,213.4000,0.0000
+VNS + Tabu,05.json,free_streaks,10,0.0000,0.0000,0.0000,0,0,213.4000,0.0000
+VNS + Tabu,05.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,213.4000,0.0000
+VNS + Tabu,05.json,shift_off,10,0.0000,0.0000,0.0000,0,0,213.4000,0.0000
+VNS + Tabu,05.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,213.4000,0.0000
+Genetic Algorithm,06.json,free_streaks,10,257.6000,256.0000,12.5892,235,277,756.3000,34.0606
+Genetic Algorithm,06.json,working_streaks,10,223.1000,226.0000,10.5351,209,241,756.3000,29.4989
+Genetic Algorithm,06.json,unwanted_patterns,10,107.6000,105.5000,8.1677,97,122,756.3000,14.2272
+Genetic Algorithm,06.json,assignments,10,69.4000,71.0000,9.5242,48,82,756.3000,9.1763
+Genetic Algorithm,06.json,complete_weekends,10,68.4000,69.0000,5.3166,58,76,756.3000,9.0440
+Genetic Algorithm,06.json,same_shift_weekends,10,30.2000,29.5000,2.8983,26,35,756.3000,3.9931
+Genetic Algorithm,06.json,days_off,10,0.0000,0.0000,0.0000,0,0,756.3000,0.0000
+Genetic Algorithm,06.json,demand,10,0.0000,0.0000,0.0000,0,0,756.3000,0.0000
+Genetic Algorithm,06.json,shift_off,10,0.0000,0.0000,0.0000,0,0,756.3000,0.0000
+Local Search,06.json,free_streaks,10,24.4000,25.0000,4.5753,15,32,72.3000,33.7483
+Local Search,06.json,demand,10,18.2000,18.5000,3.8816,12,25,72.3000,25.1729
+Local Search,06.json,working_streaks,10,15.8000,14.5000,2.9740,12,20,72.3000,21.8534
+Local Search,06.json,assignments,10,11.8000,12.5000,2.9364,7,15,72.3000,16.3209
+Local Search,06.json,unwanted_patterns,10,1.0000,1.0000,0.6667,0,2,72.3000,1.3831
+Local Search,06.json,complete_weekends,10,0.8000,0.5000,0.9189,0,2,72.3000,1.1065
+Local Search,06.json,same_shift_weekends,10,0.3000,0.0000,0.6749,0,2,72.3000,0.4149
+Local Search,06.json,days_off,10,0.0000,0.0000,0.0000,0,0,72.3000,0.0000
+Local Search,06.json,shift_off,10,0.0000,0.0000,0.0000,0,0,72.3000,0.0000
+MILP - CBC,06.json,demand,3,71.0000,71.0000,0.0000,71,71,190.0000,37.3684
+MILP - CBC,06.json,working_streaks,3,52.0000,52.0000,0.0000,52,52,190.0000,27.3684
+MILP - CBC,06.json,free_streaks,3,47.0000,47.0000,0.0000,47,47,190.0000,24.7368
+MILP - CBC,06.json,unwanted_patterns,3,7.0000,7.0000,0.0000,7,7,190.0000,3.6842
+MILP - CBC,06.json,assignments,3,5.0000,5.0000,0.0000,5,5,190.0000,2.6316
+MILP - CBC,06.json,same_shift_weekends,3,5.0000,5.0000,0.0000,5,5,190.0000,2.6316
+MILP - CBC,06.json,complete_weekends,3,3.0000,3.0000,0.0000,3,3,190.0000,1.5789
+MILP - CBC,06.json,days_off,3,0.0000,0.0000,0.0000,0,0,190.0000,0.0000
+MILP - CBC,06.json,shift_off,3,0.0000,0.0000,0.0000,0,0,190.0000,0.0000
+MILP - HiGHS,06.json,working_streaks,3,215.0000,215.0000,0.0000,215,215,670.0000,32.0896
+MILP - HiGHS,06.json,free_streaks,3,207.0000,207.0000,0.0000,207,207,670.0000,30.8955
+MILP - HiGHS,06.json,demand,3,95.0000,95.0000,0.0000,95,95,670.0000,14.1791
+MILP - HiGHS,06.json,assignments,3,50.0000,50.0000,0.0000,50,50,670.0000,7.4627
+MILP - HiGHS,06.json,unwanted_patterns,3,49.0000,49.0000,0.0000,49,49,670.0000,7.3134
+MILP - HiGHS,06.json,same_shift_weekends,3,29.0000,29.0000,0.0000,29,29,670.0000,4.3284
+MILP - HiGHS,06.json,complete_weekends,3,25.0000,25.0000,0.0000,25,25,670.0000,3.7313
+MILP - HiGHS,06.json,days_off,3,0.0000,0.0000,0.0000,0,0,670.0000,0.0000
+MILP - HiGHS,06.json,shift_off,3,0.0000,0.0000,0.0000,0,0,670.0000,0.0000
+MILP - SCIP,06.json,working_streaks,2,152.0000,152.0000,0.0000,152,152,530.0000,28.6792
+MILP - SCIP,06.json,free_streaks,2,124.0000,124.0000,0.0000,124,124,530.0000,23.3962
+MILP - SCIP,06.json,demand,2,112.0000,112.0000,0.0000,112,112,530.0000,21.1321
+MILP - SCIP,06.json,unwanted_patterns,2,62.0000,62.0000,0.0000,62,62,530.0000,11.6981
+MILP - SCIP,06.json,assignments,2,30.0000,30.0000,0.0000,30,30,530.0000,5.6604
+MILP - SCIP,06.json,same_shift_weekends,2,27.0000,27.0000,0.0000,27,27,530.0000,5.0943
+MILP - SCIP,06.json,complete_weekends,2,23.0000,23.0000,0.0000,23,23,530.0000,4.3396
+MILP - SCIP,06.json,days_off,2,0.0000,0.0000,0.0000,0,0,530.0000,0.0000
+MILP - SCIP,06.json,shift_off,2,0.0000,0.0000,0.0000,0,0,530.0000,0.0000
+Random Search,06.json,free_streaks,10,338.4000,336.0000,10.9767,323,357,957.9000,35.3273
+Random Search,06.json,working_streaks,10,317.0000,317.5000,7.5719,303,328,957.9000,33.0932
+Random Search,06.json,unwanted_patterns,10,106.8000,106.5000,8.3905,89,118,957.9000,11.1494
+Random Search,06.json,complete_weekends,10,86.6000,89.0000,9.7091,68,100,957.9000,9.0406
+Random Search,06.json,assignments,10,84.2000,82.0000,4.9621,78,93,957.9000,8.7901
+Random Search,06.json,same_shift_weekends,10,24.9000,26.5000,4.9989,16,31,957.9000,2.5994
+Random Search,06.json,days_off,10,0.0000,0.0000,0.0000,0,0,957.9000,0.0000
+Random Search,06.json,demand,10,0.0000,0.0000,0.0000,0,0,957.9000,0.0000
+Random Search,06.json,shift_off,10,0.0000,0.0000,0.0000,0,0,957.9000,0.0000
+VNS + Tabu,06.json,demand,10,13.1000,13.5000,1.6633,10,15,35.1000,37.3219
+VNS + Tabu,06.json,free_streaks,10,11.8000,11.0000,4.2635,6,20,35.1000,33.6182
+VNS + Tabu,06.json,assignments,10,5.9000,6.0000,1.5239,3,8,35.1000,16.8091
+VNS + Tabu,06.json,working_streaks,10,4.1000,4.0000,1.4491,2,6,35.1000,11.6809
+VNS + Tabu,06.json,complete_weekends,10,0.2000,0.0000,0.4216,0,1,35.1000,0.5698
+VNS + Tabu,06.json,days_off,10,0.0000,0.0000,0.0000,0,0,35.1000,0.0000
+VNS + Tabu,06.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,35.1000,0.0000
+VNS + Tabu,06.json,shift_off,10,0.0000,0.0000,0.0000,0,0,35.1000,0.0000
+VNS + Tabu,06.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,35.1000,0.0000
+Genetic Algorithm,07.json,free_streaks,10,240.0000,240.0000,15.5991,216,260,772.1000,31.0841
+Genetic Algorithm,07.json,working_streaks,10,230.2000,231.0000,9.8297,213,243,772.1000,29.8148
+Genetic Algorithm,07.json,unwanted_patterns,10,104.8000,104.5000,4.9396,96,114,772.1000,13.5734
+Genetic Algorithm,07.json,assignments,10,101.9000,100.5000,5.6853,94,112,772.1000,13.1978
+Genetic Algorithm,07.json,complete_weekends,10,66.8000,68.0000,6.8118,58,78,772.1000,8.6517
+Genetic Algorithm,07.json,same_shift_weekends,10,28.4000,28.0000,4.2999,23,36,772.1000,3.6783
+Genetic Algorithm,07.json,days_off,10,0.0000,0.0000,0.0000,0,0,772.1000,0.0000
+Genetic Algorithm,07.json,demand,10,0.0000,0.0000,0.0000,0,0,772.1000,0.0000
+Genetic Algorithm,07.json,shift_off,10,0.0000,0.0000,0.0000,0,0,772.1000,0.0000
+Local Search,07.json,demand,10,34.5000,35.5000,2.4608,30,37,97.4000,35.4209
+Local Search,07.json,assignments,10,26.3000,26.0000,2.4518,23,32,97.4000,27.0021
+Local Search,07.json,free_streaks,10,23.4000,22.5000,4.5753,18,32,97.4000,24.0246
+Local Search,07.json,working_streaks,10,11.0000,10.0000,3.0551,7,16,97.4000,11.2936
+Local Search,07.json,complete_weekends,10,1.0000,1.0000,0.9428,0,2,97.4000,1.0267
+Local Search,07.json,unwanted_patterns,10,0.9000,1.0000,0.9944,0,3,97.4000,0.9240
+Local Search,07.json,same_shift_weekends,10,0.3000,0.0000,0.6749,0,2,97.4000,0.3080
+Local Search,07.json,days_off,10,0.0000,0.0000,0.0000,0,0,97.4000,0.0000
+Local Search,07.json,shift_off,10,0.0000,0.0000,0.0000,0,0,97.4000,0.0000
+MILP - CBC,07.json,free_streaks,3,89.0000,89.0000,0.0000,89,89,315.0000,28.2540
+MILP - CBC,07.json,working_streaks,3,84.0000,84.0000,0.0000,84,84,315.0000,26.6667
+MILP - CBC,07.json,demand,3,68.0000,68.0000,0.0000,68,68,315.0000,21.5873
+MILP - CBC,07.json,unwanted_patterns,3,26.0000,26.0000,0.0000,26,26,315.0000,8.2540
+MILP - CBC,07.json,assignments,3,23.0000,23.0000,0.0000,23,23,315.0000,7.3016
+MILP - CBC,07.json,complete_weekends,3,19.0000,19.0000,0.0000,19,19,315.0000,6.0317
+MILP - CBC,07.json,same_shift_weekends,3,6.0000,6.0000,0.0000,6,6,315.0000,1.9048
+MILP - CBC,07.json,days_off,3,0.0000,0.0000,0.0000,0,0,315.0000,0.0000
+MILP - CBC,07.json,shift_off,3,0.0000,0.0000,0.0000,0,0,315.0000,0.0000
+MILP - HiGHS,07.json,demand,3,344.0000,344.0000,0.0000,344,344,642.0000,53.5826
+MILP - HiGHS,07.json,working_streaks,3,220.0000,220.0000,0.0000,220,220,642.0000,34.2679
+MILP - HiGHS,07.json,assignments,3,28.0000,28.0000,0.0000,28,28,642.0000,4.3614
+MILP - HiGHS,07.json,free_streaks,3,28.0000,28.0000,0.0000,28,28,642.0000,4.3614
+MILP - HiGHS,07.json,complete_weekends,3,9.0000,9.0000,0.0000,9,9,642.0000,1.4019
+MILP - HiGHS,07.json,unwanted_patterns,3,8.0000,8.0000,0.0000,8,8,642.0000,1.2461
+MILP - HiGHS,07.json,same_shift_weekends,3,5.0000,5.0000,0.0000,5,5,642.0000,0.7788
+MILP - HiGHS,07.json,days_off,3,0.0000,0.0000,0.0000,0,0,642.0000,0.0000
+MILP - HiGHS,07.json,shift_off,3,0.0000,0.0000,0.0000,0,0,642.0000,0.0000
+MILP - SCIP,07.json,working_streaks,3,129.0000,129.0000,0.0000,129,129,486.0000,26.5432
+MILP - SCIP,07.json,demand,3,128.0000,128.0000,0.0000,128,128,486.0000,26.3374
+MILP - SCIP,07.json,free_streaks,3,117.0000,117.0000,0.0000,117,117,486.0000,24.0741
+MILP - SCIP,07.json,unwanted_patterns,3,52.0000,52.0000,0.0000,52,52,486.0000,10.6996
+MILP - SCIP,07.json,assignments,3,25.0000,25.0000,0.0000,25,25,486.0000,5.1440
+MILP - SCIP,07.json,complete_weekends,3,18.0000,18.0000,0.0000,18,18,486.0000,3.7037
+MILP - SCIP,07.json,same_shift_weekends,3,17.0000,17.0000,0.0000,17,17,486.0000,3.4979
+MILP - SCIP,07.json,days_off,3,0.0000,0.0000,0.0000,0,0,486.0000,0.0000
+MILP - SCIP,07.json,shift_off,3,0.0000,0.0000,0.0000,0,0,486.0000,0.0000
+Random Search,07.json,free_streaks,10,336.0000,335.0000,11.0252,320,358,965.6000,34.7970
+Random Search,07.json,working_streaks,10,311.1000,313.5000,10.6401,286,321,965.6000,32.2183
+Random Search,07.json,assignments,10,108.7000,107.5000,8.3938,95,124,965.6000,11.2572
+Random Search,07.json,unwanted_patterns,10,101.7000,101.5000,6.3254,90,111,965.6000,10.5323
+Random Search,07.json,complete_weekends,10,85.4000,88.0000,6.3281,76,94,965.6000,8.8442
+Random Search,07.json,same_shift_weekends,10,22.7000,24.0000,3.9455,17,29,965.6000,2.3509
+Random Search,07.json,days_off,10,0.0000,0.0000,0.0000,0,0,965.6000,0.0000
+Random Search,07.json,demand,10,0.0000,0.0000,0.0000,0,0,965.6000,0.0000
+Random Search,07.json,shift_off,10,0.0000,0.0000,0.0000,0,0,965.6000,0.0000
+VNS + Tabu,07.json,demand,10,33.3000,33.0000,2.5841,30,38,66.9000,49.7758
+VNS + Tabu,07.json,assignments,10,17.8000,17.5000,3.3267,13,23,66.9000,26.6069
+VNS + Tabu,07.json,free_streaks,10,9.8000,8.0000,2.9740,7,15,66.9000,14.6487
+VNS + Tabu,07.json,working_streaks,10,6.0000,6.5000,2.2111,3,9,66.9000,8.9686
+VNS + Tabu,07.json,complete_weekends,10,0.0000,0.0000,0.0000,0,0,66.9000,0.0000
+VNS + Tabu,07.json,days_off,10,0.0000,0.0000,0.0000,0,0,66.9000,0.0000
+VNS + Tabu,07.json,same_shift_weekends,10,0.0000,0.0000,0.0000,0,0,66.9000,0.0000
+VNS + Tabu,07.json,shift_off,10,0.0000,0.0000,0.0000,0,0,66.9000,0.0000
+VNS + Tabu,07.json,unwanted_patterns,10,0.0000,0.0000,0.0000,0,0,66.9000,0.0000

@@ -1,0 +1,343 @@
+run_id,algorithm,instance,repetition,seed,objective,demand,assignments,working_streaks,free_streaks,complete_weekends,same_shift_weekends,unwanted_patterns,days_off,shift_off
+milp|scip|01.json|0,MILP - SCIP,01.json,0,2026,162.0000,112,39,0,1,2,0,0,8,0
+milp|cbc|01.json|0,MILP - CBC,01.json,0,2026,162.0000,125,30,0,0,1,0,0,6,0
+milp|highs|01.json|0,MILP - HiGHS,01.json,0,2026,162.0000,131,19,0,0,0,0,0,12,0
+metaheuristic|default|01.json|0,Local Search,01.json,0,2026,171.0000,79,71,2,0,1,0,0,18,0
+vns_tabu|default|01.json|0,VNS + Tabu,01.json,0,2026,163.0000,74,77,0,0,1,0,0,11,0
+random_search|default|01.json|0,Random Search,01.json,0,2026,638.0000,0,193,49,8,84,24,14,241,25
+genetic|default|01.json|0,Genetic Algorithm,01.json,0,2026,522.0000,0,165,28,1,70,27,11,204,16
+milp|scip|01.json|1,MILP - SCIP,01.json,1,2027,162.0000,112,39,0,1,2,0,0,8,0
+milp|cbc|01.json|1,MILP - CBC,01.json,1,2027,162.0000,125,30,0,0,1,0,0,6,0
+milp|highs|01.json|1,MILP - HiGHS,01.json,1,2027,162.0000,131,19,0,0,0,0,0,12,0
+metaheuristic|default|01.json|1,Local Search,01.json,1,2027,174.0000,66,84,0,0,0,0,0,24,0
+vns_tabu|default|01.json|1,VNS + Tabu,01.json,1,2027,162.0000,79,71,0,0,1,0,0,11,0
+random_search|default|01.json|1,Random Search,01.json,1,2027,624.0000,0,187,49,3,80,26,18,242,19
+genetic|default|01.json|1,Genetic Algorithm,01.json,1,2027,512.0000,0,155,24,1,70,27,10,213,12
+milp|scip|01.json|2,MILP - SCIP,01.json,2,2028,162.0000,112,39,0,1,2,0,0,8,0
+milp|cbc|01.json|2,MILP - CBC,01.json,2,2028,162.0000,125,30,0,0,1,0,0,6,0
+milp|highs|01.json|2,MILP - HiGHS,01.json,2,2028,162.0000,131,19,0,0,0,0,0,12,0
+metaheuristic|default|01.json|2,Local Search,01.json,2,2028,169.0000,78,72,0,0,0,0,0,19,0
+vns_tabu|default|01.json|2,VNS + Tabu,01.json,2,2028,163.0000,69,81,0,0,1,0,0,12,0
+random_search|default|01.json|2,Random Search,01.json,2,2028,637.0000,0,184,40,16,84,25,22,243,23
+genetic|default|01.json|2,Genetic Algorithm,01.json,2,2028,536.0000,0,163,29,0,70,25,8,225,16
+metaheuristic|default|01.json|3,Local Search,01.json,3,2029,173.0000,71,79,0,0,0,0,0,22,1
+vns_tabu|default|01.json|3,VNS + Tabu,01.json,3,2029,164.0000,79,71,0,1,1,0,0,12,0
+random_search|default|01.json|3,Random Search,01.json,3,2029,641.0000,0,195,45,2,78,27,19,253,22
+genetic|default|01.json|3,Genetic Algorithm,01.json,3,2029,533.0000,0,161,25,0,76,30,9,219,13
+metaheuristic|default|01.json|4,Local Search,01.json,4,2030,172.0000,84,66,1,0,3,0,0,18,0
+vns_tabu|default|01.json|4,VNS + Tabu,01.json,4,2030,163.0000,74,76,1,0,0,0,0,12,0
+random_search|default|01.json|4,Random Search,01.json,4,2030,636.0000,0,180,51,4,80,31,18,253,19
+genetic|default|01.json|4,Genetic Algorithm,01.json,4,2030,541.0000,0,176,22,2,64,31,11,219,16
+metaheuristic|default|01.json|5,Local Search,01.json,5,2031,171.0000,81,69,0,0,1,0,0,20,0
+vns_tabu|default|01.json|5,VNS + Tabu,01.json,5,2031,163.0000,81,69,0,0,0,0,0,13,0
+random_search|default|01.json|5,Random Search,01.json,5,2031,632.0000,0,190,47,8,76,31,16,243,21
+genetic|default|01.json|5,Genetic Algorithm,01.json,5,2031,545.0000,0,165,26,0,76,23,13,220,22
+metaheuristic|default|01.json|6,Local Search,01.json,6,2032,172.0000,76,74,0,0,0,0,0,22,0
+vns_tabu|default|01.json|6,VNS + Tabu,01.json,6,2032,162.0000,84,67,1,0,0,0,0,10,0
+random_search|default|01.json|6,Random Search,01.json,6,2032,634.0000,0,190,56,0,92,22,18,237,19
+genetic|default|01.json|6,Genetic Algorithm,01.json,6,2032,547.0000,0,170,26,0,64,33,10,225,19
+metaheuristic|default|01.json|7,Local Search,01.json,7,2033,173.0000,81,70,1,0,3,0,0,18,0
+vns_tabu|default|01.json|7,VNS + Tabu,01.json,7,2033,166.0000,77,73,0,0,0,0,0,16,0
+random_search|default|01.json|7,Random Search,01.json,7,2033,635.0000,0,191,46,8,84,26,19,244,17
+genetic|default|01.json|7,Genetic Algorithm,01.json,7,2033,520.0000,0,162,20,3,76,20,11,204,24
+metaheuristic|default|01.json|8,Local Search,01.json,8,2034,173.0000,82,68,0,0,3,0,0,20,0
+vns_tabu|default|01.json|8,VNS + Tabu,01.json,8,2034,163.0000,77,73,0,0,0,0,0,13,0
+random_search|default|01.json|8,Random Search,01.json,8,2034,636.0000,0,184,49,1,88,25,16,252,21
+genetic|default|01.json|8,Genetic Algorithm,01.json,8,2034,519.0000,0,160,24,0,60,25,13,218,19
+metaheuristic|default|01.json|9,Local Search,01.json,9,2035,176.0000,78,72,1,0,2,0,0,22,1
+vns_tabu|default|01.json|9,VNS + Tabu,01.json,9,2035,163.0000,79,72,1,0,0,0,0,11,0
+random_search|default|01.json|9,Random Search,01.json,9,2035,631.0000,0,180,54,0,74,34,20,252,17
+genetic|default|01.json|9,Genetic Algorithm,01.json,9,2035,498.0000,0,162,16,0,70,24,9,203,14
+milp|scip|02.json|0,MILP - SCIP,02.json,0,3026,185.0000,81,85,4,0,1,0,0,14,0
+milp|cbc|02.json|0,MILP - CBC,02.json,0,3026,185.0000,95,71,1,0,0,0,0,18,0
+milp|highs|02.json|0,MILP - HiGHS,02.json,0,3026,185.0000,104,57,0,0,0,0,0,24,0
+metaheuristic|default|02.json|0,Local Search,02.json,0,3026,195.0000,75,86,3,1,1,0,0,29,0
+vns_tabu|default|02.json|0,VNS + Tabu,02.json,0,3026,189.0000,78,82,1,0,0,0,0,28,0
+random_search|default|02.json|0,Random Search,02.json,0,3026,673.0000,0,199,74,4,94,20,16,247,19
+genetic|default|02.json|0,Genetic Algorithm,02.json,0,3026,575.0000,0,180,38,3,80,25,8,220,21
+milp|scip|02.json|1,MILP - SCIP,02.json,1,3027,185.0000,81,85,4,0,1,0,0,14,0
+milp|cbc|02.json|1,MILP - CBC,02.json,1,3027,185.0000,95,71,1,0,0,0,0,18,0
+milp|highs|02.json|1,MILP - HiGHS,02.json,1,3027,185.0000,104,57,0,0,0,0,0,24,0
+metaheuristic|default|02.json|1,Local Search,02.json,1,3027,197.0000,68,93,1,0,3,0,0,32,0
+vns_tabu|default|02.json|1,VNS + Tabu,02.json,1,3027,188.0000,66,94,3,0,1,0,0,24,0
+random_search|default|02.json|1,Random Search,02.json,1,3027,682.0000,0,198,82,3,98,21,15,248,17
+genetic|default|02.json|1,Genetic Algorithm,02.json,1,3027,593.0000,0,179,54,1,82,22,11,225,19
+milp|scip|02.json|2,MILP - SCIP,02.json,2,3028,185.0000,81,85,4,0,1,0,0,14,0
+milp|cbc|02.json|2,MILP - CBC,02.json,2,3028,185.0000,95,71,1,0,0,0,0,18,0
+milp|highs|02.json|2,MILP - HiGHS,02.json,2,3028,185.0000,104,57,0,0,0,0,0,24,0
+metaheuristic|default|02.json|2,Local Search,02.json,2,3028,194.0000,68,94,4,1,1,0,0,26,0
+vns_tabu|default|02.json|2,VNS + Tabu,02.json,2,3028,186.0000,68,92,1,0,1,0,0,24,0
+random_search|default|02.json|2,Random Search,02.json,2,3028,685.0000,0,192,81,4,104,16,16,252,20
+genetic|default|02.json|2,Genetic Algorithm,02.json,2,3028,575.0000,0,182,30,0,68,31,13,230,21
+metaheuristic|default|02.json|3,Local Search,02.json,3,3029,192.0000,60,104,0,1,0,0,0,27,0
+vns_tabu|default|02.json|3,VNS + Tabu,02.json,3,3029,185.0000,67,93,3,0,1,0,0,21,0
+random_search|default|02.json|3,Random Search,02.json,3,3029,683.0000,0,188,71,9,76,30,25,257,27
+genetic|default|02.json|3,Genetic Algorithm,02.json,3,3029,581.0000,0,178,36,1,80,24,14,230,18
+metaheuristic|default|02.json|4,Local Search,02.json,4,3030,192.0000,65,95,4,0,4,0,0,24,0
+vns_tabu|default|02.json|4,VNS + Tabu,02.json,4,3030,187.0000,67,93,1,0,2,0,0,24,0
+random_search|default|02.json|4,Random Search,02.json,4,3030,683.0000,0,198,62,8,98,20,14,261,22
+genetic|default|02.json|4,Genetic Algorithm,02.json,4,3030,576.0000,0,173,44,2,72,28,11,226,20
+metaheuristic|default|02.json|5,Local Search,02.json,5,3031,195.0000,69,91,2,1,0,0,0,32,0
+vns_tabu|default|02.json|5,VNS + Tabu,02.json,5,3031,188.0000,70,90,3,0,3,0,0,22,0
+random_search|default|02.json|5,Random Search,02.json,5,3031,678.0000,0,195,81,3,100,16,18,249,16
+genetic|default|02.json|5,Genetic Algorithm,02.json,5,3031,568.0000,0,179,37,0,84,27,12,216,13
+metaheuristic|default|02.json|6,Local Search,02.json,6,3032,195.0000,69,92,4,0,3,0,0,27,0
+vns_tabu|default|02.json|6,VNS + Tabu,02.json,6,3032,188.0000,70,90,2,0,0,0,0,26,0
+random_search|default|02.json|6,Random Search,02.json,6,3032,680.0000,0,189,78,1,94,24,19,255,20
+genetic|default|02.json|6,Genetic Algorithm,02.json,6,3032,583.0000,0,173,41,1,66,34,15,242,11
+metaheuristic|default|02.json|7,Local Search,02.json,7,3033,196.0000,65,96,1,0,1,0,0,33,0
+vns_tabu|default|02.json|7,VNS + Tabu,02.json,7,3033,187.0000,76,85,2,0,1,0,0,23,0
+random_search|default|02.json|7,Random Search,02.json,7,3033,672.0000,0,188,77,0,90,27,16,250,24
+genetic|default|02.json|7,Genetic Algorithm,02.json,7,3033,574.0000,0,174,51,4,76,28,11,209,21
+metaheuristic|default|02.json|8,Local Search,02.json,8,3034,192.0000,71,89,2,0,4,0,0,26,0
+vns_tabu|default|02.json|8,VNS + Tabu,02.json,8,3034,189.0000,77,84,3,0,1,0,0,24,0
+random_search|default|02.json|8,Random Search,02.json,8,3034,681.0000,0,183,91,0,100,19,22,246,20
+genetic|default|02.json|8,Genetic Algorithm,02.json,8,3034,566.0000,0,178,50,7,72,18,13,218,10
+metaheuristic|default|02.json|9,Local Search,02.json,9,3035,200.0000,68,92,6,0,2,0,0,32,0
+vns_tabu|default|02.json|9,VNS + Tabu,02.json,9,3035,190.0000,78,82,5,0,2,0,0,23,0
+random_search|default|02.json|9,Random Search,02.json,9,3035,675.0000,0,188,82,12,92,26,13,245,17
+genetic|default|02.json|9,Genetic Algorithm,02.json,9,3035,582.0000,0,184,47,0,82,23,12,218,16
+milp|scip|03.json|0,MILP - SCIP,03.json,0,4026,198.0000,124,73,0,0,0,0,0,1,0
+milp|cbc|03.json|0,MILP - CBC,03.json,0,4026,198.0000,191,5,0,0,1,0,0,1,0
+milp|highs|03.json|0,MILP - HiGHS,03.json,0,4026,198.0000,194,2,0,0,0,0,0,2,0
+metaheuristic|default|03.json|0,Local Search,03.json,0,4026,199.0000,118,77,0,0,0,0,0,4,0
+vns_tabu|default|03.json|0,VNS + Tabu,03.json,0,4026,199.0000,108,87,0,0,0,0,0,4,0
+random_search|default|03.json|0,Random Search,03.json,0,4026,627.0000,0,223,12,1,86,24,18,241,22
+genetic|default|03.json|0,Genetic Algorithm,03.json,0,4026,528.0000,0,200,5,0,74,27,5,202,15
+milp|scip|03.json|1,MILP - SCIP,03.json,1,4027,198.0000,124,73,0,0,0,0,0,1,0
+milp|cbc|03.json|1,MILP - CBC,03.json,1,4027,198.0000,191,5,0,0,1,0,0,1,0
+milp|highs|03.json|1,MILP - HiGHS,03.json,1,4027,198.0000,194,2,0,0,0,0,0,2,0
+metaheuristic|default|03.json|1,Local Search,03.json,1,4027,204.0000,109,86,0,0,0,0,0,9,0
+vns_tabu|default|03.json|1,VNS + Tabu,03.json,1,4027,199.0000,128,67,0,0,0,0,0,4,0
+random_search|default|03.json|1,Random Search,03.json,1,4027,629.0000,0,215,16,0,82,28,15,250,23
+genetic|default|03.json|1,Genetic Algorithm,03.json,1,4027,531.0000,0,197,2,0,74,22,14,202,20
+milp|scip|03.json|2,MILP - SCIP,03.json,2,4028,198.0000,124,73,0,0,0,0,0,1,0
+milp|cbc|03.json|2,MILP - CBC,03.json,2,4028,198.0000,191,5,0,0,1,0,0,1,0
+milp|highs|03.json|2,MILP - HiGHS,03.json,2,4028,198.0000,194,2,0,0,0,0,0,2,0
+metaheuristic|default|03.json|2,Local Search,03.json,2,4028,202.0000,104,91,0,0,0,0,0,7,0
+vns_tabu|default|03.json|2,VNS + Tabu,03.json,2,4028,198.0000,124,71,0,0,0,0,0,3,0
+random_search|default|03.json|2,Random Search,03.json,2,4028,625.0000,0,211,25,1,74,28,20,238,28
+genetic|default|03.json|2,Genetic Algorithm,03.json,2,4028,524.0000,0,198,4,0,66,26,6,212,12
+metaheuristic|default|03.json|3,Local Search,03.json,3,4029,203.0000,111,84,0,0,1,0,0,7,0
+vns_tabu|default|03.json|3,VNS + Tabu,03.json,3,4029,199.0000,118,77,0,0,1,0,0,3,0
+random_search|default|03.json|3,Random Search,03.json,3,4029,629.0000,0,211,25,0,82,29,16,247,19
+genetic|default|03.json|3,Genetic Algorithm,03.json,3,4029,541.0000,0,203,4,0,72,21,7,217,17
+metaheuristic|default|03.json|4,Local Search,03.json,4,4030,202.0000,103,92,0,0,0,0,0,7,0
+vns_tabu|default|03.json|4,VNS + Tabu,03.json,4,4030,198.0000,118,77,0,0,0,0,0,3,0
+random_search|default|03.json|4,Random Search,03.json,4,4030,623.0000,0,216,19,1,86,24,19,234,24
+genetic|default|03.json|4,Genetic Algorithm,03.json,4,4030,499.0000,0,199,2,0,68,21,8,185,16
+metaheuristic|default|03.json|5,Local Search,03.json,5,4031,203.0000,116,79,0,0,2,0,0,6,0
+vns_tabu|default|03.json|5,VNS + Tabu,03.json,5,4031,199.0000,115,80,0,0,0,0,0,4,0
+random_search|default|03.json|5,Random Search,03.json,5,4031,626.0000,0,210,13,3,92,27,14,250,17
+genetic|default|03.json|5,Genetic Algorithm,03.json,5,4031,526.0000,0,200,2,0,66,27,10,209,12
+metaheuristic|default|03.json|6,Local Search,03.json,6,4032,204.0000,111,84,0,0,0,0,0,9,0
+vns_tabu|default|03.json|6,VNS + Tabu,03.json,6,4032,199.0000,98,97,0,0,0,0,0,4,0
+random_search|default|03.json|6,Random Search,03.json,6,4032,627.0000,0,215,14,1,74,30,18,258,17
+genetic|default|03.json|6,Genetic Algorithm,03.json,6,4032,515.0000,0,197,4,0,56,33,10,199,16
+metaheuristic|default|03.json|7,Local Search,03.json,7,4033,204.0000,126,69,0,0,1,0,0,8,0
+vns_tabu|default|03.json|7,VNS + Tabu,03.json,7,4033,199.0000,124,71,0,0,0,0,0,4,0
+random_search|default|03.json|7,Random Search,03.json,7,4033,627.0000,0,217,19,0,72,31,16,252,20
+genetic|default|03.json|7,Genetic Algorithm,03.json,7,4033,529.0000,0,201,0,1,76,30,7,201,13
+metaheuristic|default|03.json|8,Local Search,03.json,8,4034,204.0000,120,75,0,0,0,0,0,9,0
+vns_tabu|default|03.json|8,VNS + Tabu,03.json,8,4034,200.0000,121,74,0,0,0,0,0,5,0
+random_search|default|03.json|8,Random Search,03.json,8,4034,628.0000,0,219,20,0,84,24,16,243,22
+genetic|default|03.json|8,Genetic Algorithm,03.json,8,4034,523.0000,0,198,2,0,66,22,7,213,15
+metaheuristic|default|03.json|9,Local Search,03.json,9,4035,202.0000,104,91,0,0,2,0,0,5,0
+vns_tabu|default|03.json|9,VNS + Tabu,03.json,9,4035,199.0000,118,77,0,0,0,0,0,4,0
+random_search|default|03.json|9,Random Search,03.json,9,4035,627.0000,0,229,16,0,100,12,8,241,21
+genetic|default|03.json|9,Genetic Algorithm,03.json,9,4035,508.0000,0,196,0,0,60,28,7,209,8
+milp|scip|04.json|0,MILP - SCIP,04.json,0,5026,232.0000,164,66,1,0,0,0,0,1,0
+milp|cbc|04.json|0,MILP - CBC,04.json,0,5026,232.0000,206,24,0,0,0,0,0,2,0
+milp|highs|04.json|0,MILP - HiGHS,04.json,0,5026,232.0000,206,24,0,0,0,0,0,2,0
+metaheuristic|default|04.json|0,Local Search,04.json,0,5026,246.0000,156,74,1,0,0,0,0,15,0
+vns_tabu|default|04.json|0,VNS + Tabu,04.json,0,5026,234.0000,151,79,0,0,0,0,0,4,0
+random_search|default|04.json|0,Random Search,04.json,0,5026,734.0000,0,239,96,4,102,25,17,236,15
+genetic|default|04.json|0,Genetic Algorithm,04.json,0,5026,629.0000,0,232,46,0,78,27,12,220,14
+milp|scip|04.json|1,MILP - SCIP,04.json,1,5027,232.0000,164,66,1,0,0,0,0,1,0
+milp|cbc|04.json|1,MILP - CBC,04.json,1,5027,232.0000,206,24,0,0,0,0,0,2,0
+milp|highs|04.json|1,MILP - HiGHS,04.json,1,5027,232.0000,206,24,0,0,0,0,0,2,0
+metaheuristic|default|04.json|1,Local Search,04.json,1,5027,246.0000,163,67,0,0,1,0,0,15,0
+vns_tabu|default|04.json|1,VNS + Tabu,04.json,1,5027,234.0000,158,72,1,0,0,0,0,3,0
+random_search|default|04.json|1,Random Search,04.json,1,5027,735.0000,0,247,89,2,96,22,21,237,21
+genetic|default|04.json|1,Genetic Algorithm,04.json,1,5027,638.0000,0,231,56,0,74,21,11,231,14
+milp|scip|04.json|2,MILP - SCIP,04.json,2,5028,232.0000,164,66,1,0,0,0,0,1,0
+milp|cbc|04.json|2,MILP - CBC,04.json,2,5028,232.0000,206,24,0,0,0,0,0,2,0
+milp|highs|04.json|2,MILP - HiGHS,04.json,2,5028,232.0000,206,24,0,0,0,0,0,2,0
+metaheuristic|default|04.json|2,Local Search,04.json,2,5028,240.0000,152,78,2,0,0,0,0,8,0
+vns_tabu|default|04.json|2,VNS + Tabu,04.json,2,5028,233.0000,155,75,0,0,0,0,0,3,0
+random_search|default|04.json|2,Random Search,04.json,2,5028,739.0000,0,238,105,0,88,23,27,242,16
+genetic|default|04.json|2,Genetic Algorithm,04.json,2,5028,629.0000,0,231,54,1,76,23,9,217,18
+metaheuristic|default|04.json|3,Local Search,04.json,3,5029,245.0000,151,79,3,0,3,0,0,9,0
+vns_tabu|default|04.json|3,VNS + Tabu,04.json,3,5029,232.0000,145,85,0,0,0,0,0,2,0
+random_search|default|04.json|3,Random Search,04.json,3,5029,736.0000,0,243,98,0,88,28,17,244,18
+genetic|default|04.json|3,Genetic Algorithm,04.json,3,5029,632.0000,0,231,58,2,76,25,10,212,18
+metaheuristic|default|04.json|4,Local Search,04.json,4,5030,243.0000,145,85,0,0,1,0,0,12,0
+vns_tabu|default|04.json|4,VNS + Tabu,04.json,4,5030,234.0000,162,68,1,0,0,0,0,3,0
+random_search|default|04.json|4,Random Search,04.json,4,5030,735.0000,0,248,101,3,80,33,18,235,17
+genetic|default|04.json|4,Genetic Algorithm,04.json,4,5030,615.0000,0,233,55,0,84,22,8,199,14
+metaheuristic|default|04.json|5,Local Search,04.json,5,5031,245.0000,146,84,0,0,0,0,0,15,0
+vns_tabu|default|04.json|5,VNS + Tabu,04.json,5,5031,233.0000,149,81,1,0,0,0,0,2,0
+random_search|default|04.json|5,Random Search,04.json,5,5031,736.0000,0,235,105,0,88,26,19,251,12
+genetic|default|04.json|5,Genetic Algorithm,04.json,5,5031,639.0000,0,231,60,0,72,30,14,213,19
+metaheuristic|default|04.json|6,Local Search,04.json,6,5032,240.0000,151,79,2,0,0,0,0,8,0
+vns_tabu|default|04.json|6,VNS + Tabu,04.json,6,5032,233.0000,144,86,0,0,0,0,0,3,0
+random_search|default|04.json|6,Random Search,04.json,6,5032,737.0000,0,242,101,6,74,35,18,238,23
+genetic|default|04.json|6,Genetic Algorithm,04.json,6,5032,596.0000,0,230,49,0,74,25,11,194,13
+metaheuristic|default|04.json|7,Local Search,04.json,7,5033,244.0000,158,72,2,0,0,0,0,12,0
+vns_tabu|default|04.json|7,VNS + Tabu,04.json,7,5033,233.0000,151,79,2,0,0,0,0,1,0
+random_search|default|04.json|7,Random Search,04.json,7,5033,739.0000,0,249,90,0,94,22,12,251,21
+genetic|default|04.json|7,Genetic Algorithm,04.json,7,5033,615.0000,0,230,52,0,76,26,10,206,15
+metaheuristic|default|04.json|8,Local Search,04.json,8,5034,246.0000,151,79,2,0,1,0,0,13,0
+vns_tabu|default|04.json|8,VNS + Tabu,04.json,8,5034,232.0000,140,90,0,0,0,0,0,2,0
+random_search|default|04.json|8,Random Search,04.json,8,5034,734.0000,0,240,96,0,84,21,16,252,25
+genetic|default|04.json|8,Genetic Algorithm,04.json,8,5034,630.0000,0,231,54,0,82,23,14,216,10
+metaheuristic|default|04.json|9,Local Search,04.json,9,5035,246.0000,156,74,1,0,1,0,0,14,0
+vns_tabu|default|04.json|9,VNS + Tabu,04.json,9,5035,232.0000,144,86,0,0,0,0,0,2,0
+random_search|default|04.json|9,Random Search,04.json,9,5035,725.0000,0,243,94,3,92,29,14,233,17
+genetic|default|04.json|9,Genetic Algorithm,04.json,9,5035,626.0000,0,232,58,1,74,20,9,220,12
+milp|scip|05.json|0,MILP - SCIP,05.json,0,6026,213.0000,172,39,1,0,0,0,0,1,0
+milp|cbc|05.json|0,MILP - CBC,05.json,0,6026,213.0000,188,23,0,0,0,0,0,2,0
+milp|highs|05.json|0,MILP - HiGHS,05.json,0,6026,213.0000,203,8,0,0,0,0,0,2,0
+metaheuristic|default|05.json|0,Local Search,05.json,0,6026,223.0000,149,62,1,0,0,0,0,11,0
+vns_tabu|default|05.json|0,VNS + Tabu,05.json,0,6026,213.0000,156,55,0,0,0,0,0,2,0
+random_search|default|05.json|0,Random Search,05.json,0,6026,711.0000,0,215,96,1,80,26,17,257,19
+genetic|default|05.json|0,Genetic Algorithm,05.json,0,6026,585.0000,0,212,58,0,60,22,10,205,18
+milp|scip|05.json|1,MILP - SCIP,05.json,1,6027,213.0000,172,39,1,0,0,0,0,1,0
+milp|cbc|05.json|1,MILP - CBC,05.json,1,6027,213.0000,188,23,0,0,0,0,0,2,0
+milp|highs|05.json|1,MILP - HiGHS,05.json,1,6027,213.0000,203,8,0,0,0,0,0,2,0
+metaheuristic|default|05.json|1,Local Search,05.json,1,6027,222.0000,155,56,1,0,0,0,0,10,0
+vns_tabu|default|05.json|1,VNS + Tabu,05.json,1,6027,213.0000,156,55,0,0,0,0,0,2,0
+random_search|default|05.json|1,Random Search,05.json,1,6027,713.0000,0,215,100,4,86,25,18,242,23
+genetic|default|05.json|1,Genetic Algorithm,05.json,1,6027,597.0000,0,212,52,1,74,26,6,211,15
+milp|scip|05.json|2,MILP - SCIP,05.json,2,6028,213.0000,172,39,1,0,0,0,0,1,0
+milp|cbc|05.json|2,MILP - CBC,05.json,2,6028,213.0000,188,23,0,0,0,0,0,2,0
+milp|highs|05.json|2,MILP - HiGHS,05.json,2,6028,213.0000,203,8,0,0,0,0,0,2,0
+metaheuristic|default|05.json|2,Local Search,05.json,2,6028,225.0000,151,60,0,0,1,0,0,13,0
+vns_tabu|default|05.json|2,VNS + Tabu,05.json,2,6028,213.0000,149,62,0,0,0,0,0,2,0
+random_search|default|05.json|2,Random Search,05.json,2,6028,717.0000,0,219,94,0,86,28,12,254,24
+genetic|default|05.json|2,Genetic Algorithm,05.json,2,6028,600.0000,0,211,66,0,72,28,14,196,13
+metaheuristic|default|05.json|3,Local Search,05.json,3,6029,224.0000,153,58,1,0,0,0,0,11,1
+vns_tabu|default|05.json|3,VNS + Tabu,05.json,3,6029,214.0000,154,57,0,0,0,0,0,3,0
+random_search|default|05.json|3,Random Search,05.json,3,6029,711.0000,0,219,101,2,92,25,16,238,18
+genetic|default|05.json|3,Genetic Algorithm,05.json,3,6029,614.0000,0,211,72,0,60,27,16,212,16
+metaheuristic|default|05.json|4,Local Search,05.json,4,6030,226.0000,157,54,5,0,1,0,0,9,0
+vns_tabu|default|05.json|4,VNS + Tabu,05.json,4,6030,213.0000,153,58,0,0,0,0,0,2,0
+random_search|default|05.json|4,Random Search,05.json,4,6030,712.0000,0,217,97,2,88,21,17,251,19
+genetic|default|05.json|4,Genetic Algorithm,05.json,4,6030,598.0000,0,214,51,1,60,40,17,198,17
+metaheuristic|default|05.json|5,Local Search,05.json,5,6031,223.0000,153,58,4,0,0,0,0,8,0
+vns_tabu|default|05.json|5,VNS + Tabu,05.json,5,6031,214.0000,164,47,1,0,0,0,0,2,0
+random_search|default|05.json|5,Random Search,05.json,5,6031,713.0000,0,214,97,2,82,24,17,250,27
+genetic|default|05.json|5,Genetic Algorithm,05.json,5,6031,595.0000,0,211,52,0,64,31,8,212,17
+metaheuristic|default|05.json|6,Local Search,05.json,6,6032,220.0000,146,65,1,0,0,0,0,8,0
+vns_tabu|default|05.json|6,VNS + Tabu,05.json,6,6032,213.0000,155,56,1,0,0,0,0,1,0
+random_search|default|05.json|6,Random Search,05.json,6,6032,712.0000,0,220,93,0,90,22,20,246,21
+genetic|default|05.json|6,Genetic Algorithm,05.json,6,6032,623.0000,0,211,65,0,82,21,11,213,20
+metaheuristic|default|05.json|7,Local Search,05.json,7,6033,228.0000,157,54,1,0,0,0,0,16,0
+vns_tabu|default|05.json|7,VNS + Tabu,05.json,7,6033,213.0000,159,52,1,0,0,0,0,1,0
+random_search|default|05.json|7,Random Search,05.json,7,6033,713.0000,0,223,87,2,86,23,13,255,24
+genetic|default|05.json|7,Genetic Algorithm,05.json,7,6033,598.0000,0,211,60,0,68,26,7,210,16
+metaheuristic|default|05.json|8,Local Search,05.json,8,6034,223.0000,142,69,4,0,1,0,0,7,0
+vns_tabu|default|05.json|8,VNS + Tabu,05.json,8,6034,214.0000,160,51,1,0,0,0,0,2,0
+random_search|default|05.json|8,Random Search,05.json,8,6034,712.0000,0,223,97,3,80,30,11,246,22
+genetic|default|05.json|8,Genetic Algorithm,05.json,8,6034,597.0000,0,211,57,1,68,25,9,211,15
+metaheuristic|default|05.json|9,Local Search,05.json,9,6035,227.0000,150,61,3,0,1,0,0,12,0
+vns_tabu|default|05.json|9,VNS + Tabu,05.json,9,6035,214.0000,166,45,1,0,0,0,0,2,0
+random_search|default|05.json|9,Random Search,05.json,9,6035,717.0000,0,215,95,0,94,28,18,248,19
+genetic|default|05.json|9,Genetic Algorithm,05.json,9,6035,612.0000,0,213,59,0,82,21,10,210,17
+milp|scip|06.json|0,MILP - SCIP,06.json,0,7026,530.0000,112,30,152,124,23,27,62,0,0
+milp|cbc|06.json|0,MILP - CBC,06.json,0,7026,190.0000,71,5,52,47,3,5,7,0,0
+milp|highs|06.json|0,MILP - HiGHS,06.json,0,7026,670.0000,95,50,215,207,25,29,49,0,0
+metaheuristic|default|06.json|0,Local Search,06.json,0,7026,64.0000,20,12,14,15,2,0,1,0,0
+vns_tabu|default|06.json|0,VNS + Tabu,06.json,0,7026,32.0000,14,5,5,8,0,0,0,0,0
+random_search|default|06.json|0,Random Search,06.json,0,7026,955.0000,0,93,315,338,72,31,106,0,0
+genetic|default|06.json|0,Genetic Algorithm,06.json,0,7026,751.0000,0,74,230,235,70,26,116,0,0
+milp|scip|06.json|1,MILP - SCIP,06.json,1,7027,530.0000,112,30,152,124,23,27,62,0,0
+milp|cbc|06.json|1,MILP - CBC,06.json,1,7027,190.0000,71,5,52,47,3,5,7,0,0
+milp|highs|06.json|1,MILP - HiGHS,06.json,1,7027,670.0000,95,50,215,207,25,29,49,0,0
+metaheuristic|default|06.json|1,Local Search,06.json,1,7027,70.0000,21,7,13,28,0,0,1,0,0
+vns_tabu|default|06.json|1,VNS + Tabu,06.json,1,7027,28.0000,13,7,2,6,0,0,0,0,0
+random_search|default|06.json|1,Random Search,06.json,1,7027,962.0000,0,79,320,333,88,29,113,0,0
+genetic|default|06.json|1,Genetic Algorithm,06.json,1,7027,768.0000,0,63,226,264,72,29,114,0,0
+milp|cbc|06.json|2,MILP - CBC,06.json,2,7028,190.0000,71,5,52,47,3,5,7,0,0
+milp|highs|06.json|2,MILP - HiGHS,06.json,2,7028,670.0000,95,50,215,207,25,29,49,0,0
+metaheuristic|default|06.json|2,Local Search,06.json,2,7028,72.0000,21,8,20,22,0,0,1,0,0
+vns_tabu|default|06.json|2,VNS + Tabu,06.json,2,7028,35.0000,14,7,2,12,0,0,0,0,0
+random_search|default|06.json|2,Random Search,06.json,2,7028,964.0000,0,81,311,350,90,28,104,0,0
+genetic|default|06.json|2,Genetic Algorithm,06.json,2,7028,742.0000,0,77,212,247,64,30,112,0,0
+metaheuristic|default|06.json|3,Local Search,06.json,3,7029,72.0000,20,9,19,22,0,2,0,0,0
+vns_tabu|default|06.json|3,VNS + Tabu,06.json,3,7029,36.0000,14,6,3,13,0,0,0,0,0
+random_search|default|06.json|3,Random Search,06.json,3,7029,965.0000,0,89,325,329,84,28,110,0,0
+genetic|default|06.json|3,Genetic Algorithm,06.json,3,7029,737.0000,0,66,226,250,58,35,102,0,0
+metaheuristic|default|06.json|4,Local Search,06.json,4,7030,81.0000,25,15,14,24,2,0,1,0,0
+vns_tabu|default|06.json|4,VNS + Tabu,06.json,4,7030,34.0000,12,6,6,9,1,0,0,0,0
+random_search|default|06.json|4,Random Search,06.json,4,7030,952.0000,0,82,323,350,92,16,89,0,0
+genetic|default|06.json|4,Genetic Algorithm,06.json,4,7030,782.0000,0,66,228,270,68,28,122,0,0
+metaheuristic|default|06.json|5,Local Search,06.json,5,7031,73.0000,14,14,17,27,1,0,0,0,0
+vns_tabu|default|06.json|5,VNS + Tabu,06.json,5,7031,42.0000,15,7,4,16,0,0,0,0,0
+random_search|default|06.json|5,Random Search,06.json,5,7031,957.0000,0,78,310,334,92,27,116,0,0
+genetic|default|06.json|5,Genetic Algorithm,06.json,5,7031,803.0000,0,82,241,269,70,34,107,0,0
+metaheuristic|default|06.json|6,Local Search,06.json,6,7032,79.0000,16,13,15,32,1,0,2,0,0
+vns_tabu|default|06.json|6,VNS + Tabu,06.json,6,7032,36.0000,11,6,4,15,0,0,0,0,0
+random_search|default|06.json|6,Random Search,06.json,6,7032,948.0000,0,87,328,323,68,24,118,0,0
+genetic|default|06.json|6,Genetic Algorithm,06.json,6,7032,738.0000,0,48,212,277,74,29,98,0,0
+metaheuristic|default|06.json|7,Local Search,06.json,7,7033,71.0000,17,14,12,26,0,0,2,0,0
+vns_tabu|default|06.json|7,VNS + Tabu,06.json,7,7033,33.0000,15,4,5,9,0,0,0,0,0
+random_search|default|06.json|7,Random Search,06.json,7,7033,959.0000,0,82,303,357,100,17,100,0,0
+genetic|default|06.json|7,Genetic Algorithm,06.json,7,7033,767.0000,0,69,232,258,76,28,104,0,0
+metaheuristic|default|06.json|8,Local Search,06.json,8,7034,67.0000,16,11,14,22,2,1,1,0,0
+vns_tabu|default|06.json|8,VNS + Tabu,06.json,8,7034,37.0000,13,8,6,10,0,0,0,0,0
+random_search|default|06.json|8,Random Search,06.json,8,7034,963.0000,0,82,317,341,92,26,105,0,0
+genetic|default|06.json|8,Genetic Algorithm,06.json,8,7034,740.0000,0,76,209,254,64,33,104,0,0
+metaheuristic|default|06.json|9,Local Search,06.json,9,7035,74.0000,12,15,20,26,0,0,1,0,0
+vns_tabu|default|06.json|9,VNS + Tabu,06.json,9,7035,38.0000,10,3,4,20,1,0,0,0,0
+random_search|default|06.json|9,Random Search,06.json,9,7035,954.0000,0,89,318,329,88,23,107,0,0
+genetic|default|06.json|9,Genetic Algorithm,06.json,9,7035,735.0000,0,73,215,252,68,30,97,0,0
+milp|scip|07.json|0,MILP - SCIP,07.json,0,8026,486.0000,128,25,129,117,18,17,52,0,0
+milp|cbc|07.json|0,MILP - CBC,07.json,0,8026,315.0000,68,23,84,89,19,6,26,0,0
+milp|highs|07.json|0,MILP - HiGHS,07.json,0,8026,642.0000,344,28,220,28,9,5,8,0,0
+metaheuristic|default|07.json|0,Local Search,07.json,0,8026,97.0000,36,26,7,26,2,0,0,0,0
+vns_tabu|default|07.json|0,VNS + Tabu,07.json,0,8026,63.0000,33,16,7,7,0,0,0,0,0
+random_search|default|07.json|0,Random Search,07.json,0,8026,966.0000,0,115,308,336,78,26,103,0,0
+genetic|default|07.json|0,Genetic Algorithm,07.json,0,8026,751.0000,0,98,242,228,58,23,102,0,0
+milp|scip|07.json|1,MILP - SCIP,07.json,1,8027,486.0000,128,25,129,117,18,17,52,0,0
+milp|cbc|07.json|1,MILP - CBC,07.json,1,8027,315.0000,68,23,84,89,19,6,26,0,0
+milp|highs|07.json|1,MILP - HiGHS,07.json,1,8027,642.0000,344,28,220,28,9,5,8,0,0
+metaheuristic|default|07.json|1,Local Search,07.json,1,8027,93.0000,37,26,8,19,0,0,3,0,0
+vns_tabu|default|07.json|1,VNS + Tabu,07.json,1,8027,69.0000,33,18,3,15,0,0,0,0,0
+random_search|default|07.json|1,Random Search,07.json,1,8027,950.0000,0,107,321,320,88,24,90,0,0
+genetic|default|07.json|1,Genetic Algorithm,07.json,1,8027,779.0000,0,105,236,231,58,35,114,0,0
+milp|scip|07.json|2,MILP - SCIP,07.json,2,8028,486.0000,128,25,129,117,18,17,52,0,0
+milp|cbc|07.json|2,MILP - CBC,07.json,2,8028,315.0000,68,23,84,89,19,6,26,0,0
+milp|highs|07.json|2,MILP - HiGHS,07.json,2,8028,642.0000,344,28,220,28,9,5,8,0,0
+metaheuristic|default|07.json|2,Local Search,07.json,2,8028,97.0000,37,25,10,21,1,2,1,0,0
+vns_tabu|default|07.json|2,VNS + Tabu,07.json,2,8028,68.0000,32,17,7,12,0,0,0,0,0
+random_search|default|07.json|2,Random Search,07.json,2,8028,971.0000,0,107,320,334,90,18,102,0,0
+genetic|default|07.json|2,Genetic Algorithm,07.json,2,8028,775.0000,0,99,223,242,74,27,110,0,0
+metaheuristic|default|07.json|3,Local Search,07.json,3,8029,97.0000,36,23,16,19,2,0,1,0,0
+vns_tabu|default|07.json|3,VNS + Tabu,07.json,3,8029,66.0000,31,23,5,7,0,0,0,0,0
+random_search|default|07.json|3,Random Search,07.json,3,8029,979.0000,0,111,309,358,88,19,94,0,0
+genetic|default|07.json|3,Genetic Algorithm,07.json,3,8029,742.0000,0,96,213,238,72,27,96,0,0
+metaheuristic|default|07.json|4,Local Search,07.json,4,8030,90.0000,34,26,9,21,0,0,0,0,0
+vns_tabu|default|07.json|4,VNS + Tabu,07.json,4,8030,66.0000,36,18,4,8,0,0,0,0,0
+random_search|default|07.json|4,Random Search,07.json,4,8030,972.0000,0,99,318,344,90,20,101,0,0
+genetic|default|07.json|4,Genetic Algorithm,07.json,4,8030,793.0000,0,108,231,254,64,29,107,0,0
+metaheuristic|default|07.json|5,Local Search,07.json,5,8031,107.0000,33,32,13,28,1,0,0,0,0
+vns_tabu|default|07.json|5,VNS + Tabu,07.json,5,8031,69.0000,31,21,9,8,0,0,0,0,0
+random_search|default|07.json|5,Random Search,07.json,5,8031,988.0000,0,116,304,342,90,25,111,0,0
+genetic|default|07.json|5,Genetic Algorithm,07.json,5,8031,741.0000,0,106,218,216,60,36,105,0,0
+metaheuristic|default|07.json|6,Local Search,07.json,6,8032,95.0000,36,28,9,18,2,1,1,0,0
+vns_tabu|default|07.json|6,VNS + Tabu,07.json,6,8032,67.0000,36,14,9,8,0,0,0,0,0
+random_search|default|07.json|6,Random Search,07.json,6,8032,943.0000,0,124,286,326,76,25,106,0,0
+genetic|default|07.json|6,Genetic Algorithm,07.json,6,8032,757.0000,0,100,236,222,68,29,102,0,0
+metaheuristic|default|07.json|7,Local Search,07.json,7,8033,100.0000,35,24,15,24,0,0,2,0,0
+vns_tabu|default|07.json|7,VNS + Tabu,07.json,7,8033,69.0000,33,22,6,8,0,0,0,0,0
+random_search|default|07.json|7,Random Search,07.json,7,8033,968.0000,0,105,318,334,82,29,100,0,0
+genetic|default|07.json|7,Genetic Algorithm,07.json,7,8033,785.0000,0,101,231,259,68,24,102,0,0
+metaheuristic|default|07.json|8,Local Search,07.json,8,8034,96.0000,31,26,10,26,2,0,1,0,0
+vns_tabu|default|07.json|8,VNS + Tabu,07.json,8,8034,65.0000,38,13,3,11,0,0,0,0,0
+random_search|default|07.json|8,Random Search,07.json,8,8034,957.0000,0,95,309,341,94,17,101,0,0
+genetic|default|07.json|8,Genetic Algorithm,07.json,8,8034,812.0000,0,112,229,260,78,29,104,0,0
+metaheuristic|default|07.json|9,Local Search,07.json,9,8035,102.0000,30,27,13,32,0,0,0,0,0
+vns_tabu|default|07.json|9,VNS + Tabu,07.json,9,8035,67.0000,30,16,7,14,0,0,0,0,0
+random_search|default|07.json|9,Random Search,07.json,9,8035,962.0000,0,108,318,325,78,24,109,0,0
+genetic|default|07.json|9,Genetic Algorithm,07.json,9,8035,786.0000,0,94,243,250,68,25,106,0,0

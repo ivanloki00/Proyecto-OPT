@@ -433,6 +433,82 @@ Configuration & Instance 01 & Instance 06 \\
 """)
 
 
+def table_tuning():
+    """Selección de operadores y búsqueda aleatoria de la VNS (experiments_metaheuristic --stage tuning)."""
+    path = ROOT / "experimentos" / "resultados_tuning_vns.jsonl"
+    if not path.is_file():
+        print("  (sin resultados_tuning_vns.jsonl: se omite tab_tuning)")
+        return
+    records = [r for r in load(path) if r["method"] == "vns_tabu"]
+    data = defaultdict(lambda: defaultdict(list))
+    params = {}
+    for r in records:
+        data[r["config"]][r["instance"][:2]].append(r)
+        params[r["config"]] = r["params"]
+    instances = sorted({i for per in data.values() for i in per})
+    complete = [c for c in data if all(len(data[c][i]) == 3 for i in instances)]
+    if len(complete) < 3:
+        print("  (tuning incompleto: se omite tab_tuning)")
+        return
+    sub = {c: data[c] for c in complete}
+    # Rango medio y pruebas sobre bloques (instancia, repetición).
+    rows = []
+    for inst in instances:
+        for rep in range(3):
+            rows.append([objective(next(r for r in sub[c][inst] if r["repetition"] == rep)) for c in complete])
+    rows = finite(rows)
+    mean_rank = {c: statistics.fmean(stats.rankdata(row)[k] for row in rows) for k, c in enumerate(complete)}
+    chi2, p = stats.friedmanchisquare(*zip(*rows))
+    best = min(complete, key=mean_rank.get)
+    cols = dict(zip(complete, zip(*rows)))
+    raw = sorted(((c, 1.0 if cols[c] == cols[best] else stats.wilcoxon(cols[best], cols[c]).pvalue)
+                  for c in complete if c != best), key=lambda t: t[1])
+    holm, running = {}, 0.0
+    for k, (c, pv) in enumerate(raw):
+        running = max(running, min(1.0, (len(raw) - k) * pv))
+        holm[c] = running
+    short = {"cand_size": "c", "ls_patience": "pat", "tenure_min": "t_{min}", "tenure_max": "t_{max}",
+             "shake_moves": "sh", "restart_after": "rst", "kick_moves": "kick"}
+
+    def describe(config):
+        values = params[config]
+        if not values:
+            return "default"
+        if "neighborhood_weights" in values:
+            w = ",".join(f"{x:g}" for x in values["neighborhood_weights"])
+            return f"weights ({w})"
+        return ", ".join(f"${short.get(k, k)}={v}$" for k, v in values.items())
+
+    lines = []
+    for c in sorted(complete, key=mean_rank.get):
+        means = " & ".join(f"{mean_obj(sub[c][i]):.1f}" for i in instances)
+        p_text = "--" if c == best else fmt_p(holm[c], r"p_{\mathrm{H}}").replace("$", "")
+        p_text = p_text if c == best else f"${p_text.split('=')[1]}$"
+        name = c.replace("_", r"\_")
+        lines.append(f"\\texttt{{{name}}} & {describe(c)} & {means} & {mean_rank[c]:.2f} & {p_text} \\\\")
+    header = " & ".join(instances)
+    write("tab_tuning.tex", rf"""% Generado por make_assets.py: no editar a mano.
+\begin{{table*}}[t]
+\centering
+\caption{{Tuning of VNS-Tabu: operator selection (neighbourhood weights for cell, swap\_day,
+row\_swap, block\_swap) and random search of hyperparameters ($c$: candidates, pat: tabu
+patience, $t$: tenure range, sh: shaking moves, rst: cycles before restart, kick: restart
+moves). Mean objective over 3 runs of 120\,s on instances {' and '.join(instances)}; mean rank over
+the {len(rows)} paired blocks. Friedman: $\chi^2={chi2:.1f}$, {fmt_p(p)}. Last column:
+Wilcoxon of the best configuration against each other one, Holm-adjusted.}}
+\label{{tab:tuning}}
+\footnotesize
+\begin{{tabular}}{{@{{}}llrrrr@{{}}}}
+\toprule
+Config. & Parameters & {header} & Mean rank & $p_{{\mathrm{{H}}}}$ \\
+\midrule
+{chr(10).join(lines)}
+\bottomrule
+\end{{tabular}}
+\end{{table*}}
+""")
+
+
 # ----------------------------------------------------------------------
 # Figuras
 # ----------------------------------------------------------------------
@@ -611,6 +687,7 @@ def main():
     table_metaheuristics(data)
     table_tests(data, solver_test)
     table_sensitivity()
+    table_tuning()
     print("Figuras:")
     figure_rpd(data)
     figure_penalties(data)

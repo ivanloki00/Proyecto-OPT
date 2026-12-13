@@ -1,9 +1,9 @@
 """Formulación y pruebas de patrones y peticiones (S7, S8 y S9).
 
-Desde la raíz del repositorio: python -B Issues-Camilo/tarea14_patrones_peticiones.py
+Desde la raíz del repositorio: python -B docs/historico/issues_camilo/tarea14_patrones_peticiones.py
 Requiere OR-Tools con SCIP.
 
-Formulación usada en files/milp.py
+Formulación usada en src/milp.py
 ---------------------------------
 Sea x[n,d,s] la variable binaria de asignación de un turno permitido.
 La unicidad diaria hace que w[n,d] = sum_s x[n,d,s] valga 0 o 1. Para

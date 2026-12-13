@@ -1,13 +1,13 @@
 """Formulación y pruebas de las rachas de trabajo (S3) y descanso (S4).
 
-Desde la raíz del repositorio: python -B Issues-Camilo/tarea12_rachas.py
+Desde la raíz del repositorio: python -B docs/historico/issues_camilo/tarea12_rachas.py
 Requiere OR-Tools con SCIP. Se reutiliza la instancia sintética disponible en
-files/test_schedule_evaluator.py. Las expectativas se calculan a mano y se
+src/test_schedule_evaluator.py. Las expectativas se calculan a mano y se
 comprueban también con el evaluador común. Los casos de referencia del issue
-#11 se verifican además en files/test_milp_hand_cases.py, que compara ambas
+#11 se verifican además en src/test_milp_hand_cases.py, que compara ambas
 familias de rachas por separado.
 
-Formulación usada en files/milp.py
+Formulación usada en src/milp.py
 ---------------------------------
 Para cada persona n y día d = 0, ..., D-1, w[n,d] es la suma de las
 variables binarias x[n,d,s] de los turnos s para los que está cualificada.
@@ -42,7 +42,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "files"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
 from milp import MILP
 from schedule_evaluator import OFF, evaluate_schedule

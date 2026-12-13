@@ -138,7 +138,7 @@ Medido construyendo el modelo de `main` (`_build_model`) sin resolverlo:
 | Indicadores de racha (trabajo + descanso) | 1 469 + 1 065 | 3 510 + 3 515 |
 | Indicadores de patrón | 2 597 | 8 266 |
 
-  Esto cuadra con los resultados de `Issues-Camilo/resultados-tarea15.jsonl` (SCIP, 120 s, modelo anterior a la compactación):
+  Esto cuadra con los resultados de `docs/historico/issues_camilo/resultados-tarea15.jsonl` (SCIP, 120 s, modelo anterior a la compactación):
   - 01, 03, 04 y 05 llegan al óptimo.
   - 02 no cierra el gap.
   - 06 y 07 dan objetivos de unas 4 veces más (777 y 796 frente a 160–230).
@@ -164,14 +164,14 @@ Medido construyendo el modelo de `main` (`_build_model`) sin resolverlo:
 
 La función objetivo se reimplementa **dentro** de cada metaheurística, porque el torneo no permite importar el evaluador. Hay que saber dónde está cada término.
 
-| Regla | LS (`metaheuristica_local_search/metaheuristic.py`) | VNS + tabú (`metaheuristica_vns_tabu/metaheuristic.py`) |
+| Regla | LS (`metaheuristicas/local_search/metaheuristic.py`) | VNS + tabú (`metaheuristicas/vns_tabu/metaheuristic.py`) |
 |---|---|---|
 | H0 | `_options[n]` solo contiene turnos cualificados y `_apply_move` rechaza los demás | `_opts[n]`, `_q[n][s]` |
 | H1 | por representación: una celda = un turno | por representación: matriz de enteros, 0 = OFF |
 | H2 | construcción con matching (`_construct_initial_schedule`); `_apply_move` **repara** con una reserva libre cualificada y, si no hay, rechaza el movimiento | construcción con caminos aumentantes (`_construct`); `_evaluate` devuelve `None` si algún contador `_cnt[s][d]` baja de 1 |
 | S1 | `_evaluate_schedule` (recalcula **todo** el horario) | contadores `_cnt` y delta incremental en `_evaluate` |
 | S2–S9 | `_evaluate_schedule` y su `_streak_deviation` | `_row_cost(n, row)`: coste por fila, recalculado solo para las filas que cambian |
-| Test frente al evaluador común | `test_metaheuristic.py` (ojo: tests desfasados, ver §8) | `metaheuristica_vns_tabu/tester.py` |
+| Test frente al evaluador común | `test_metaheuristic.py` (ojo: tests desfasados, ver §8) | `metaheuristicas/vns_tabu/tester.py` |
 
 ---
 
@@ -179,7 +179,7 @@ La función objetivo se reimplementa **dentro** de cada metaheurística, porque 
 
 1. **S8 con índices negativos.** El evaluador y el MILP tratan un día negativo como índice de Python (cuenta desde el final de la fila; lo cubre `test_negative_day_wraps_to_the_end_of_the_row`). La VNS **filtra** `0 ≤ d < D`. Solo difiere con datos malformados, y las 7 instancias no los tienen.
 2. **La LS evalúa el horario completo en cada iteración**, con un coste de $O(N\cdot D)$. La VNS es incremental. Es la principal razón de rendimiento entre las dos.
-3. **Tests de `metaheuristica_local_search/`** referencian módulos de una versión anterior (`initial_solution.py`, `LocalSearch`…). Hay que arreglarlos o quitarlos antes de congelar (#32).
+3. **Tests de `metaheuristicas/local_search/`** referencian módulos de una versión anterior (`initial_solution.py`, `LocalSearch`…). Hay que arreglarlos o quitarlos antes de congelar (#32).
 4. **El modelo no informa del tamaño en tiempo de ejecución.** La tabla del §5 se generó aparte. Si se quiere en el JSONL, basta con guardar `solver.NumVariables()` y `solver.NumConstraints()` en `run`.
 5. **Pesos.** Todas las penalizaciones pesan 1 porque así lo define el enunciado. No hay ponderación propia que justificar.
 

@@ -21,27 +21,27 @@ Una ficha por parámetro configurable: dónde está, valor por defecto, qué hac
 
 | Constante | Valor | Origen |
 |---|---|---|
-| Tiempo por ejecución | 120 s, lectura incluida | Enunciado. `MAX_RUN_SECONDS` en `files/milp.py` |
+| Tiempo por ejecución | 120 s, lectura incluida | Enunciado. `MAX_RUN_SECONDS` en `src/milp.py` |
 | Hilos | 1 | Enunciado (sin paralelismo). `SetNumThreads(1)` |
 | Pesos de las 9 penalizaciones | 1 | Enunciado. `_set_objective` |
 | Fin de semana | días 5–6 de cada semana | `weekend_pairs`: el horizonte empieza en lunes |
 
 ---
 
-## 2. MILP (`files/milp.py`)
+## 2. MILP (`src/milp.py`)
 
 | Parámetro | Defecto | Rango probado | Efecto | Evidencia |
 |---|---|---|---|---|
-| `solver_type` | `"SCIP"` | SCIP, CBC, HiGHS (`files/protocol.py`, 3 repeticiones) | Cambia la potencia de ramificación y los cortes. HiGHS necesita un camino especial para respetar el tiempo. | **Pendiente** del benchmark. Hasta ahora solo hay SCIP en las 7 instancias (`Issues-Camilo/resultados-tarea15.jsonl`). |
+| `solver_type` | `"SCIP"` | SCIP, CBC, HiGHS (`src/protocol.py`, 3 repeticiones) | Cambia la potencia de ramificación y los cortes. HiGHS necesita un camino especial para respetar el tiempo. | **Pendiente** del benchmark. Hasta ahora solo hay SCIP en las 7 instancias (`docs/historico/issues_camilo/resultados-tarea15.jsonl`). |
 | Reserva de tiempo | SCIP/CBC: min(1 s, 5 %). HiGHS: min(3 s, 15 %) | — | Deja margen para extraer y validar la solución antes de los 120 s. Si es demasiado pequeña, se pierde la solución por pasarse de plazo. | **Débil/diagnóstica.** El margen se amplió tras un TIMEOUT que reportó Isaac y reprodujo Sergio (QA #19, commits `ac4b482` y `809a23b`). |
 
 **Por qué SCIP por defecto:** es el solver MIP gratuito más fuerte de los que trae OR-Tools y respeta `SetTimeLimit`. Hay que confirmarlo con la comparación de los 3 solvers.
 
 ---
 
-## 3. VNS + búsqueda tabú (`metaheuristica_vns_tabu/metaheuristic.py`)
+## 3. VNS + búsqueda tabú (`metaheuristicas/vns_tabu/metaheuristic.py`)
 
-La evidencia detallada está en `metaheuristica_vns_tabu/PARAMETROS.md`.
+La evidencia detallada está en `metaheuristicas/vns_tabu/PARAMETROS.md`.
 
 > **Limitación de esa evidencia:**
 > - Se obtuvo con **2 instancias sintéticas** (no las 7 oficiales), 3 semillas y 6–15 s, no 120 s.
@@ -71,9 +71,9 @@ La evidencia detallada está en `metaheuristica_vns_tabu/PARAMETROS.md`.
 
 ---
 
-## 4. Búsqueda local (`metaheuristica_local_search/metaheuristic.py`)
+## 4. Búsqueda local (`metaheuristicas/local_search/metaheuristic.py`)
 
-La evidencia está en `metaheuristica_local_search/exploration_results.csv`. La tabla da la media de 3 semillas a **5 s** en las instancias 01, 04 y 06 (menor es mejor):
+La evidencia está en `metaheuristicas/local_search/exploration_results.csv`. La tabla da la media de 3 semillas a **5 s** en las instancias 01, 04 y 06 (menor es mejor):
 
 | Config. | 01 | 04 | 06 |
 |---|---|---|---|
@@ -105,11 +105,11 @@ La evidencia está en `metaheuristica_local_search/exploration_results.csv`. La 
 
 ---
 
-## 5. Baselines (`baselines_rs_ga/`): parámetros fijados por el enunciado
+## 5. Baselines (`metaheuristicas/baselines_rs_ga/`): parámetros fijados por el enunciado
 
 | Método | Parámetro | Valor | Origen |
 |---|---|---|---|
-| GA | población | 30 | `baselines_rs_ga/README.md` |
+| GA | población | 30 | `metaheuristicas/baselines_rs_ga/README.md` |
 | GA | selección | torneo binario, 10 padres | enunciado |
 | GA | cruce | un punto por fila de enfermera, p = 0,7 | enunciado |
 | GA | mutación | p = 0,2 por hijo, 0,05 por gen | enunciado |
@@ -120,7 +120,7 @@ No se ajustan: son la referencia que hay que batir.
 
 ---
 
-## 6. Protocolo experimental (`files/protocol.py`)
+## 6. Protocolo experimental (`src/protocol.py`)
 
 | Elemento | Valor | Justificación |
 |---|---|---|

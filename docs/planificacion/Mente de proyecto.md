@@ -106,19 +106,19 @@
 - Se revisaron en el notebook los requisitos de *Work Quality*: implementación funcional y documentada, diseño detallado, experimentos replicables, análisis estadístico, resultados explicados y conclusiones.
 - Se analizaron las prácticas del curso: Laboratorio 1 cubre OR-Tools, variables, restricciones, objetivos y resolución; Laboratorio 2 cubre tiempos, parámetros y comparación experimental; el Laboratorio 3 cubre la construcción automatizada de modelos MILP.
 - Se decidió priorizar una solución basada en los contenidos del curso para maximizar comprensión, capacidad de defensa y fiabilidad.
-- Se implementó `files/schedule_evaluator.py`, que separa las dos restricciones duras de las nueve penalizaciones blandas y devuelve el desglose del objetivo.
-- Se añadieron cuatro pruebas unitarias en `files/test_schedule_evaluator.py` para horarios ideales, habilidades/cobertura, penalizaciones y dimensiones inválidas.
+- Se implementó `src/schedule_evaluator.py`, que separa las dos restricciones duras de las nueve penalizaciones blandas y devuelve el desglose del objetivo.
+- Se añadieron cuatro pruebas unitarias en `src/test_schedule_evaluator.py` para horarios ideales, habilidades/cobertura, penalizaciones y dimensiones inválidas.
 - Se validó el evaluador contra `instances/01.json` usando un horario completamente libre: se detectó correctamente como infactible y devolvió 140 violaciones.
-- Se implementó el MILP-0 en `files/milp.py` con lectura JSON, variables binarias podadas por habilidad, cobertura mínima, unicidad diaria y extracción en formato de torneo.
+- Se implementó el MILP-0 en `src/milp.py` con lectura JSON, variables binarias podadas por habilidad, cobertura mínima, unicidad diaria y extracción en formato de torneo.
 - El MILP-0 fue validado como factible y sin violaciones duras en `instances/01.json`, `instances/06.json` e `instances/07.json`; obtuvo objetivos informativos de 3931, 3362 y 3552 usando el evaluador común.
-- Se amplió `files/milp.py` a MILP-1 con variables de desviación absoluta de demanda y desviaciones bajo/sobre el rango de asignaciones.
+- Se amplió `src/milp.py` a MILP-1 con variables de desviación absoluta de demanda y desviaciones bajo/sobre el rango de asignaciones.
 - El objetivo oficial del solver coincide con `demand + assignments` del evaluador común en las siete instancias: 150, 160, 195, 230, 211, 0 y 27.
 - Las siete soluciones MILP-1 son factibles y no tienen violaciones duras.
 - Las cuatro pruebas unitarias del evaluador y la compilación de los módulos modificados pasan correctamente.
 - Se creó `Borrador de informe.md` como base para documentar el problema, el enfoque, la implementación, las pruebas, las justificaciones y las limitaciones.
 - Se añadieron comentarios visuales en los tres archivos Python generados para facilitar la lectura y la defensa técnica.
-- Se ampliaron los comentarios y las cadenas de documentación de `files/milp.py` para explicar el propósito de cada operación relevante, la formulación de las restricciones y la extracción de la solución.
-- Se ampliaron también los comentarios y las cadenas de documentación de `files/schedule_evaluator.py` y `files/test_schedule_evaluator.py`, cubriendo la validación, cada componente de penalización y el propósito de cada prueba.
+- Se ampliaron los comentarios y las cadenas de documentación de `src/milp.py` para explicar el propósito de cada operación relevante, la formulación de las restricciones y la extracción de la solución.
+- Se ampliaron también los comentarios y las cadenas de documentación de `src/schedule_evaluator.py` y `src/test_schedule_evaluator.py`, cubriendo la validación, cada componente de penalización y el propósito de cada prueba.
 - Todavía no se han generado resultados comparativos.
 
 ### Decisiones técnicas pendientes de validar

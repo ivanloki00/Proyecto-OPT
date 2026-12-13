@@ -9,13 +9,13 @@ El objetivo es comparar los métodos de resolución en términos de calidad, est
 Los resultados del análisis se exportan mediante tablas CSV y representaciones gráficas en formatos PNG y SVG.
 
 Ejecución desde la raíz del repositorio:
-    python -m analisis_experimental.analisis_benchmark
+    python -m experimentos.analisis_benchmark
 """
 
 from pathlib import Path
 from ortools.linear_solver import pywraplp
 from matplotlib.colors import SymLogNorm
-from files.protocol import seed_for
+from src.protocol import seed_for
 
 import numpy as np
 import pandas as pd

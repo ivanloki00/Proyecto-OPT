@@ -137,7 +137,7 @@ El tiempo registrado por el runner puede superar ligeramente el presupuesto nomi
 
 ### 2.5. Semillas experimentales
 
-Para controlar la componente aleatoria de los experimentos, se utiliza un sistema determinista de generación de semillas definido en `files/protocol.py`.
+Para controlar la componente aleatoria de los experimentos, se utiliza un sistema determinista de generación de semillas definido en `src/protocol.py`.
 
 La semilla de cada ejecución depende exclusivamente de la instancia y del número de repetición:
 
@@ -219,12 +219,12 @@ Todas las ejecuciones del benchmark registraron la misma versión del código, i
 
 El identificador del commit se almacena individualmente en los registros experimentales, permitiendo mantener la trazabilidad entre los resultados y la versión del código registrada durante su obtención.
 
-Adicionalmente, se comprobó que el archivo `files/protocol.py` no presenta diferencias entre el commit experimental y la versión utilizada durante el análisis posterior.
+Adicionalmente, se comprobó que el archivo `src/protocol.py` no presenta diferencias entre el commit experimental y la versión utilizada durante el análisis posterior.
 
 La comprobación se realizó mediante:
 
 ```powershell
-git --no-pager diff 9998c7497ce416a3aebbb16667d1bdb6d34a6214 -- files/protocol.py
+git --no-pager diff 9998c7497ce416a3aebbb16667d1bdb6d34a6214 -- src/protocol.py
 ```
 
 ### 3.3. Ejecución del benchmark
@@ -232,7 +232,7 @@ git --no-pager diff 9998c7497ce416a3aebbb16667d1bdb6d34a6214 -- files/protocol.p
 La ejecución completa se realizó desde el directorio raíz del repositorio mediante el siguiente comando:
 
 ```powershell
-python files/runner.py --data-dir instances --out analisis_experimental/resultados_benchmark.jsonl
+python src/runner.py --data-dir instances --out experimentos/resultados_benchmark.jsonl
 ```
 
 Los resultados individuales se almacenan en formato JSON Lines (JSONL), incluyendo los identificadores experimentales, parámetros, semillas, estados de ejecución, valores objetivos, componentes de penalización y tiempos registrados.
@@ -240,7 +240,7 @@ Los resultados individuales se almacenan en formato JSON Lines (JSONL), incluyen
 El análisis posterior se realiza mediante:
 
 ```powershell
-python -m analisis_experimental.analisis_benchmark
+python -m experimentos.analisis_benchmark
 ```
 
 Este script procesa los resultados experimentales almacenados, realiza las comprobaciones de integridad, calcula las métricas estadísticas y genera automáticamente las tablas y figuras.

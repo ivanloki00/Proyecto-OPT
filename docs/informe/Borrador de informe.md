@@ -33,7 +33,7 @@ Se prioriza una solución explicable y verificable con OR-Tools frente a incorpo
 
 ### Evaluador y validador
 
-Archivo: `files/schedule_evaluator.py`.
+Archivo: `src/schedule_evaluator.py`.
 
 Se ha implementado una pieza común para:
 
@@ -60,7 +60,7 @@ Las nueve componentes calculadas son:
 
 ### Pruebas unitarias
 
-Archivo: `files/test_schedule_evaluator.py`.
+Archivo: `src/test_schedule_evaluator.py`.
 
 Se han añadido cuatro pruebas:
 
@@ -77,7 +77,7 @@ Resultado actual:
 
 ### MILP-0
 
-Archivo: `files/milp.py`.
+Archivo: `src/milp.py`.
 
 La primera versión del modelo utiliza:
 

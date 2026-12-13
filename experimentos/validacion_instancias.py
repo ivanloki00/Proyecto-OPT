@@ -26,7 +26,7 @@ Los resultados se almacenan en un archivo CSV para facilitar
 su revisión y garantizar la trazabilidad de las comprobaciones.
 
 Ejecución desde la raíz del repositorio:
-    python -m analisis_experimental.validacion_instancias
+    python -m experimentos.validacion_instancias
 """
 
 import json
@@ -36,7 +36,7 @@ from pathlib import Path
 
 # Importar el evaluador común del proyecto y la constante OFF,
 # que representa la ausencia de un turno asignado.
-from files.schedule_evaluator import evaluate_schedule, OFF
+from src.schedule_evaluator import evaluate_schedule, OFF
 
 
 # ============================================================
@@ -52,7 +52,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 INSTANCES_DIR = ROOT_DIR / "instances"
 
 # Directorio destinado a los resultados experimentales.
-RESULTS_DIR = ROOT_DIR / "analisis_experimental"
+RESULTS_DIR = ROOT_DIR / "experimentos"
 
 
 # ============================================================

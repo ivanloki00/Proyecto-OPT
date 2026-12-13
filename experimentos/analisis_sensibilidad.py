@@ -14,7 +14,7 @@ El script no ejecuta algoritmos de optimización, sino que analiza
 los resultados previamente generados mediante sensibilidad.py.
 
 Ejecución desde la raíz del repositorio:
-    python -m analisis_experimental.analisis_sensibilidad
+    python -m experimentos.analisis_sensibilidad
 """
 
 from pathlib import Path

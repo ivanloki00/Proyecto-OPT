@@ -23,7 +23,7 @@ permitiendo reanudar los experimentos en caso de interrupción
 sin repetir las ejecuciones previamente registradas.
 
 Ejecución desde la raíz del repositorio:
-    python -m analisis_experimental.sensibilidad
+    python -m experimentos.sensibilidad
 """
 
 import sys
@@ -41,15 +41,15 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 # Directorio que contiene el protocolo y el runner del proyecto.
-FILES_DIR = ROOT_DIR / "files"
+FILES_DIR = ROOT_DIR / "src"
 
 # Directorio que contiene las instancias del problema.
 INSTANCES_DIR = ROOT_DIR / "instances"
 
 # Directorio destinado a los scripts y resultados experimentales.
-RESULTS_DIR = ROOT_DIR / "analisis_experimental"
+RESULTS_DIR = ROOT_DIR / "experimentos"
 
-# Añadir el directorio files a las rutas de búsqueda de Python
+# Añadir el directorio src a las rutas de búsqueda de Python
 # para poder importar los módulos internos del proyecto.
 sys.path.insert(0, str(FILES_DIR))
 

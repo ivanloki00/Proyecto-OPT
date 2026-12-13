@@ -82,7 +82,7 @@ python -m pip install --upgrade pip
 Instalar las dependencias:
 
 ```powershell
-python -m pip install -r analisis_experimental/requirements.txt
+python -m pip install -r experimentos/requirements.txt
 ```
 
 Comprobar la consistencia del entorno:
@@ -136,7 +136,7 @@ Si alguno de los solvers no se encuentra disponible, debe revisarse la instalaci
 El análisis experimental se organiza de la siguiente manera:
 
 ```text
-analisis_experimental/
+experimentos/
 ├── README.md
 ├── BENCHMARK.md
 ├── SENSIBILIDAD.md
@@ -186,14 +186,14 @@ analisis_experimental/
 
 Los archivos de resultados se generan mediante los comandos descritos en los siguientes apartados. Para reproducir únicamente el análisis estadístico, es necesario disponer previamente de los registros JSONL originales.
 
-Los componentes compartidos del proyecto utilizados durante los experimentos se encuentran en el directorio `files/`:
+Los componentes compartidos del proyecto utilizados durante los experimentos se encuentran en el directorio `src/`:
 
 | Archivo | Función |
 |---|---|
-| `files/protocol.py` | Definición del protocolo experimental, configuraciones, semillas y matriz de ejecuciones. |
-| `files/runner.py` | Gestión, ejecución y registro de los experimentos. |
-| `files/schedule_evaluator.py` | Evaluación común de la factibilidad y calidad de las planificaciones. |
-| `files/milp.py` | Implementación del modelo MILP y su resolución mediante diferentes solvers. |
+| `src/protocol.py` | Definición del protocolo experimental, configuraciones, semillas y matriz de ejecuciones. |
+| `src/runner.py` | Gestión, ejecución y registro de los experimentos. |
+| `src/schedule_evaluator.py` | Evaluación común de la factibilidad y calidad de las planificaciones. |
+| `src/milp.py` | Implementación del modelo MILP y su resolución mediante diferentes solvers. |
 
 Las siete instancias utilizadas se encuentran en el directorio `instances/`.
 
@@ -206,11 +206,11 @@ Antes de realizar los experimentos, se ejecutaron las pruebas unitarias y los ca
 Para reproducir estas comprobaciones:
 
 ```powershell
-python -m pytest files/test_schedule_evaluator.py -v
+python -m pytest src/test_schedule_evaluator.py -v
 ```
 
 ```powershell
-python -m pytest files/test_schedule_evaluator_hand_cases.py -v
+python -m pytest src/test_schedule_evaluator_hand_cases.py -v
 ```
 
 Los resultados obtenidos fueron:
@@ -249,7 +249,7 @@ El procedimiento constructivo utilizado tampoco constituye un método general pa
 Desde el directorio raíz del repositorio:
 
 ```powershell
-python -m analisis_experimental.validacion_instancias
+python -m experimentos.validacion_instancias
 ```
 
 El script realiza las siguientes operaciones:
@@ -290,7 +290,7 @@ El archivo contiene información sobre:
 
 ### 6.1. Configuraciones evaluadas
 
-El protocolo experimental se define en `files/protocol.py`.
+El protocolo experimental se define en `src/protocol.py`.
 
 Se consideran siete configuraciones correspondientes a tres solvers MILP y cuatro métodos de búsqueda heurística o metaheurística.
 
@@ -326,7 +326,7 @@ La duración real puede ser inferior cuando los algoritmos finalizan antes de al
 
 ### 6.3. Semillas
 
-Las semillas experimentales se generan mediante la función `seed_for()` definida en `files/protocol.py`:
+Las semillas experimentales se generan mediante la función `seed_for()` definida en `src/protocol.py`:
 
 ```python
 def seed_for(instance, rep):
@@ -343,7 +343,7 @@ El procedimiento facilita la reproducibilidad del diseño experimental, aunque n
 
 ### 7.1. Descripción
 
-El runner experimental se encuentra en `files/runner.py`.
+El runner experimental se encuentra en `src/runner.py`.
 
 Su finalidad es gestionar la ejecución de los algoritmos utilizando las configuraciones establecidas en el protocolo experimental.
 
@@ -364,7 +364,7 @@ Entre sus principales funciones se encuentran:
 Los argumentos pueden consultarse mediante:
 
 ```powershell
-python files/runner.py --help
+python src/runner.py --help
 ```
 
 La interfaz disponible es:
@@ -474,7 +474,7 @@ Por tanto, el número total de ejecuciones es:
 Para ejecutar el piloto:
 
 ```powershell
-python files/runner.py --pilot --data-dir instances --out analisis_experimental/piloto_actualizado.jsonl
+python src/runner.py --pilot --data-dir instances --out experimentos/piloto_actualizado.jsonl
 ```
 
 El archivo de salida debe mantenerse separado del correspondiente al benchmark definitivo.
@@ -520,13 +520,13 @@ El número total de ejecuciones fue de 36.
 Para ejecutar el análisis de sensibilidad:
 
 ```powershell
-python -m analisis_experimental.sensibilidad
+python -m experimentos.sensibilidad
 ```
 
 Los resultados se almacenan en:
 
 ```text
-analisis_experimental/resultados_sensibilidad.jsonl
+experimentos/resultados_sensibilidad.jsonl
 ```
 
 El script incorpora un mecanismo de continuación basado en los identificadores de las ejecuciones previamente registradas.
@@ -538,7 +538,7 @@ Si se desea realizar un nuevo estudio con configuraciones diferentes, debe prese
 Para generar las estadísticas y figuras del análisis de sensibilidad:
 
 ```powershell
-python -m analisis_experimental.analisis_sensibilidad
+python -m experimentos.analisis_sensibilidad
 ```
 
 Este script utiliza los registros experimentales existentes, por lo que no vuelve a ejecutar los algoritmos.
@@ -584,14 +584,14 @@ Las 343 ejecuciones del benchmark registraron el siguiente commit:
 
 Para reproducir las condiciones originales debe utilizarse una versión compatible del código, las mismas instancias y las configuraciones experimentales correspondientes.
 
-El archivo `files/protocol.py` utilizado durante el análisis posterior se comprobó frente al commit experimental, sin observarse diferencias.
+El archivo `src/protocol.py` utilizado durante el análisis posterior se comprobó frente al commit experimental, sin observarse diferencias.
 
 ### 10.2. Ejecución
 
 Desde el directorio raíz del repositorio:
 
 ```powershell
-python files/runner.py --data-dir instances --out analisis_experimental/resultados_benchmark.jsonl
+python src/runner.py --data-dir instances --out experimentos/resultados_benchmark.jsonl
 ```
 
 El benchmark completo realiza 343 ejecuciones.
@@ -631,7 +631,7 @@ No debe eliminarse ni sustituirse únicamente por haber obtenido un resultado de
 Si se dispone del archivo original:
 
 ```text
-analisis_experimental/resultados_benchmark.jsonl
+experimentos/resultados_benchmark.jsonl
 ```
 
 no es necesario volver a ejecutar los 343 experimentos para obtener las tablas, figuras y métricas estadísticas.
@@ -647,7 +647,7 @@ El análisis puede reproducirse directamente mediante el procedimiento descrito 
 Para procesar los resultados experimentales:
 
 ```powershell
-python -m analisis_experimental.analisis_benchmark
+python -m experimentos.analisis_benchmark
 ```
 
 El script carga el archivo `resultados_benchmark.jsonl` y genera automáticamente las tablas estadísticas y las representaciones gráficas.
@@ -810,15 +810,15 @@ Preparar el entorno:
 ```powershell
 py -3.10 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r analisis_experimental/requirements.txt
+python -m pip install -r experimentos/requirements.txt
 python -m pip check
 ```
 
 Comprobar que existen los archivos:
 
 ```powershell
-Test-Path analisis_experimental/resultados_sensibilidad.jsonl
-Test-Path analisis_experimental/resultados_benchmark.jsonl
+Test-Path experimentos/resultados_sensibilidad.jsonl
+Test-Path experimentos/resultados_benchmark.jsonl
 ```
 
 Ambos comandos deben devolver `True`.
@@ -826,8 +826,8 @@ Ambos comandos deben devolver `True`.
 Generar las tablas y figuras:
 
 ```powershell
-python -m analisis_experimental.analisis_sensibilidad
-python -m analisis_experimental.analisis_benchmark
+python -m experimentos.analisis_sensibilidad
+python -m experimentos.analisis_benchmark
 ```
 
 Este procedimiento evita repetir las 379 ejecuciones correspondientes al análisis de sensibilidad y al benchmark completo.
@@ -843,32 +843,32 @@ El orden general de ejecución es el siguiente:
 **Fase 1. Validación del evaluador**
 
 ```powershell
-python -m pytest files/test_schedule_evaluator.py -v
-python -m pytest files/test_schedule_evaluator_hand_cases.py -v
+python -m pytest src/test_schedule_evaluator.py -v
+python -m pytest src/test_schedule_evaluator_hand_cases.py -v
 ```
 
 **Fase 2. Validación de las instancias**
 
 ```powershell
-python -m analisis_experimental.validacion_instancias
+python -m experimentos.validacion_instancias
 ```
 
 **Fase 3. Protocolo piloto**
 
 ```powershell
-python files/runner.py --pilot --data-dir instances --out analisis_experimental/piloto_actualizado.jsonl
+python src/runner.py --pilot --data-dir instances --out experimentos/piloto_actualizado.jsonl
 ```
 
 **Fase 4. Análisis de sensibilidad**
 
 ```powershell
-python -m analisis_experimental.sensibilidad
-python -m analisis_experimental.analisis_sensibilidad
+python -m experimentos.sensibilidad
+python -m experimentos.analisis_sensibilidad
 ```
 
 **Fase 5. Selección de parámetros**
 
-Revisar los resultados del análisis de sensibilidad y establecer en `files/protocol.py` las configuraciones seleccionadas.
+Revisar los resultados del análisis de sensibilidad y establecer en `src/protocol.py` las configuraciones seleccionadas.
 
 Las configuraciones utilizadas en el benchmark original fueron:
 
@@ -880,13 +880,13 @@ VNS + Tabu: cand_size = 200
 **Fase 6. Benchmark completo**
 
 ```powershell
-python files/runner.py --data-dir instances --out analisis_experimental/resultados_benchmark.jsonl
+python src/runner.py --data-dir instances --out experimentos/resultados_benchmark.jsonl
 ```
 
 **Fase 7. Análisis estadístico**
 
 ```powershell
-python -m analisis_experimental.analisis_benchmark
+python -m experimentos.analisis_benchmark
 ```
 
 **Fase 8. Interpretación de resultados**

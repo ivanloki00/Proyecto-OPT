@@ -76,7 +76,7 @@ Los resultados sugieren que aumentar el número de candidatos no implica necesar
 
 Los restantes parámetros mantienen sus valores originales.
 
-Las configuraciones seleccionadas se incorporan a `files/protocol.py` para su utilización en el benchmark definitivo.
+Las configuraciones seleccionadas se incorporan a `src/protocol.py` para su utilización en el benchmark definitivo.
 
 ## 6. Limitaciones
 
@@ -93,13 +93,13 @@ Las instancias utilizadas para la selección de parámetros también forman part
 Los experimentos pueden reproducirse desde la raíz del repositorio mediante:
 
 ```bash
-python -m analisis_experimental.sensibilidad
+python -m experimentos.sensibilidad
 ```
 
 El análisis estadístico y la generación de figuras pueden reproducirse mediante:
 
 ```bash
-python -m analisis_experimental.analisis_sensibilidad
+python -m experimentos.analisis_sensibilidad
 ```
 
 Archivos asociados:

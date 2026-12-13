@@ -40,7 +40,7 @@ METHODS = {
         },
     },
     "metaheuristic": {
-    "clase": "tarea_3_local_search.metaheuristic.Metaheuristic",
+    "clase": "metaheuristicas.local_search.metaheuristic.Metaheuristic",
     "stochastic": True,
     "repetitions": 10,
     "enabled": True,
@@ -49,7 +49,7 @@ METHODS = {
         },
     },
     "vns_tabu": {
-    "clase": "otra_metaheuristica.metaheuristic.Metaheuristic",
+    "clase": "metaheuristicas.vns_tabu.metaheuristic.Metaheuristic",
     "stochastic": True,
     "repetitions": 10,
     "enabled": True,
@@ -58,14 +58,14 @@ METHODS = {
         },
     },
     "random_search": {
-        "clase": "baselines_rs_ga.metaheuristic_bl_rs.Metaheuristic",
+        "clase": "metaheuristicas.baselines_rs_ga.metaheuristic_bl_rs.Metaheuristic",
         "stochastic": True,
         "repetitions": 10,
         "enabled": True,
         "configs": {"default": {}},
     },
     "genetic": {
-        "clase": "baselines_rs_ga.metaheuristic_bl_ga.Metaheuristic",
+        "clase": "metaheuristicas.baselines_rs_ga.metaheuristic_bl_ga.Metaheuristic",
         "stochastic": True,
         "repetitions": 10,
         "enabled": True,

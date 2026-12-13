@@ -1,8 +1,8 @@
 """Auditoría del objetivo MILP y medición individual de las siete instancias.
 
 Desde la raíz del repositorio, con OR-Tools y SCIP instalados:
-    python -B Issues-Camilo/tarea15_objetivo.py --test
-    python -B Issues-Camilo/tarea15_objetivo.py --output Issues-Camilo/resultados-tarea15.jsonl
+    python -B docs/historico/issues_camilo/tarea15_objetivo.py --test
+    python -B docs/historico/issues_camilo/tarea15_objetivo.py --output docs/historico/issues_camilo/resultados-tarea15.jsonl
 
 El MILP mide las fases desde la entrada a run(). Cada auditoría usa además
 un proceso independiente con un límite de 120 s como respaldo. Ese límite
@@ -25,8 +25,8 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "files"))
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "src"))
 
 import ortools
 from ortools.linear_solver import pywraplp
@@ -132,8 +132,8 @@ def run_instances(output):
     with output.open("x", encoding="utf-8") as report:
         header = {
             "git_head": revision,
-            "milp_sha256": sha256((ROOT / "files" / "milp.py").read_bytes()).hexdigest(),
-            "evaluator_sha256": sha256((ROOT / "files" / "schedule_evaluator.py").read_bytes()).hexdigest(),
+            "milp_sha256": sha256((ROOT / "src" / "milp.py").read_bytes()).hexdigest(),
+            "evaluator_sha256": sha256((ROOT / "src" / "schedule_evaluator.py").read_bytes()).hexdigest(),
             "runner_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
             "platform": platform.platform(),
             "python": platform.python_version(),

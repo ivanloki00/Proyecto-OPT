@@ -4,8 +4,8 @@ Runner del benchmark (tarea #22).
 
 Ejecutar desde la raiz Proyecto-OPT:
 
-    python files/runner.py --pilot --data-dir instances --out files/piloto4.jsonl
-    python files/runner.py --data-dir instances --out files/results.jsonl
+    python src/runner.py --pilot --data-dir instances --out experimentos/piloto.jsonl
+    python src/runner.py --data-dir instances --out experimentos/results.jsonl
 
 Cada ejecucion se guarda en JSONL y puede reanudarse sin duplicados.
 """
@@ -185,7 +185,7 @@ def main():
 
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--data-dir", default="instances")
-    parser.add_argument("--out", default="files/results.jsonl")
+    parser.add_argument("--out", default="experimentos/results.jsonl")
 
     args = parser.parse_args()
 

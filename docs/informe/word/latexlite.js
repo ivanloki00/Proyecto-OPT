@@ -43,7 +43,7 @@ function readCommand(s, i) {  // s[i] === "\\"
 function mathPieces(s, fmt) {
   const out = [];
   let i = 0;
-  const push = (text, extra = {}) => out.push({ text, ...fmt, ...extra });
+  const push = (text, extra = {}) => out.push({ text, ...fmt, noProof: true, ...extra });  // fórmulas fuera del corrector
   const script = (kind) => {
     i++;
     let content;
@@ -111,11 +111,13 @@ function textPieces(s, fmt) {
     if (ch === "\\") {
       const [cmd, j] = readCommand(s, i);
       const styled = { emph: { italics: true }, textit: { italics: true }, textbf: { bold: true },
-        texttt: { font: "Courier New" }, textsc: { smallCaps: true }, mbox: {}, url: { font: "Courier New" } };
+        texttt: { font: "Courier New", noProof: true }, textsc: { smallCaps: true }, mbox: {}, url: { font: "Courier New", noProof: true } };
       if (styled[cmd]) {
         flush();
         const [c, k] = group(s, j);
-        out.push(...textPieces(c, { ...fmt, ...styled[cmd] }));
+        // Identificadores en cursiva (swap\_day, HeadNurse): fuera del corrector ortográfico.
+        const identifier = /^[A-Za-z]+((\\_|_)[A-Za-z]+)+$|^[A-Z]?[a-z]+[A-Z][A-Za-z]*$/.test(c.trim());
+        out.push(...textPieces(c, { ...fmt, ...styled[cmd], ...(identifier ? { noProof: true } : {}) }));
         i = k;
         continue;
       }
@@ -168,7 +170,7 @@ function toRuns(s, fmt = {}) {
   const pieces = textPieces(s.replace(/\s+/g, " "), fmt);
   return pieces.filter((p) => p.text !== "").map((p) => new TextRun({
     text: p.text, italics: p.italics, bold: p.bold, smallCaps: p.smallCaps, font: p.font,
-    size: p.size, highlight: p.highlight,
+    size: p.size, highlight: p.highlight, noProof: p.noProof || undefined,
     subScript: p.sub && !p.sup, superScript: p.sup && !p.sub,
   }));
 }

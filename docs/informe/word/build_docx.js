@@ -20,9 +20,9 @@ const LATEX = path.resolve(__dirname, "..", "latex");
 const LANG = process.argv[2] === "es" ? "es" : "en";
 const T = {
   en: { source: "main.tex", out: "informe_IEEE.docx", table: "TABLE", abstract: "Abstract—",
-    keywords: "Index Terms—", references: "References", todo: "  [TODO: surnames, emails]" },
+    keywords: "Index Terms—", references: "References", todo: "  [TODO: surnames, emails]", lang: "en-GB" },
   es: { source: "main_es.tex", out: "informe_IEEE_es.docx", table: "TABLA", abstract: "Resumen—",
-    keywords: "Palabras clave—", references: "Referencias", todo: "  [PENDIENTE: apellidos, correos]" },
+    keywords: "Palabras clave—", references: "Referencias", todo: "  [PENDIENTE: apellidos, correos]", lang: "es-ES" },
 }[LANG];
 const OUT = path.resolve(__dirname, "..", T.out);
 
@@ -303,7 +303,7 @@ function table(b) {
             ? AlignmentType.CENTER : AlignmentType.LEFT,
           indent: quad ? { left: 120 } : undefined,
           keepNext: ri < t.rows.length - 1, // la tabla no se parte entre columnas
-          children: toRuns(resolve(content), { size: PT(8), bold: header ? undefined : undefined }),
+          children: toRuns(resolve(content), { size: PT(8), noProof: true }),
         })],
       });
     });
@@ -347,7 +347,7 @@ function pseudo(b) {
   const paras = b.lines.map((l) => {
     const level = (l.match(/\\>/g) || []).length;
     return new Paragraph({ indent: { left: 240 * level, hanging: 0 }, spacing: { after: 0 },
-      children: toRuns(resolve(l.replace(/\\>/g, "").replace(/\\=/g, "").trim()), { size: PT(8) }) });
+      children: toRuns(resolve(l.replace(/\\>/g, "").replace(/\\=/g, "").trim()), { size: PT(8), noProof: true }) });
   });
   return [
     new Paragraph({ spacing: { before: 160 }, children: [] }),
@@ -366,7 +366,7 @@ const front = [
     children: toRuns(title, { size: PT(24) }) }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 },
     children: [...toRuns(authors.replace(/\\\\/g, ""), { size: PT(11) }),
-      new TextRun({ text: T.todo, size: PT(9), highlight: HighlightColor.YELLOW })] }),
+      new TextRun({ text: T.todo, size: PT(9), highlight: HighlightColor.YELLOW, noProof: true })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 360 },
     children: toRuns(affiliation, { size: PT(10), italics: true }) }),
 ];
@@ -396,7 +396,7 @@ for (const [i, key] of citeOrder.entries()) {
   if (!bib[key]) console.warn("Cita sin entrada en la bibliografía:", key);
   main.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, indent: { left: 360, hanging: 360 },
     spacing: { after: 20 }, tabStops: [{ type: TabStopType.LEFT, position: 360 }],
-    children: [new TextRun({ text: `[${i + 1}]\t`, size: PT(8) }), ...toRuns(bib[key] || key, { size: PT(8) })] }));
+    children: [new TextRun({ text: `[${i + 1}]\t`, size: PT(8) }), ...toRuns(bib[key] || key, { size: PT(8), noProof: true })] }));
 }
 for (const key of Object.keys(bib)) if (!citeOrder.includes(key)) console.warn("Referencia no citada:", key);
 
@@ -404,7 +404,7 @@ const pageProps = { page: { size: PAGE, margin: MARGIN } };
 const doc = new Document({
   creator: "Proyecto OPT", title: title,
   styles: {
-    default: { document: { run: { font: FONT, size: PT(10) } } },
+    default: { document: { run: { font: FONT, size: PT(10), language: { value: T.lang } } } },
     paragraphStyles: [
       { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
         run: { font: FONT, size: PT(10), color: "000000" }, paragraph: { spacing: { before: 200, after: 100 }, keepNext: true } },

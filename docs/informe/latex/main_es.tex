@@ -102,7 +102,7 @@ interfaz \texttt{pywraplp} de OR-Tools \cite{ortools}.
 
 Solo creamos $x_{nds}$ cuando la enfermera $n$ tiene la habilidad del turno $s$
 ($s\in S_n$). Así la compatibilidad de habilidades queda garantizada sin ninguna restricción
-y desaparece el 17.6\,\% de las variables candidatas (5\,656 de 6\,860 en la instancia 01).
+y se elimina el 17.6\,\% de las variables candidatas (quedan 5\,656 de 6\,860 en la instancia 01).
 Las dos restricciones duras son
 \begin{align}
 \textstyle\sum_{s\in S_n} x_{nds} &\le 1 & &\forall n\in N,\ d\in D, \tag{H1}\\
@@ -133,7 +133,7 @@ literales, así que $h$ no necesita ser entera.
 \emph{S3 y S4, rachas.} Las rachas de trabajo ($b_d=w_{nd}$) y las de descanso
 ($b_d=1-w_{nd}$) pasan por el mismo código. Una racha demasiado corta se detecta con un
 indicador por cada inicio $t$ y longitud $\ell<L$: el AND de los $\ell$ días de la racha y de
-los días justo antes y después, que tienen que ser del tipo contrario. Esos bordes garantizan
+los días justo antes y después, cuando existen dentro del horizonte, que tienen que ser del tipo contrario. Esos bordes garantizan
 que la racha es maximal; sin ellos, se penalizaría cada trozo corto de una racha larga y
 válida. Cada indicador cuesta $L-\ell$. Las rachas demasiado largas se cuentan con ventanas
 solapadas: una racha maximal de longitud $\lambda>U$ contiene exactamente $\lambda-U$
@@ -171,13 +171,13 @@ $w_{nd}$ en los días pedidos libres y de $x_{ndp}$ en los turnos pedidos libres
 
 El objetivo es la suma $P_1+\dots+P_9$, porque todas las familias pesan uno, de modo que el
 óptimo del modelo es también el del evaluador. Solo las $x_{nds}$ tienen que ser binarias; el
-resto de variables son continuas y toman valores enteros siempre que $x$ lo sea.
+resto de variables son continuas. Los indicadores AND quedan fijados por los literales binarios y las desviaciones alcanzan valores enteros al minimizarlas para un horario entero fijo.
 
 El modelo tiene unas 11\,000 variables y 30\,000 restricciones en las instancias 01--05, y
 unas 21\,500 variables y 65\,000 restricciones en las 06--07 (Tabla~\ref{tab:instances}); el
 aumento viene de los indicadores de patrones. La lectura, la construcción y la resolución
 comparten un mismo presupuesto de tiempo. El solver recibe el tiempo que queda menos una
-reserva de $\min(1\,\mathrm{s},5\,\%)$ para extraer el horario, y usa un solo hilo. Elegimos
+reserva de $\min(1\,\mathrm{s},0.05B)$ (o $\min(3\,\mathrm{s},0.15B)$ para HiGHS), donde $B$ es el presupuesto disponible, para extraer el horario, y usa un solo hilo. Elegimos
 CBC como solver por defecto tras los experimentos de la Sección~\ref{sec:results}.
 
 % ======================================================================
@@ -191,7 +191,7 @@ de la matriz guardamos la penalización de la fila de cada enfermera y un contad
 enfermeras por turno y día. Un movimiento es simplemente una lista de celdas que cambian.
 Para evaluarlo actualizamos los contadores, \emph{rechazamos el movimiento si algún $c_{ds}$
 se quedara a cero} (H2) y solo recalculamos las filas de las enfermeras implicadas, así que el
-coste de un movimiento no crece con el tamaño del horario. H1 se cumple por construcción,
+coste de reevaluar las filas no crece con el número total de enfermeras si el horizonte y el número de celdas afectadas son fijos. H1 se cumple por construcción,
 porque cada celda tiene un único valor. La búsqueda nunca ve un horario infactible y no
 necesita penalizar las restricciones duras.
 

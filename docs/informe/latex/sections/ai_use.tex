@@ -1,5 +1,39 @@
-% Sección "Use of generative AI" — la redacta Sergio (SVidal05).
-% Debe cubrir, por cada miembro: dónde se usó IA, qué falló, cómo se detectó y qué se corrigió.
-% Incluir también el uso de Claude Code (reorganización del repositorio, experiments_*.py,
-% empaquetado, explorador del código, tablas/figuras y borrador de este informe).
-\emph{[Pending: section written by Sergio.]}
+% Sección "Use of generative AI". Borrador de Ivan a partir de evidencias del repositorio:
+% registros de Sergio (docs/historico/SERGIO_BRANCH_ARCHIVE.md, issue #28, PR #40),
+% commits hechos con el agente (Ivan) y la sesión de Claude Code de diciembre.
+% PENDIENTE: Sergio revisa la sección; Isaac, María, Camilo y Lidia añaden su uso real.
+% No inventar usos: solo lo que tenga evidencia (commit, PR, log de tests o conversación guardada).
+
+We used generative AI as an assistant, never as a source: every number in this paper comes
+from our own runs, scored by the independent evaluator, and every claim about the literature
+comes from the cited papers. We report only uses for which we kept evidence (commits, pull
+requests and test logs).
+
+\emph{Where it was used.} Iván used an AI coding agent (Claude Code) to reorganise the
+repository and to write the experiment scripts, the packaging and testing scripts, a code
+explorer for the oral defence, the scripts that produce the tables and figures of this paper
+and a first draft of its text. The agent also launched the long benchmark runs. Commits made
+through the agent are marked as such in the history. Sergio used ChatGPT to check
+\texttt{milp.py} against the tournament interface, to write QA tests for both methods, to
+read test outputs and to draft the formulation and literature notes; he ran every test
+himself. \emph{[Pending: declarations of Isaac, María, Camilo and Lidia.]}
+
+\emph{Failures and how we caught them.} (i) A QA test written by the AI expected an
+objective of 17 for a hand-made instance. The value was invented and stopped matching when
+the MILP was completed. Running the tests showed three errors, and we fixed the instance and
+the expected cost (0) without touching the solver. (ii) Tests generated before a refactoring
+of the local search called functions that no longer existed, so they said nothing about the
+delivered code. We rewrote them against the public interface only. (iii) The script that
+translates tables into Spanish replaced the word ``on'' inside ``caption'' and broke a
+table; we saw it in the compiled PDF and fixed the pattern. (iv) The asset script wrote a
+partial tuning table while runs were still going, because it only checked that some results
+existed; it now waits for complete data. (v) A Word version of this paper generated with the
+agent showed wrong glyphs for symbols such as $\in$ and broke equations across lines. We
+dropped it and compiled the \LaTeX{} source with the IEEE class instead.
+
+\emph{Checking the agent's runs.} Four tuning runs were reported as timeouts. Their
+timestamps showed that the laptop had gone to sleep during them, so we re-ran those four and
+kept every other run. AI suggestions were never accepted as evidence: code had to pass the
+hand-computed cases of the evaluator and the test that compares the MILP objective with it,
+and every reported result is the evaluator's score of the returned roster, not a value
+reported by the method itself.

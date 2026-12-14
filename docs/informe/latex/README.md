@@ -44,7 +44,18 @@ Preamble: `\usepackage{amsmath,booktabs,graphicx}`. The `.tex` file must sit in 
 
 Each figure's `.tex` file already contains its caption and label.
 
-To compile with IEEEtran on this machine you need `tlmgr install ieeetran`, or use Overleaf. Everything has been checked with `pdflatex` in a two-column document with no overfull boxes.
+## Building the PDFs
+
+The compiled reports are `docs/informe/informe_IEEE.pdf` (submitted, English) and `docs/informe/informe_IEEE_es.pdf` (Spanish copy). Rebuild them from this folder with:
+
+```bash
+latexmk -pdf -outdir=<build folder> main.tex
+latexmk -pdf -outdir=<build folder> main_es.tex
+```
+
+TinyTeX needs `ieeetran`, `courier`, `babel-spanish` and `hyphen-spanish`. With TeX Live 2025 the normal mirrors already serve 2026, so install them from the frozen archive:
+`tlmgr --repository https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final install ieeetran courier babel-spanish hyphen-spanish`.
+Both versions compile with no errors, no undefined references and no overfull boxes (English 7 pages, Spanish 8; the limit is 10).
 
 ## What each one shows (for writing the text)
 

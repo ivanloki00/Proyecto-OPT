@@ -3,6 +3,8 @@
 % Tablas y figuras: python docs/informe/latex/make_assets_es.py (tables/es y figures/es)
 \usepackage[utf8]{inputenc}
 \usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+% El texto ya pone \,\% a mano; sin esto babel choca con \% en modo matematico.
+\addto\extrasspanish{\spanishplainpercent}
 \usepackage{amsmath,amssymb,booktabs,graphicx,url}
 
 \newcommand{\Ac}{\mathcal{A}}
@@ -11,8 +13,8 @@
 
 \title{Planificación de turnos de enfermería con un modelo MILP compacto y una\\búsqueda de vecindario variable con búsqueda tabú}
 
-% TODO (Ivan): completar apellidos y afiliación.
-\author{\IEEEauthorblockN{Iván, Isaac, Sergio Vidal, María López, Camilo, Lidia}
+% TODO (Ivan): faltan los apellidos de Isaac, Camilo y Lidia.
+\author{\IEEEauthorblockN{Iván Navarro Martínez, Isaac, Sergio Vidal Picazo, María López Tabellion, Camilo, Lidia}
 \IEEEauthorblockA{Proyecto de la asignatura de Optimización, Universitat Politècnica de València}}
 
 \maketitle
@@ -34,8 +36,8 @@ semillas compartidas y pruebas no paramétricas. Con CBC, el MILP demuestra el �
 cinco instancias pequeñas, pero se queda lejos en las dos grandes. VNS-Tabu queda a menos del
 1.5\,\% de los óptimos conocidos y, en las instancias grandes, baja la penalización del MILP
 de 190 a 35 y de 315 a 67. Es significativamente mejor que nuestra primera búsqueda local y
-que las líneas base de búsqueda aleatoria y algoritmo genético
-($p_{\mathrm{Holm}}\approx10^{-12}$).
+que las líneas base de búsqueda aleatoria y algoritmo genético en pruebas de Wilcoxon
+pareadas con la corrección de Holm.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -50,8 +52,26 @@ Un hospital tiene que cubrir todos los turnos de todos los días. Cuando el hora
 repartido, el coste no es solo económico: los turnos con poco personal ponen en riesgo a los
 pacientes, y el exceso de trabajo o las peticiones ignoradas desgastan a las enfermeras.
 Hacer los horarios a mano es lento, y el problema es NP-difícil \cite{burke2004,ernst2004}.
-Competiciones como INRC-II \cite{ceschia2019} han mostrado que los métodos exactos y los
-heurísticos destacan en cosas distintas, y nuestros resultados van en la misma línea.
+
+\emph{Trabajos relacionados.} Burke et al.\ \cite{burke2004} revisan los métodos exactos,
+de restricciones y heurísticos para este problema, y Ernst et al.\ \cite{ernst2004} y Van
+den Bergh et al.\ \cite{vandenbergh2013} lo sitúan dentro de la planificación de personal en
+general. La programación entera expresa las reglas duras de forma exacta y da cotas
+inferiores; Santos et al.\ \cite{santos2016} resuelven muchas instancias de competición con
+una formulación fuerte y heurísticas MIP. El precio es el tamaño, porque las reglas de
+secuencia, como las rachas y los patrones no deseados, necesitan muchas variables auxiliares,
+y el modelo puede no llegar a resolverse en un límite de tiempo corto. La búsqueda local, en
+cambio, se mueve entre horarios completos. Dowsland \cite{dowsland1998} usó la búsqueda tabú
+con oscilación estratégica entre horarios factibles e infactibles. Los algoritmos genéticos
+tienen dificultades porque un cruce genérico rompe la cobertura; los que funcionan usan una
+codificación indirecta con un decodificador \cite{aickelin2004} o son meméticos y aplican
+búsqueda local a cada hijo \cite{burke2001}. Burke, Li y Qu \cite{burkeliqu2010} combinan
+ambos mundos: la programación entera resuelve un modelo reducido y una búsqueda de vecindario
+variable (VNS) mejora el resto. Las competiciones INRC-I \cite{haspeslagh2014} e INRC-II
+\cite{ceschia2019} comparan métodos con un evaluador común, un límite de tiempo fijo y varias
+ejecuciones, y muestran que los métodos exactos y los heurísticos destacan en cosas
+distintas. Nuestros resultados van en la misma línea, y nuestro protocolo copia el suyo a
+pequeña escala.
 
 En nuestra versión, un horario es \emph{factible} si ninguna enfermera trabaja más de un
 turno al día y todos los turnos tienen al menos una enfermera con la habilidad necesaria.
@@ -64,10 +84,19 @@ El MILP (Sección~\ref{sec:milp}) da el óptimo real cuando el solver cierra el 
 así que también lo usamos como referencia. La metaheurística (Sección~\ref{sec:meta}) parte
 de una observación: cubrir los turnos de un día es un emparejamiento bipartito. Si se
 construye un horario factible una vez y solo se permiten movimientos que lo mantienen
-factible, la búsqueda nunca pierde tiempo en soluciones infactibles. La
-Sección~\ref{sec:exp} explica cómo hicimos los experimentos y la Sección~\ref{sec:results}
-qué salió de ellos. La Sección~\ref{sec:ai} cuenta cómo usamos la IA generativa y la
+factible, la búsqueda nunca pierde tiempo en soluciones infactibles. Nuestras aportaciones
+son un MILP compacto cuyo tamaño solo crece con las asignaciones cualificadas, una VNS con
+búsqueda tabú que solo trabaja con horarios factibles y una comparación pareada de ambos con
+las líneas base de la asignatura según las reglas del torneo. La Sección~\ref{sec:ai} cuenta
+cómo usamos la IA generativa. La Sección~\ref{sec:problem} presenta las instancias, las
+Secciones~\ref{sec:milp} y~\ref{sec:meta} los dos métodos, la Sección~\ref{sec:exp} el
+diseño experimental y la Sección~\ref{sec:results} los resultados. La
 Sección~\ref{sec:conc} resume el trabajo.
+
+% ======================================================================
+\section{Uso de IA generativa}\label{sec:ai}
+% Sección redactada por Sergio (SVidal05). Escribirla en sections/ai_use_es.tex.
+\input{sections/ai_use_es}
 
 % ======================================================================
 \section{Problema e instancias}\label{sec:problem}
@@ -180,6 +209,25 @@ comparten un mismo presupuesto de tiempo. El solver recibe el tiempo que queda m
 reserva de $\min(1\,\mathrm{s},0.05B)$ (o $\min(3\,\mathrm{s},0.15B)$ para HiGHS), donde $B$ es el presupuesto disponible, para extraer el horario, y usa un solo hilo. Elegimos
 CBC como solver por defecto tras los experimentos de la Sección~\ref{sec:results}.
 
+\subsection{Variantes del modelo e implementación}
+
+Construimos el modelo en tres pasos y comprobamos cada uno con el evaluador. El MILP-0 solo
+tenía H1 y H2 y devolvió horarios factibles en las siete instancias. El MILP-1 añadió S1 y
+S2; sus óptimos (150, 160, 195, 230, 211, 0 y 27) coinciden exactamente con la
+cota~\eqref{eq:bound} de la Sección~\ref{sec:results}, así que estas dos familias explican
+la mayor parte de la penalización de 01--05. El modelo completo añade S3--S9. Dos cambios
+posteriores lo hicieron más pequeño. S6 usaba al principio un indicador AND por cada par de
+turnos distintos y ahora usa la única variable de~\eqref{eq:s6}. S2 y S5 usaban dos
+variables o indicadores cada una (déficit y exceso, solo sábado y solo domingo) y ahora usan
+una variable continua con dos cotas inferiores.
+
+En el código, cada familia de variables es un diccionario indexado por tuplas como
+$(n,d,s)$. Una clave que no existe representa una asignación que la enfermera no puede
+hacer, así que H1 y H2 simplemente la saltan, y cada restricción se rellena con
+\texttt{SetCoefficient} en lugar de construir expresiones lineales largas. El constructor
+comprueba el plazo entre etapas, de modo que la construcción nunca puede agotar el tiempo de
+resolución. Construir el modelo cuesta 0.4--1.0\,s por instancia (Tabla~\ref{tab:instances}).
+
 % ======================================================================
 \section{Metaheurística: VNS con búsqueda tabú}\label{sec:meta}
 
@@ -245,7 +293,8 @@ cero o al llegar al plazo menos $\min(0.5\,\mathrm{s},5\,\%)$.
 \begin{tabbing}
 \quad\=\quad\=\quad\=\quad\=\kill
 \textbf{Entrada:} instancia, plazo; \textbf{Salida:} mejor horario $x^\ast$\\
-$x\gets$ \textsc{ConstrucciónEmparejamiento}(); $x^\ast\gets x$; $k\gets0$; $sinMejora\gets0$\\
+$x\gets$ \textsc{ConstrucciónEmparejamiento}(); $x^\ast\gets x$\\
+$k\gets0$; $sinMejora\gets0$\\
 \textbf{mientras} quede tiempo \textbf{y} $f(x^\ast)>0$ \textbf{hacer}\\
 \>\textbf{si} $sinMejora\ge 40$ \textbf{entonces}\\
 \>\>$x\gets$ \textsc{Agitar}($x^\ast$, 12 mov. aleatorios); $x\gets$ \textsc{Tabú}($x$)\\
@@ -256,9 +305,9 @@ $x\gets$ \textsc{ConstrucciónEmparejamiento}(); $x^\ast\gets x$; $k\gets0$; $si
 \>\textbf{si no} $k\gets(k+1)\bmod 4$ \quad (se conserva $x$)\\
 \>$sinMejora\gets0$ si $x^\ast$ mejoró en este ciclo; si no, $sinMejora+1$\\[2pt]
 \textsc{Tabú}($x$): $mejor\gets x$; \textbf{repetir}\\
-\>muestrear 200 movimientos; descartar los que dejan un turno sin cubrir\\
+\>muestrear 200 movimientos; quitar los que dejan un turno sin cubrir\\
 \>aplicar el mejor movimiento no tabú (o tabú si mejora $x^\ast$)\\
-\>marcar como tabú los valores abandonados durante $\tau\sim U[6,14]$ iteraciones\\
+\>marcar tabú los valores abandonados durante $\tau\sim U[6,14]$ iter.\\
 \>actualizar $mejor$ y $x^\ast$ \textbf{hasta} 80 iteraciones sin mejorar $mejor$\\
 \>\textbf{devolver} $mejor$
 \end{tabbing}
@@ -364,7 +413,7 @@ motivos para cambiar la configuración por defecto.
 \input{tables/es/tab_tests}
 \input{figures/es/fig_rpd}
 
-VNS-Tabu tiene la mejor media en las siete instancias (Tabla~\ref{tab:metaheuristics}) y es
+Entre las metaheurísticas, VNS-Tabu tiene la mejor media en las siete instancias (Tabla~\ref{tab:metaheuristics}) y es
 además el método más estable (Fig.~\ref{fig:rpd}). Sus diferencias con LS, GA y RS son
 significativas (Tabla~\ref{tab:tests}). En las instancias 01--05, donde conocemos el óptimo,
 su media queda a menos del 1.5\,\% (0.19--1.46\,\%). En 06 y 07 baja la mejor penalización del
@@ -392,11 +441,6 @@ máximas (510--590), así que~\eqref{eq:bound} da cotas inferiores de 150, 160, 
 frente a óptimos de 162, 185, 198, 232 y 213: la mayor parte de la penalización óptima es
 inevitable. En 06 y 07 la cota es 0 y 27, y la penalización que deja VNS-Tabu es menor y se
 reparte entre demanda, asignaciones y rachas de descanso.
-
-% ======================================================================
-\section{Uso de IA generativa}\label{sec:ai}
-% Sección redactada por Sergio (SVidal05). Escribirla en sections/ai_use_es.tex.
-\input{sections/ai_use_es}
 
 % ======================================================================
 \section{Conclusiones}\label{sec:conc}
@@ -431,6 +475,25 @@ vol.~153, no.~1, pp.~3--27, 2004.
 \bibitem{ceschia2019} S. Ceschia, N. Dang, P. De Causmaecker, S. Haspeslagh, and A. Schaerf,
 ``The Second International Nurse Rostering Competition,'' \emph{Ann. Oper. Res.},
 vol.~274, pp.~171--186, 2019.
+\bibitem{vandenbergh2013} J. Van den Bergh, J. Beli\"en, P. De Bruecker, E. Demeulemeester,
+and L. De Boeck, ``Personnel scheduling: A literature review,'' \emph{Eur. J. Oper. Res.},
+vol.~226, no.~3, pp.~367--385, 2013.
+\bibitem{santos2016} H. G. Santos, T. A. M. Toffolo, R. A. M. Gomes, and S. Ribas,
+``Integer programming techniques for the nurse rostering problem,'' \emph{Ann. Oper. Res.},
+vol.~239, no.~1, pp.~225--251, 2016.
+\bibitem{dowsland1998} K. A. Dowsland, ``Nurse scheduling with tabu search and strategic
+oscillation,'' \emph{Eur. J. Oper. Res.}, vol.~106, no.~2--3, pp.~393--407, 1998.
+\bibitem{aickelin2004} U. Aickelin and K. A. Dowsland, ``An indirect genetic algorithm for a
+nurse-scheduling problem,'' \emph{Comput. Oper. Res.}, vol.~31, no.~5, pp.~761--778, 2004.
+\bibitem{burke2001} E. K. Burke, P. Cowling, P. De Causmaecker, and G. Vanden Berghe, ``A
+memetic approach to the nurse rostering problem,'' \emph{Appl. Intell.}, vol.~15, no.~3,
+pp.~199--214, 2001.
+\bibitem{burkeliqu2010} E. K. Burke, J. Li, and R. Qu, ``A hybrid model of integer
+programming and variable neighbourhood search for highly-constrained nurse rostering
+problems,'' \emph{Eur. J. Oper. Res.}, vol.~203, no.~2, pp.~484--493, 2010.
+\bibitem{haspeslagh2014} S. Haspeslagh, P. De Causmaecker, A. Schaerf, and M. St\o{}levik,
+``The first international nurse rostering competition 2010,'' \emph{Ann. Oper. Res.},
+vol.~218, no.~1, pp.~221--236, 2014.
 \bibitem{ortools} L. Perron and V. Furnon, ``OR-Tools,'' Google, version 9.15. [Online].
 Available: \url{https://developers.google.com/optimization}
 \bibitem{kuhn1955} H. W. Kuhn, ``The Hungarian method for the assignment problem,''

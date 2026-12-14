@@ -9,8 +9,8 @@
 
 \title{Nurse Rostering with a Compact MILP Model and a\\Variable Neighbourhood Tabu Search}
 
-% TODO (Ivan): completar apellidos y afiliación.
-\author{\IEEEauthorblockN{Iván, Isaac, Sergio Vidal, María López, Camilo, Lidia}
+% TODO (Ivan): faltan los apellidos de Isaac, Camilo y Lidia.
+\author{\IEEEauthorblockN{Iván Navarro Martínez, Isaac, Sergio Vidal Picazo, María López Tabellion, Camilo, Lidia}
 \IEEEauthorblockA{Optimization course project, Universitat Politècnica de València}}
 
 \maketitle
@@ -30,8 +30,8 @@ compared both on seven public instances with 120\,s per run, shared seeds and no
 tests. With CBC, the MILP proves the optimum of the five smaller instances but stays far from
 it on the two larger ones. VNS-Tabu stays within 1.5\,\% of the known optima and, on the large
 instances, lowers the MILP penalty from 190 to 35 and from 315 to 67. It is significantly
-better than our first local search and than the random-search and genetic baselines
-($p_{\mathrm{Holm}}\approx10^{-12}$).
+better than our first local search and than the random-search and genetic baselines in
+paired Wilcoxon tests with Holm's correction.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -45,8 +45,25 @@ search, experimental comparison.
 A hospital has to staff every shift of every day. When the roster is badly balanced, the cost
 is not only money: short-staffed shifts put patients at risk, and too much work or ignored
 requests wear nurses out. Building the schedules by hand is slow, and the problem is NP-hard
-\cite{burke2004,ernst2004}. Competitions such as INRC-II \cite{ceschia2019} have shown that
-exact and heuristic methods are good at different things, and our results point the same way.
+\cite{burke2004,ernst2004}.
+
+\emph{Related work.} Burke et al.\ \cite{burke2004} review exact, constraint-based and
+heuristic methods for nurse rostering, and Ernst et al.\ \cite{ernst2004} and Van den Bergh
+et al.\ \cite{vandenbergh2013} place it within personnel scheduling in general. Integer
+programming states the hard rules exactly and gives lower bounds; Santos et al.\
+\cite{santos2016} solve many competition instances with a strong formulation and MIP
+heuristics. The price is size, because sequence rules such as streaks and unwanted patterns
+need many auxiliary variables, so the model may not even be solved within a short time
+limit. Local search moves between complete rosters instead. Dowsland \cite{dowsland1998}
+used tabu search with strategic oscillation between feasible and infeasible rosters.
+Genetic algorithms struggle because a generic crossover breaks coverage; the ones that work
+use an indirect encoding with a decoder \cite{aickelin2004} or are memetic, applying local
+search to every child \cite{burke2001}. Burke, Li and Qu \cite{burkeliqu2010} combine both
+worlds: integer programming solves a reduced model and variable neighbourhood search (VNS)
+improves the rest. The competitions INRC-I \cite{haspeslagh2014} and INRC-II
+\cite{ceschia2019} compare methods with a common evaluator, a fixed time limit and several
+runs, and show that exact and heuristic methods are good at different things. Our results
+point the same way, and our protocol copies theirs on a small scale.
 
 In our version, a roster is \emph{feasible} if no nurse works more than one shift a day and
 every shift has at least one nurse with the right skill. Among the feasible rosters we look
@@ -59,9 +76,18 @@ The MILP (Section~\ref{sec:milp}) gives the true optimum when the solver closes 
 time, so we also use it as a yardstick. The metaheuristic (Section~\ref{sec:meta}) is built
 around one observation: covering the shifts of a day is a bipartite matching. If we build a
 feasible roster once and only allow moves that keep it feasible, the search never wastes time
-on infeasible solutions. Section~\ref{sec:exp} explains how we ran the experiments and
-Section~\ref{sec:results} what came out of them. Section~\ref{sec:ai} describes how we used
-generative AI, and Section~\ref{sec:conc} sums up.
+on infeasible solutions. Our contributions are a compact MILP whose size grows only with
+the qualified assignments, a VNS with tabu search that works only on feasible rosters, and a
+paired comparison of both with the course baselines under the tournament rules.
+Section~\ref{sec:ai} describes how we used generative AI. Section~\ref{sec:problem}
+presents the instances, Sections~\ref{sec:milp} and~\ref{sec:meta} the two methods,
+Section~\ref{sec:exp} the experimental design and Section~\ref{sec:results} the results.
+Section~\ref{sec:conc} sums up.
+
+% ======================================================================
+\section{Use of generative AI}\label{sec:ai}
+% Sección redactada por Sergio (SVidal05). Escribirla en sections/ai_use.tex.
+\input{sections/ai_use}
 
 % ======================================================================
 \section{Problem and instances}\label{sec:problem}
@@ -167,6 +193,23 @@ The model has about 11\,000 variables and 30\,000 constraints for instances 01--
 comes from the pattern indicators. Reading, building and solving share one time budget. The
 solver gets the remaining time minus a reserve of $\min(1\,\mathrm{s},0.05B)$ (or $\min(3\,\mathrm{s},0.15B)$ for HiGHS), where $B$ is the available budget, to extract the roster, and uses one thread. We made CBC the default solver after the experiments of
 Section~\ref{sec:results}.
+
+\subsection{Model variants and implementation}
+
+We built the model in three steps and checked each one against the evaluator. MILP-0 only
+had H1 and H2 and returned feasible rosters for the seven instances. MILP-1 added S1 and S2;
+its optima (150, 160, 195, 230, 211, 0 and 27) are exactly the bound~\eqref{eq:bound} of
+Section~\ref{sec:results}, so these two families explain most of the penalty of 01--05.
+The full model adds S3--S9. Two later changes made it smaller. S6 first used one AND
+indicator per pair of different shifts and now uses the single variable of~\eqref{eq:s6}.
+S2 and S5 used two variables or indicators each (shortage and excess, Saturday-only and
+Sunday-only) and now use one continuous variable with two lower bounds.
+
+In the code, each family of variables is a dictionary keyed by tuples such as $(n,d,s)$. A
+missing key stands for an assignment the nurse cannot take, so H1 and H2 simply skip it, and
+every constraint is filled with \texttt{SetCoefficient} instead of building long linear
+expressions. The builder checks the deadline between stages, so building can never use up
+the solving time. Building takes 0.4--1.0\,s per instance (Table~\ref{tab:instances}).
 
 % ======================================================================
 \section{Metaheuristic: VNS with tabu search}\label{sec:meta}
@@ -375,11 +418,6 @@ In 06 and 07 the bound is 0 and 27, and the penalty that VNS-Tabu leaves is smal
 spread over demand, assignments and free streaks.
 
 % ======================================================================
-\section{Use of generative AI}\label{sec:ai}
-% Sección redactada por Sergio (SVidal05). Escribirla en sections/ai_use.tex.
-\input{sections/ai_use}
-
-% ======================================================================
 \section{Conclusions}\label{sec:conc}
 
 We solved a nurse rostering problem with two hard constraints and nine soft penalties in two
@@ -410,6 +448,25 @@ vol.~153, no.~1, pp.~3--27, 2004.
 \bibitem{ceschia2019} S. Ceschia, N. Dang, P. De Causmaecker, S. Haspeslagh, and A. Schaerf,
 ``The Second International Nurse Rostering Competition,'' \emph{Ann. Oper. Res.},
 vol.~274, pp.~171--186, 2019.
+\bibitem{vandenbergh2013} J. Van den Bergh, J. Beli\"en, P. De Bruecker, E. Demeulemeester,
+and L. De Boeck, ``Personnel scheduling: A literature review,'' \emph{Eur. J. Oper. Res.},
+vol.~226, no.~3, pp.~367--385, 2013.
+\bibitem{santos2016} H. G. Santos, T. A. M. Toffolo, R. A. M. Gomes, and S. Ribas,
+``Integer programming techniques for the nurse rostering problem,'' \emph{Ann. Oper. Res.},
+vol.~239, no.~1, pp.~225--251, 2016.
+\bibitem{dowsland1998} K. A. Dowsland, ``Nurse scheduling with tabu search and strategic
+oscillation,'' \emph{Eur. J. Oper. Res.}, vol.~106, no.~2--3, pp.~393--407, 1998.
+\bibitem{aickelin2004} U. Aickelin and K. A. Dowsland, ``An indirect genetic algorithm for a
+nurse-scheduling problem,'' \emph{Comput. Oper. Res.}, vol.~31, no.~5, pp.~761--778, 2004.
+\bibitem{burke2001} E. K. Burke, P. Cowling, P. De Causmaecker, and G. Vanden Berghe, ``A
+memetic approach to the nurse rostering problem,'' \emph{Appl. Intell.}, vol.~15, no.~3,
+pp.~199--214, 2001.
+\bibitem{burkeliqu2010} E. K. Burke, J. Li, and R. Qu, ``A hybrid model of integer
+programming and variable neighbourhood search for highly-constrained nurse rostering
+problems,'' \emph{Eur. J. Oper. Res.}, vol.~203, no.~2, pp.~484--493, 2010.
+\bibitem{haspeslagh2014} S. Haspeslagh, P. De Causmaecker, A. Schaerf, and M. St\o{}levik,
+``The first international nurse rostering competition 2010,'' \emph{Ann. Oper. Res.},
+vol.~218, no.~1, pp.~221--236, 2014.
 \bibitem{ortools} L. Perron and V. Furnon, ``OR-Tools,'' Google, version 9.15. [Online].
 Available: \url{https://developers.google.com/optimization}
 \bibitem{kuhn1955} H. W. Kuhn, ``The Hungarian method for the assignment problem,''

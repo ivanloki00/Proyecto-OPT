@@ -1,3 +1,40 @@
-% Sección "Uso de IA generativa" (versión en español) — la redacta Sergio (SVidal05).
-% Mismo contenido que sections/ai_use.tex.
-\emph{[Pendiente: sección redactada por Sergio.]}
+% Sección "Uso de IA generativa" (versión en español). Mismo contenido que sections/ai_use.tex.
+% Borrador de Ivan a partir de evidencias del repositorio; PENDIENTE: revisión de Sergio y
+% declaraciones de Isaac, María, Camilo y Lidia. No inventar usos.
+
+Usamos la IA generativa como asistente, nunca como fuente: cada cifra de este artículo sale
+de nuestras propias ejecuciones, puntuadas con el evaluador independiente, y cada afirmación
+sobre la literatura sale de los artículos citados. Solo describimos los usos de los que
+guardamos evidencia (commits, pull requests y registros de pruebas).
+
+\emph{Dónde se usó.} Iván usó un agente de programación con IA (Claude Code) para
+reorganizar el repositorio y escribir los scripts de experimentos, los de empaquetado y
+prueba, un explorador del código para la defensa oral, los scripts que generan las tablas y
+figuras de este artículo y un primer borrador de su texto. El agente también lanzó las
+ejecuciones largas del benchmark. Los commits hechos con el agente están marcados como tales
+en el historial. Sergio usó ChatGPT para contrastar \texttt{milp.py} con la interfaz del
+torneo, escribir pruebas de QA para los dos métodos, interpretar las salidas de las pruebas y
+redactar notas sobre la formulación y la literatura; ejecutó él mismo todas las pruebas.
+\emph{[Pendiente: declaraciones de Isaac, María, Camilo y Lidia.]}
+
+\emph{Fallos y cómo los detectamos.} (i) Una prueba de QA escrita por la IA esperaba un
+objetivo de 17 para una instancia hecha a mano. El valor era inventado y dejó de coincidir al
+completar el MILP. Al ejecutar las pruebas aparecieron tres errores, y corregimos la
+instancia y el coste esperado (0) sin tocar el solver. (ii) Unas pruebas generadas antes de
+reorganizar la búsqueda local llamaban a funciones que ya no existían, así que no decían nada
+del código entregado. Las reescribimos contra la interfaz pública. (iii) El script que
+traduce las tablas al español sustituía la palabra ``on'' dentro de ``caption'' y rompía una
+tabla; lo vimos en el PDF compilado y corregimos el patrón. (iv) El script de recursos
+escribió una tabla de ajuste parcial mientras las ejecuciones seguían en marcha, porque solo
+comprobaba que hubiera algunos resultados; ahora espera a tener los datos completos. (v) Una
+versión en Word de este artículo generada con el agente mostraba glifos erróneos en símbolos
+como $\in$ y partía las ecuaciones. La descartamos y compilamos el código \LaTeX{} con la
+clase del IEEE.
+
+\emph{Comprobación de las ejecuciones del agente.} Cuatro ejecuciones del ajuste aparecieron
+como tiempo agotado. Sus marcas de tiempo mostraron que el portátil se había suspendido
+durante ellas, así que repetimos esas cuatro y conservamos todas las demás. Las sugerencias
+de la IA nunca se aceptaron como evidencia: el código tenía que pasar los casos calculados a
+mano del evaluador y la prueba que compara con él el objetivo del MILP, y cada resultado
+publicado es la puntuación que da el evaluador al horario devuelto, no un valor que informe
+el propio método.

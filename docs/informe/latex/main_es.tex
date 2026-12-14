@@ -347,8 +347,16 @@ sobre todo en la instancia 06. Lo interpretamos como un compromiso: con menos ca
 iteración tabú elige con menos información, y con más candidatos cada iteración gasta una
 parte mayor del tiempo fijo. En LS, la probabilidad de intercambio $0.50$ también da la mejor
 media, pero ahí la diferencia no es significativa ($p=0.070$).
-% TODO: comentar la tabla de tuning (tab_tuning) cuando termine experiments_metaheuristic --stage tuning.
 \IfFileExists{tables/es/tab_tuning.tex}{\input{tables/es/tab_tuning}}{}
+El ajuste amplio (Tabla~\ref{tab:tuning}) respalda los valores por defecto. La prueba de
+Friedman encuentra diferencias entre las 13 configuraciones ($p=8.3\times10^{-4}$), y vienen
+de los operadores: sin \emph{block\_swap} la media en la instancia 06 sube de 36.3 a 57.0, y
+solo con \emph{cell}, a 63.0. Quitar \emph{row\_swap} da el mejor rango medio (3.58 frente a
+4.58 de los valores por defecto) y los pesos uniformes quedan casi igual, pero la diferencia
+está dentro del ruido ($p_{\mathrm{H}}=1$). Ninguna configuración de la búsqueda aleatoria
+queda por delante de los valores por defecto. Con solo seis bloques, ninguna prueba de
+Wilcoxon por pares es significativa tras la corrección de Holm, así que los datos no dan
+motivos para cambiar la configuración por defecto.
 
 \subsection{Comparación de los métodos}
 

@@ -19,26 +19,23 @@
 
 % ======================================================================
 \begin{abstract}
-La planificación de turnos de enfermería asigna enfermeras cualificadas a los turnos
-diarios de modo que todos los turnos queden cubiertos y se respeten, en la medida de lo
-posible, las reglas contractuales y las preferencias personales. Abordamos una variante de
-28 días con dos restricciones duras (como máximo un turno por enfermera y día, y al menos
-una enfermera cualificada por turno) y nueve familias de penalizaciones blandas. Proponemos
-dos métodos. El primero es un modelo de programación lineal entera mixta (MILP) construido
-con OR-Tools que crea variables de asignación solo para los pares enfermera--turno
-cualificados, cuenta las desviaciones de las rachas con indicadores exactos de racha corta
-y ventanas de exceso solapadas, y linealiza las reglas de fin de semana y de patrones con
-indicadores AND compactos. El segundo es una búsqueda de vecindario variable (VNS) cuya
-búsqueda local es una búsqueda tabú sobre cuatro vecindarios; parte de un horario factible
-construido con emparejamiento por caminos aumentantes, nunca sale de la región factible y
-evalúa cada movimiento de forma incremental. Ambos métodos se ajustaron y compararon en
-siete instancias públicas con un protocolo pareado de 120\,s por ejecución, semillas
-comunes y pruebas no paramétricas. Con el solver CBC, el MILP demuestra la optimalidad en
-las cinco instancias pequeñas, pero en las dos grandes se detiene lejos del óptimo.
-VNS-Tabu queda a menos del 1.5\,\% de los óptimos demostrados y, en las instancias
-grandes, reduce la penalización del MILP de 190 a 35 y de 315 a 67. Supera de forma
-significativa a una búsqueda local y a las líneas base de búsqueda aleatoria y algoritmo
-genético ($p_{\mathrm{Holm}}\approx10^{-12}$).
+Planificar los turnos de enfermería consiste en decidir quién trabaja cada turno de forma que
+todos queden cubiertos y se respeten, en lo posible, los contratos y los deseos del personal.
+Trabajamos con una versión de 28 días con dos restricciones duras (como mucho un turno por
+enfermera y día, y al menos una enfermera cualificada en cada turno) y nueve penalizaciones
+blandas. Probamos dos enfoques. El primero es un modelo de programación lineal entera mixta
+(MILP) en OR-Tools que solo crea variables para los pares enfermera--turno cualificados y
+modela las rachas, los fines de semana y los patrones no deseados con indicadores AND
+pequeños. El segundo es una búsqueda de vecindario variable (VNS) que usa la búsqueda tabú
+como búsqueda local. Parte de un horario factible construido con caminos aumentantes y no
+sale nunca de la región factible, así que todo su tiempo se dedica a las penalizaciones
+blandas. Ajustamos y comparamos ambos en siete instancias públicas con 120\,s por ejecución,
+semillas compartidas y pruebas no paramétricas. Con CBC, el MILP demuestra el óptimo de las
+cinco instancias pequeñas, pero se queda lejos en las dos grandes. VNS-Tabu queda a menos del
+1.5\,\% de los óptimos conocidos y, en las instancias grandes, baja la penalización del MILP
+de 190 a 35 y de 315 a 67. Es significativamente mejor que nuestra primera búsqueda local y
+que las líneas base de búsqueda aleatoria y algoritmo genético
+($p_{\mathrm{Holm}}\approx10^{-12}$).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -49,212 +46,197 @@ vecindario variable, búsqueda tabú, comparación experimental.
 % ======================================================================
 \section{Introducción}
 
-Los hospitales tienen que cubrir todos los turnos de todos los días, y el coste de un
-horario desequilibrado no es solo económico: los turnos con falta de personal comprometen
-la seguridad del paciente, y el exceso de carga y las peticiones ignoradas aumentan la
-fatiga y el desgaste profesional. La planificación de turnos de enfermería consiste en
-construir horarios individuales que cumplan los requisitos de cobertura y cualificación
-respetando lo más posible los contratos y las preferencias. Es un problema NP-difícil muy
-estudiado \cite{burke2004,ernst2004}; competiciones estandarizadas como INRC-II
-\cite{ceschia2019} han mostrado que los métodos exactos y los heurísticos tienen
-fortalezas complementarias.
+Un hospital tiene que cubrir todos los turnos de todos los días. Cuando el horario está mal
+repartido, el coste no es solo económico: los turnos con poco personal ponen en riesgo a los
+pacientes, y el exceso de trabajo o las peticiones ignoradas desgastan a las enfermeras.
+Hacer los horarios a mano es lento, y el problema es NP-difícil \cite{burke2004,ernst2004}.
+Competiciones como INRC-II \cite{ceschia2019} han mostrado que los métodos exactos y los
+heurísticos destacan en cosas distintas, y nuestros resultados van en la misma línea.
 
-En este proyecto, un horario es \emph{factible} cuando ninguna enfermera trabaja más de un
-turno al día y todos los turnos de todos los días tienen al menos una enfermera con la
-habilidad requerida. Entre los horarios factibles, el hospital quiere el de menor
-desviación total respecto al ideal: demanda preferida, límites de asignaciones, días
-seguidos de trabajo y de descanso, fines de semana completos, mismo turno los dos días del
-fin de semana, patrones de turnos no deseados y peticiones de día libre y de turno libre.
-Las nueve familias tienen peso uno.
+En nuestra versión, un horario es \emph{factible} si ninguna enfermera trabaja más de un
+turno al día y todos los turnos tienen al menos una enfermera con la habilidad necesaria.
+Entre los horarios factibles buscamos el que menos se aleja del ideal en nueve aspectos:
+demanda preferida, número de asignaciones, días de trabajo seguidos, días libres seguidos,
+fines de semana completos, mismo turno los dos días del fin de semana, patrones de turnos no
+deseados y peticiones de día o de turno libre. Todos pesan lo mismo.
 
-Seguimos dos caminos complementarios. Un modelo MILP (Sección~\ref{sec:milp}) da óptimos
-demostrados cuando el solver consigue cerrar el gap dentro del límite de tiempo, y sirve
-de referencia para la heurística. Una VNS con búsqueda tabú (Sección~\ref{sec:meta}) está
-diseñada en torno a la estructura del problema: la cobertura es un emparejamiento
-bipartito, así que la factibilidad se construye una vez y se conserva con cada
-movimiento, y la búsqueda puede dedicar todo su tiempo a las penalizaciones blandas. La
-Sección~\ref{sec:exp} describe el protocolo experimental y la Sección~\ref{sec:results}
-los resultados. La Sección~\ref{sec:ai} recoge el uso de IA generativa y la
-Sección~\ref{sec:conc} concluye.
+El MILP (Sección~\ref{sec:milp}) da el óptimo real cuando el solver cierra el gap a tiempo,
+así que también lo usamos como referencia. La metaheurística (Sección~\ref{sec:meta}) parte
+de una observación: cubrir los turnos de un día es un emparejamiento bipartito. Si se
+construye un horario factible una vez y solo se permiten movimientos que lo mantienen
+factible, la búsqueda nunca pierde tiempo en soluciones infactibles. La
+Sección~\ref{sec:exp} explica cómo hicimos los experimentos y la Sección~\ref{sec:results}
+qué salió de ellos. La Sección~\ref{sec:ai} cuenta cómo usamos la IA generativa y la
+Sección~\ref{sec:conc} resume el trabajo.
 
 % ======================================================================
 \section{Problema e instancias}\label{sec:problem}
 
-Cada instancia es un fichero JSON con un horizonte de $T=28$ días que empieza en lunes,
-cinco tipos de turno (cuatro para la habilidad \emph{Nurse} y uno, DH, para
-\emph{HeadNurse}) y 49 o 50 enfermeras. Cada enfermera tiene un conjunto de habilidades,
-límites de asignaciones, longitudes mínima y máxima de las rachas de trabajo y de
-descanso, dos indicadores de fin de semana, una lista de patrones no deseados (secuencias
-de turnos que pueden contener OFF) y peticiones para librar un día o un turno concreto.
-La Tabla~\ref{tab:instances} resume las siete instancias públicas. Las instancias 01--05
-tienen la misma estructura. Las instancias 06 y 07 no tienen peticiones de día ni de
-turno libre, pero sí ocho patrones no deseados por enfermera en lugar de dos y muy pocas
-enfermeras jefe (cuatro y dos), lo que convierte el turno DH en un cuello de botella y,
-como se ve más adelante, las hace mucho más difíciles.
+Cada instancia es un fichero JSON que cubre $T=28$ días a partir de un lunes. Hay cinco tipos
+de turno, cuatro para la habilidad \emph{Nurse} y uno (DH) para \emph{HeadNurse}, y 49 o 50
+enfermeras. Para cada enfermera el fichero da sus habilidades, el mínimo y el máximo de
+asignaciones, las longitudes mínima y máxima de las rachas de trabajo y de descanso, dos
+preferencias de fin de semana, una lista de patrones no deseados (secuencias de turnos que
+pueden incluir OFF) y sus peticiones de librar un día o un turno concreto. La
+Tabla~\ref{tab:instances} resume las siete instancias. Las instancias 01--05 se parecen
+mucho. Las 06 y 07 no tienen peticiones, pero cada enfermera tiene ocho patrones no deseados
+en vez de dos, y solo hay cuatro y dos enfermeras jefe, así que el turno DH se convierte en un
+cuello de botella. Como veremos, eso las hace mucho más difíciles.
 
 \input{tables/es/tab_instances}
 
-El objetivo de un horario es la suma de las nueve penalizaciones. Ambos métodos se
-puntúan con el mismo evaluador independiente, escrito antes que los métodos y validado
-con casos calculados a mano; un test comprueba que el objetivo del MILP coincide con él.
+El valor de un horario es la suma de las nueve penalizaciones. Antes de programar ninguno de
+los métodos escribimos un evaluador independiente y lo comprobamos con casos calculados a
+mano. Los dos métodos se puntúan con él, y un test unitario comprueba que el objetivo del
+MILP coincide.
 
 % ======================================================================
 \section{Modelo MILP}\label{sec:milp}
 
-La Tabla~\ref{tab:notation} recoge la notación. El modelo está implementado en
-\texttt{milp.py} con la interfaz \texttt{pywraplp} de OR-Tools \cite{ortools}.
+La Tabla~\ref{tab:notation} recoge la notación. El modelo está en \texttt{milp.py} y usa la
+interfaz \texttt{pywraplp} de OR-Tools \cite{ortools}.
 
 \input{tables/es/tab_notation}
 
 \subsection{Variables de decisión y restricciones duras}
 
-La variable binaria $x_{nds}$ se crea \emph{solo} para $s\in S_n$. Por tanto, la
-compatibilidad de habilidades se impone por construcción y no mediante una restricción,
-lo que elimina el 17.6\,\% de las $|N||D||S|$ variables candidatas (5\,656 de 6\,860 en
-la instancia 01). Las restricciones duras son
+Solo creamos $x_{nds}$ cuando la enfermera $n$ tiene la habilidad del turno $s$
+($s\in S_n$). Así la compatibilidad de habilidades queda garantizada sin ninguna restricción
+y desaparece el 17.6\,\% de las variables candidatas (5\,656 de 6\,860 en la instancia 01).
+Las dos restricciones duras son
 \begin{align}
 \textstyle\sum_{s\in S_n} x_{nds} &\le 1 & &\forall n\in N,\ d\in D, \tag{H1}\\
 \textstyle\sum_{n:\,s\in S_n} x_{nds} &\ge 1 & &\forall d\in D,\ s\in S. \tag{H2}
 \end{align}
-La demanda preferida no es una restricción dura: solo es obligatoria una enfermera
-cualificada. Por H1, $w_{nd}$ es binaria y $1-w_{nd}$ indica un día libre.
+La demanda preferida es blanda: solo es obligatoria una enfermera cualificada por turno. Por
+H1, $w_{nd}$ es binaria, y $1-w_{nd}$ indica que la enfermera $n$ libra el día $d$.
 
 \subsection{Restricciones blandas}
 
-\emph{S1, demanda.} Para cada día y turno, $z_{ds}\ge c_{ds}-q_{ds}$ y
-$z_{ds}\ge q_{ds}-c_{ds}$; entonces $P_1=\sum_{d,s}z_{ds}$.
+Llamamos $P_1,\dots,P_9$ a los totales de las nueve familias de penalización.
 
-\emph{S2, asignaciones.} Una sola variable por enfermera cubre el defecto y el exceso:
-$a_n+e_n\ge L^A_n$ y $a_n-e_n\le U^A_n$ con $a_n=\sum_d w_{nd}$; la minimización fija
-$e_n=\max(0,L^A_n-a_n,a_n-U^A_n)$ y $P_2=\sum_n e_n$.
+\emph{S1 y S2.} La desviación de demanda $z_{ds}$ de cada turno y día está acotada por abajo
+por $c_{ds}-q_{ds}$ y por $q_{ds}-c_{ds}$. Para el número de asignaciones
+$a_n=\sum_d w_{nd}$ basta una variable $e_n$: $a_n+e_n\ge L^A_n$ y $a_n-e_n\le U^A_n$. Como
+minimizamos, $z_{ds}$ y $e_n$ acaban valiendo exactamente las desviaciones, que suman $P_1$
+y $P_2$.
 
-\emph{Indicador AND.} Varias reglas necesitan saber si un conjunto de literales binarios
-$b_1,\dots,b_k$ (cada uno una $w$, $1-w$ o $x$) valen todos uno. Usamos una variable
-continua $h=\Ac(b_1,\dots,b_k)\in[0,1]$ con
+\emph{Un indicador AND.} Varias reglas necesitan saber si un grupo de literales binarios
+$b_1,\dots,b_k$ (cada uno una $w$, una $1-w$ o una $x$) valen todos uno. Lo resolvemos con una
+variable continua $h=\Ac(b_1,\dots,b_k)\in[0,1]$:
 \begin{equation}
 h\le b_j\quad \forall j,\qquad h\ge \textstyle\sum_{j=1}^{k} b_j-k+1. \label{eq:and}
 \end{equation}
-Con literales binarios, estas desigualdades fuerzan $h$ al valor exacto de la
-conjunción, así que $h$ no necesita integralidad.
+Con literales binarios estas restricciones solo dejan a $h$ un valor posible, el AND de los
+literales, así que $h$ no necesita ser entera.
 
-\emph{S3--S4, rachas.} La misma rutina trata las rachas de trabajo ($b_d=w_{nd}$, límites
-$L^W_n,U^W_n$) y las de descanso ($b_d=1-w_{nd}$, límites $L^F_n,U^F_n$). Una racha
-demasiado corta tiene que reconocerse como racha \emph{maximal}; si no, se penalizaría
-cada sub-racha corta de una racha válida. Para cada longitud $\ell<L$ y cada inicio $t$,
+\emph{S3 y S4, rachas.} Las rachas de trabajo ($b_d=w_{nd}$) y las de descanso
+($b_d=1-w_{nd}$) pasan por el mismo código. Una racha demasiado corta se detecta con un
+indicador por cada inicio $t$ y longitud $\ell<L$: el AND de los $\ell$ días de la racha y de
+los días justo antes y después, que tienen que ser del tipo contrario. Esos bordes garantizan
+que la racha es maximal; sin ellos, se penalizaría cada trozo corto de una racha larga y
+válida. Cada indicador cuesta $L-\ell$. Las rachas demasiado largas se cuentan con ventanas
+solapadas: una racha maximal de longitud $\lambda>U$ contiene exactamente $\lambda-U$
+ventanas de $U+1$ días seguidos, así que
 \begin{equation}
-r_{t\ell}=\Ac\bigl(1-b_{t-1},\,b_t,\dots,b_{t+\ell-1},\,1-b_{t+\ell}\bigr),
+\textstyle\sum_{t=0}^{T-U-1}\Ac(b_t,\dots,b_{t+U}) \label{eq:windows}
 \end{equation}
-donde el literal de borde se omite en los extremos del horizonte, y la racha cuesta
-$(L-\ell)\,r_{t\ell}$. Una racha demasiado larga se cuenta con ventanas solapadas: una
-racha maximal de longitud $\lambda>U$ contiene exactamente $\lambda-U$ ventanas de
-longitud $U+1$, así que
+es el exceso total, sin necesidad de saber dónde empieza cada racha. Por ejemplo, seis días
+de trabajo seguidos con $U=4$ contienen dos ventanas de cinco días: penalización 2.
+
+\emph{S5, fines de semana completos.} Para una enfermera con $\kappa_n=1$, la variable
+$g_{n,su}$ está acotada por abajo por $w_{ns}-w_{nu}$ y por $w_{nu}-w_{ns}$, así que vale uno
+cuando solo se trabaja un día del fin de semana $(s,u)$.
+
+\emph{S6, mismo turno el fin de semana.} La primera versión usaba un indicador por cada par
+de turnos distintos. Lo cambiamos por una sola variable por enfermera y fin de semana:
 \begin{equation}
-\textstyle\sum_{t=0}^{T-U-1}\Ac(b_t,\dots,b_{t+U})
+v_{n,su}\ge x_{nsp}+w_{nu}-x_{nup}-1 \qquad \forall p\in S_n. \label{eq:s6}
 \end{equation}
-es igual al exceso total sin necesidad de identificar dónde empieza cada racha. Por
-ejemplo, seis días de trabajo seguidos con $U=4$ contienen dos ventanas de cinco días y
-cuestan 2.
+Si la enfermera trabaja el turno $p$ el sábado y otro turno distinto el domingo, el lado
+derecho vale 1; en cualquier otro caso vale como mucho 0 y la minimización deja
+$v_{n,su}=0$. La regla se aplica a las enfermeras con $\sigma_n=1$ que pueden hacer al menos
+dos turnos.
 
-\emph{S5, fines de semana completos.} Para las enfermeras con $\kappa_n=1$ y cada fin de
-semana $(s,u)\in W$, $g_{n,su}\ge w_{ns}-w_{nu}$ y $g_{n,su}\ge w_{nu}-w_{ns}$.
+\emph{S7, patrones no deseados.} Cada patrón de longitud $k$ y cada día de inicio tienen un
+indicador $y=\Ac(\cdot)$ sobre las $k$ celdas afectadas, con $x_{ndp}$ para un turno y
+$1-w_{nd}$ para OFF. Las apariciones que necesitan un turno que la enfermera no puede hacer
+son imposibles y no se modelan. Las apariciones solapadas cuentan por separado, igual que en
+el evaluador.
 
-\emph{S6, mismo turno en el fin de semana.} Una primera versión usaba un indicador por
-cada par de turnos distintos. Lo sustituimos por una sola variable por enfermera y fin de
-semana,
-\begin{equation}
-v_{n,su}\ge x_{nsp}+w_{nu}-x_{nup}-1 \qquad \forall p\in S_n,
-\end{equation}
-para las enfermeras con $\sigma_n=1$ y $|S_n|\ge 2$. Si la enfermera trabaja el turno $p$
-el sábado y otro turno distinto el domingo, el lado derecho vale 1; en otro caso todas
-las cotas son $\le0$ y la minimización fija $v_{n,su}=0$.
+\emph{S8 y S9, peticiones.} No necesitan variables nuevas: la penalización es la suma de
+$w_{nd}$ en los días pedidos libres y de $x_{ndp}$ en los turnos pedidos libres.
 
-\emph{S7, patrones no deseados.} Sea $m_{nd}(p)$ igual a $1-w_{nd}$ si $p$ es OFF y a
-$x_{ndp}$ si $p\in S_n$. Para cada patrón $(p_0,\dots,p_{k-1})\in\mathcal{P}_n$ y cada
-inicio $t$, el indicador $y=\Ac\bigl(m_{nt}(p_0),\dots,m_{n,t+k-1}(p_{k-1})\bigr)$ marca
-una aparición; las apariciones que necesitan un turno fuera de $S_n$ son imposibles y no
-se modelan. Las apariciones solapadas cuentan por separado, igual que en el evaluador.
+\subsection{Objetivo y tamaño del modelo}
 
-\emph{S8--S9, peticiones.} $P_8=\sum_n\sum_{d\in R^D_n}w_{nd}$ y
-$P_9=\sum_n\sum_{(d,p)\in R^S_n}m_{nd}(p)$ no necesitan variables adicionales.
+El objetivo es la suma $P_1+\dots+P_9$, porque todas las familias pesan uno, de modo que el
+óptimo del modelo es también el del evaluador. Solo las $x_{nds}$ tienen que ser binarias; el
+resto de variables son continuas y toman valores enteros siempre que $x$ lo sea.
 
-\subsection{Función objetivo}
-
-\begin{equation}
-\min\ \sum_{d,s}z_{ds}+\sum_n e_n+P_3+P_4+\sum g+\sum v+\sum y+P_8+P_9,
-\end{equation}
-donde $P_3$ y $P_4$ son los indicadores de racha corta ponderados más las ventanas de
-exceso. Todas las familias tienen peso uno, así que el óptimo del modelo es el óptimo del
-evaluador. Las únicas variables que tienen que ser binarias son las $x_{nds}$; todas las
-demás son continuas y toman valores enteros para cualquier $x$ entera.
-
-\subsection{Tamaño del modelo e implementación}
-
-El modelo tiene unas 11\,000 variables y 30\,000 restricciones en las instancias 01--05 y
-unas 21\,500 variables y 65\,000 restricciones en las 06--07 (Tabla~\ref{tab:instances}).
-El aumento se debe a los indicadores de patrones. Cada ejecución cuenta la lectura, la
-construcción y la resolución dentro del mismo presupuesto: el solver recibe el tiempo
-restante menos una reserva de $\min(1\,\mathrm{s},5\,\%)$ para extraer el horario, y usa
-un solo hilo. El solver por defecto es CBC, elegido experimentalmente
-(Sección~\ref{sec:results}).
+El modelo tiene unas 11\,000 variables y 30\,000 restricciones en las instancias 01--05, y
+unas 21\,500 variables y 65\,000 restricciones en las 06--07 (Tabla~\ref{tab:instances}); el
+aumento viene de los indicadores de patrones. La lectura, la construcción y la resolución
+comparten un mismo presupuesto de tiempo. El solver recibe el tiempo que queda menos una
+reserva de $\min(1\,\mathrm{s},5\,\%)$ para extraer el horario, y usa un solo hilo. Elegimos
+CBC como solver por defecto tras los experimentos de la Sección~\ref{sec:results}.
 
 % ======================================================================
 \section{Metaheurística: VNS con búsqueda tabú}\label{sec:meta}
 
 \subsection{Representación y evaluación incremental}
 
-Una solución es una matriz de enteros de $|N|\times T$, donde 0 es OFF e $i+1$ el
-$i$-ésimo turno; solo se traduce a identificadores de turno al devolver la mejor
-solución. El estado guarda la penalización de la fila de cada enfermera y un contador
-$c_{ds}$ de enfermeras por turno y día. Un movimiento es una lista de cambios de celda. Al
-evaluarlo se actualizan los contadores afectados, \emph{se rechaza el movimiento si algún
-$c_{ds}$ quedara por debajo de uno} (H2) y solo se recalculan las filas de las enfermeras
-implicadas, de modo que el coste de un movimiento no depende del tamaño del horario. H1 se
-cumple por construcción, porque cada celda tiene un único valor. Por tanto, la búsqueda
-nunca visita un horario infactible y no necesita penalizar las restricciones duras.
+Un horario se guarda como una matriz de enteros de $|N|\times T$, donde 0 es OFF e $i+1$ el
+$i$-ésimo turno; los nombres de los turnos solo aparecen al devolver el mejor horario. Además
+de la matriz guardamos la penalización de la fila de cada enfermera y un contador $c_{ds}$ de
+enfermeras por turno y día. Un movimiento es simplemente una lista de celdas que cambian.
+Para evaluarlo actualizamos los contadores, \emph{rechazamos el movimiento si algún $c_{ds}$
+se quedara a cero} (H2) y solo recalculamos las filas de las enfermeras implicadas, así que el
+coste de un movimiento no crece con el tamaño del horario. H1 se cumple por construcción,
+porque cada celda tiene un único valor. La búsqueda nunca ve un horario infactible y no
+necesita penalizar las restricciones duras.
 
 \subsection{Construcción factible}
 
-Cubrir todos los turnos de un día con enfermeras cualificadas distintas es un
-emparejamiento bipartito entre turnos y enfermeras. Para cada día, los turnos se procesan
-del más escaso (menos enfermeras cualificadas) al más común; cada turno toma la enfermera
-cualificada libre con menor clave de prioridad (menos turnos compatibles, sin petición ese
-día, menor proporción de días trabajados respecto a $U^A_n$). Si no queda ninguna
-enfermera cualificada libre, un camino aumentante \cite{kuhn1955} reasigna enfermeras ya
-emparejadas. Así se encuentra un día factible siempre que exista, algo que una asignación
-voraz no garantiza cuando las enfermeras cualificadas escasean. Después se añaden las
-enfermeras restantes hacia la demanda preferida, evitando los días pedidos libres y las
-enfermeras que ya están en su máximo.
+Cubrir todos los turnos de un día con enfermeras cualificadas distintas es un emparejamiento
+bipartito entre turnos y enfermeras. Para cada día vamos del turno más escaso (el que tiene
+menos enfermeras cualificadas) al más común. Cada turno se queda con la enfermera
+cualificada libre de menor prioridad: primero la que tiene menos turnos compatibles, después
+la que no ha pedido ese día y por último la que menos días lleva respecto a $U^A_n$. Si no
+queda ninguna enfermera cualificada libre, un camino aumentante \cite{kuhn1955} recoloca
+enfermeras ya emparejadas. Así siempre se encuentra un día factible si existe, algo que una
+asignación voraz no puede asegurar cuando escasean las enfermeras cualificadas. Al final se
+añaden las enfermeras restantes hacia la demanda preferida, saltándose los días pedidos
+libres y a las enfermeras que ya están en su máximo.
 
 \subsection{Vecindarios}
 
-La Fig.~\ref{fig:neighbourhoods} muestra los cuatro vecindarios, ordenados por el tamaño
-del cambio: (a) \emph{cell} pone una enfermera--día en otro turno compatible u OFF, lo que
-ajusta la demanda y el número de asignaciones; (b) \emph{swap\_day} intercambia las
-asignaciones de dos enfermeras en un mismo día, lo que mantiene la cobertura y repara
-rachas, patrones y peticiones; (c) \emph{row\_swap} intercambia dos días, separados como
-mucho siete, de una misma enfermera, lo que mueve trabajo entre fines de semana y rachas
-sin cambiar su total; y (d) \emph{block\_swap} intercambia un bloque de dos a seis días
-consecutivos entre dos enfermeras, lo que recoloca rachas enteras. Los movimientos (b)--(d)
-se restringen a habilidades compatibles.
+La Fig.~\ref{fig:neighbourhoods} muestra los cuatro vecindarios, del cambio más pequeño al
+más grande. (a) \emph{cell} da a una enfermera--día otro turno compatible u OFF. Es el único
+movimiento que cambia cuánta gente trabaja, así que es el que corrige la demanda y el número
+de asignaciones. (b) \emph{swap\_day} intercambia lo que hacen dos enfermeras el mismo día: la
+cobertura no cambia y pueden mejorar las rachas, los patrones y las peticiones.
+(c) \emph{row\_swap} intercambia dos días de la misma enfermera, separados como mucho siete,
+y mueve trabajo entre fines de semana y rachas sin cambiar su total. (d) \emph{block\_swap}
+intercambia un bloque de dos a seis días seguidos entre dos enfermeras y mueve rachas enteras
+de una vez. Los movimientos (b)--(d) solo emparejan habilidades compatibles.
 
 \input{figures/es/fig_neighbourhoods}
 
 \subsection{Estrategia de búsqueda}
 
-La Fig.~\ref{fig:pseudocode} resume el algoritmo. La VNS \cite{mladenovic1997}
-diversifica agitando el horario actual con movimientos del vecindario $k$, e intensifica
-con una búsqueda tabú \cite{glover1989}. En cada iteración tabú se muestrean 200
-movimientos candidatos de los cuatro vecindarios con probabilidades
-$(0.40,0.30,0.15,0.15)$, y se aplica el mejor admisible aunque empeore el coste. Un
-movimiento es admisible salvo que restaure un valor que alguna de sus celdas tuvo en las
-últimas $\tau$ iteraciones, con $\tau$ uniforme en $[6,14]$; el criterio de aspiración
-acepta movimientos tabú que mejoran el mejor global. La búsqueda tabú termina tras 80
-iteraciones sin mejorar su mejor local. La VNS acepta el resultado si no es peor que la
-solución base (aceptar a igual coste deja que la búsqueda se desplace por mesetas) y
-reinicia $k$ si mejora; si no, restaura la base y pasa a $k+1$. Tras 40 ciclos sin un
-nuevo mejor global, reinicia desde la mejor solución perturbada con 12 movimientos
-aleatorios. La búsqueda se detiene en el plazo menos $\min(0.5\,\mathrm{s},5\,\%)$ o
-cuando la penalización llega a cero.
+La Fig.~\ref{fig:pseudocode} resume el algoritmo. La VNS \cite{mladenovic1997} diversifica
+agitando el horario actual con movimientos aleatorios del vecindario $k$, y la búsqueda tabú
+\cite{glover1989} intensifica. En cada iteración tabú se muestrean 200 movimientos candidatos
+de los cuatro vecindarios, con probabilidades $(0.40,0.30,0.15,0.15)$, y se aplica el mejor
+admisible aunque empeore el horario. Un movimiento no es admisible si devuelve a una de sus
+celdas un valor que tuvo en las últimas $\tau$ iteraciones, con $\tau$ uniforme en $[6,14]$;
+el criterio de aspiración lo acepta igualmente si mejora el mejor horario encontrado hasta
+entonces. La búsqueda tabú se detiene tras 80 iteraciones sin mejorar su propio mejor. La VNS
+se queda con el resultado si no es peor que el horario de partida (aceptar empates permite
+avanzar por mesetas) y vuelve a $k=0$ si mejora; si no, recupera el horario de partida y
+prueba con $k+1$. Tras 40 ciclos sin un nuevo mejor global, reinicia desde el mejor horario
+perturbado con 12 movimientos aleatorios. La búsqueda termina cuando la penalización llega a
+cero o al llegar al plazo menos $\min(0.5\,\mathrm{s},5\,\%)$.
 
 \begin{figure}[t]
 \centering
@@ -288,60 +270,57 @@ horario es factible en todo momento.}
 
 \subsection{Por qué este diseño}
 
-Primero implementamos una búsqueda local (LS) con la misma construcción y dos movimientos
-(un intercambio en el mismo día y una reasignación con reparación de la cobertura) que
-acepta candidatos dentro de una tolerancia respecto al mejor. Encontraba buenas
-soluciones en las instancias pequeñas, pero era claramente peor en 06 y 07, donde mejorar
-un horario suele exigir empeorarlo temporalmente, por ejemplo para romper un patrón no
-deseado sin romper una racha. La memoria tabú permite esos movimientos sin ciclar, y los
-vecindarios más grandes (c) y (d) cambian rachas enteras de una vez. Mantuvimos el diseño
-que conserva la factibilidad en lugar de un algoritmo genético porque el GA de referencia
-de la asignatura, con cruce genérico de un punto, produce horarios que hay que reparar
-tras cada operación y, como muestra la Sección~\ref{sec:results}, mejora su población
-inicial aleatoria muy despacio.
+Nuestra primera metaheurística fue una búsqueda local (LS) con la misma construcción y dos
+movimientos, un intercambio en el mismo día y una reasignación que repara la cobertura, que
+aceptaba candidatos dentro de una tolerancia respecto al mejor. Funcionaba bien en las
+instancias pequeñas y claramente peor en 06 y 07. Ahí, mejorar un horario suele exigir
+empeorarlo un momento, por ejemplo para romper un patrón no deseado sin romper una racha. La
+memoria tabú permite esos movimientos sin dar vueltas en círculo, y los vecindarios más
+grandes (c) y (d) cambian rachas enteras de una vez. No pasamos a un algoritmo genético: el
+GA de la asignatura usa un cruce genérico de un punto, así que sus horarios hay que
+repararlos tras cada operación y, como muestra la Sección~\ref{sec:results}, mejora muy
+despacio su población inicial aleatoria.
 
 % ======================================================================
 \section{Diseño experimental}\label{sec:exp}
 
-\emph{Objetivo.} Los experimentos eligen el solver del MILP, eligen los operadores y los
-hiperparámetros de la metaheurística, y comparan los métodos finales entre sí y con las
-líneas base del torneo.
+\emph{Objetivo.} Los experimentos tenían tres tareas: elegir el solver del MILP, elegir los
+operadores y los hiperparámetros de la metaheurística, y comparar los métodos finales entre sí
+y con las líneas base del torneo.
 
-\emph{Protocolo.} Cada ejecución tiene un límite de tiempo real de 120\,s que incluye leer
-la instancia, construir, buscar y devolver el horario; cada ejecución es un proceso
-aparte que se detiene al vencer el plazo. Las ejecuciones son secuenciales y con un solo
-hilo. La métrica de una ejecución es la penalización del horario devuelto según el
-evaluador; los horarios infactibles, la ausencia de solución, los errores y los tiempos
-agotados puntúan $\infty$ y nunca se descartan ni se repiten. La semilla de la repetición
-$r$ en la instancia $i$ es $2026+1000i+r$ para todos los métodos y configuraciones, así
-que las $i$-ésimas ejecuciones de dos configuraciones parten del mismo estado aleatorio
-(en VNS-Tabu, del mismo horario inicial, ya que la construcción es determinista). El MILP
-se ejecuta 3 veces por solver e instancia (es determinista, pero el tiempo hasta llegar a
-una solución varía) y los métodos estocásticos 10 veces. Los resultados se añaden a
-ficheros JSONL junto con la versión del código, de modo que los experimentos se pueden
-reanudar y reproducir con \texttt{experiments\_milp.py} y
-\texttt{experiments\_metaheuristic.py}.
+\emph{Protocolo.} Cada ejecución tiene 120\,s de tiempo real que lo cuentan todo: leer la
+instancia, construir, buscar y devolver el horario. Cada ejecución es un proceso aparte que se
+detiene al llegar al plazo, y las ejecuciones son secuenciales y con un solo hilo. El
+resultado de una ejecución es la penalización del horario devuelto según el evaluador. Los
+horarios infactibles, la falta de solución, los errores y los tiempos agotados cuentan como
+$\infty$, y nunca se descartan ni se repiten. La repetición $r$ en la instancia $i$ usa la
+semilla $2026+1000i+r$ para todos los métodos y configuraciones, así que las $i$-ésimas
+ejecuciones de dos configuraciones parten del mismo estado aleatorio (y, en VNS-Tabu, del
+mismo horario inicial, porque la construcción es determinista). El MILP se ejecuta 3 veces
+por solver e instancia (es determinista, pero el tiempo que tarda en encontrar una solución
+varía) y los métodos estocásticos 10 veces. Los resultados se guardan en ficheros JSONL junto
+con la versión del código, de modo que \texttt{experiments\_milp.py} y
+\texttt{experiments\_metaheuristic.py} pueden reanudarlos y reproducirlos.
 
-\emph{Configuraciones.} Para el MILP comparamos SCIP, CBC y HiGHS, los solvers MILP
-libres disponibles en OR-Tools. Para VNS-Tabu, un estudio de un factor del tamaño de la
-lista de candidatos $c\in\{100,200,400\}$ en las instancias 01 y 06 (3 ejecuciones cada
-una) fue seguido de un ajuste más amplio en las mismas instancias: selección de
-operadores (solo \emph{cell}; sin \emph{row\_swap}; sin \emph{block\_swap}; pesos
-uniformes) y una búsqueda aleatoria sobre el tamaño de la lista de candidatos, la
-paciencia tabú, el rango de permanencia tabú, el tamaño de la agitación, el umbral de
-reinicio y el tamaño de la perturbación, con una semilla fija para que las
-configuraciones muestreadas sean reproducibles. La comparación final ejecuta VNS-Tabu,
-LS y las líneas base de búsqueda aleatoria (RS) y algoritmo genético (GA) de la
-asignatura en las siete instancias.
+\emph{Configuraciones.} Para el MILP comparamos los tres solvers libres que trae OR-Tools:
+SCIP, CBC y HiGHS. Para VNS-Tabu primero variamos solo el tamaño de la lista de candidatos,
+$c\in\{100,200,400\}$, en las instancias 01 y 06 con 3 ejecuciones cada una. Después hicimos
+un ajuste más amplio en las mismas instancias: selección de operadores (solo \emph{cell}; sin
+\emph{row\_swap}; sin \emph{block\_swap}; pesos uniformes) y una búsqueda aleatoria sobre el
+tamaño de la lista de candidatos, la paciencia tabú, el rango de permanencia tabú, el tamaño
+de la agitación, el umbral de reinicio y el tamaño de la perturbación, con una semilla fija
+para que las configuraciones muestreadas se puedan reproducir. La comparación final ejecuta
+VNS-Tabu, LS y las líneas base de la asignatura, búsqueda aleatoria (RS) y algoritmo genético
+(GA), en las siete instancias.
 
-\emph{Análisis.} Siguiendo \cite{derrac2011}, los métodos se ordenan en cada instancia por
-penalización media (el tiempo deshace los empates) y se comparan por su rango medio. La
-significación se evalúa con la prueba de Friedman \cite{friedman1937} sobre todas las
-configuraciones y con la prueba de rangos con signo de Wilcoxon \cite{wilcoxon1945} entre
-la configuración de mejor rango y cada una de las demás, con la corrección de Holm
-\cite{holm1979}. Los bloques son pares (instancia, repetición) en los métodos
-estocásticos, cuyas ejecuciones están pareadas por semilla, e instancias en los solvers
-MILP.
+\emph{Análisis.} Siguiendo \cite{derrac2011}, ordenamos los métodos en cada instancia por
+penalización media (el tiempo deshace los empates) y comparamos sus rangos medios. Para
+decidir si una diferencia es real usamos la prueba de Friedman \cite{friedman1937} sobre
+todas las configuraciones y después la prueba de rangos con signo de Wilcoxon
+\cite{wilcoxon1945} entre la configuración de mejor rango y cada una de las demás, con la
+corrección de Holm \cite{holm1979}. En los métodos estocásticos, cuyas ejecuciones están
+pareadas por semilla, los bloques son pares (instancia, repetición); en los solvers MILP, las
+instancias.
 
 % ======================================================================
 \section{Resultados}\label{sec:results}
@@ -351,23 +330,24 @@ MILP.
 \subsection{Selección del solver}
 
 La Tabla~\ref{tab:solvers} muestra que los tres solvers demuestran el óptimo de las
-instancias 01--05 con holgura dentro del límite. Ninguno cierra el gap en 06 y 07, y ahí
-las diferencias son grandes: CBC devuelve 190 y 315, SCIP 530 y 486, y HiGHS 670 y 642.
-Además, SCIP no devolvió un horario dentro del límite en una de sus tres ejecuciones en
-06 (120.02\,s). Con solo siete bloques, la prueba de Friedman no detecta una diferencia
-significativa ($p=0.223$). Aun así elegimos CBC como solver por defecto: no es peor en
-ninguna instancia, es con diferencia el mejor en las difíciles y nunca superó el límite.
+instancias 01--05 mucho antes del límite. Ninguno cierra el gap en 06 y 07, y ahí están muy
+lejos unos de otros: CBC devuelve 190 y 315, SCIP 530 y 486, y HiGHS 670 y 642. Además, una
+de las tres ejecuciones de SCIP en 06 no devolvió un horario a tiempo (120.02\,s). Con solo
+siete bloques la prueba de Friedman no encuentra una diferencia significativa ($p=0.223$),
+así que no podemos afirmar que CBC sea mejor en general. Aun así lo pusimos por defecto: no es
+peor en ninguna instancia, es con diferencia el mejor en las dos difíciles y nunca se pasó
+del límite.
 
 \subsection{Sensibilidad y ajuste de VNS-Tabu}
 
 \input{tables/es/tab_sensitivity}
 
-En el estudio de un factor (Tabla~\ref{tab:sensitivity}), $c=200$ da la menor media en
-las dos instancias y la prueba de Friedman es significativa ($p=0.016$). El efecto se ve
-en la instancia 06. Nuestra interpretación es un compromiso: una lista más pequeña hace
-que cada iteración tabú esté peor informada, mientras que una más grande gasta más
-presupuesto fijo en cada iteración. En LS, la probabilidad de intercambio $0.50$ también
-da la mejor media, pero la diferencia no es significativa ($p=0.070$).
+En el estudio de un factor (Tabla~\ref{tab:sensitivity}), $c=200$ da la menor media en las
+dos instancias y la prueba de Friedman es significativa ($p=0.016$); la diferencia se ve
+sobre todo en la instancia 06. Lo interpretamos como un compromiso: con menos candidatos cada
+iteración tabú elige con menos información, y con más candidatos cada iteración gasta una
+parte mayor del tiempo fijo. En LS, la probabilidad de intercambio $0.50$ también da la mejor
+media, pero ahí la diferencia no es significativa ($p=0.070$).
 % TODO: comentar la tabla de tuning (tab_tuning) cuando termine experiments_metaheuristic --stage tuning.
 \IfFileExists{tables/es/tab_tuning.tex}{\input{tables/es/tab_tuning}}{}
 
@@ -377,35 +357,34 @@ da la mejor media, pero la diferencia no es significativa ($p=0.070$).
 \input{tables/es/tab_tests}
 \input{figures/es/fig_rpd}
 
-VNS-Tabu obtiene la mejor media en las siete instancias (Tabla~\ref{tab:metaheuristics}) y
-es el método más estable (Fig.~\ref{fig:rpd}). Las diferencias con LS, GA y RS son
-significativas (Tabla~\ref{tab:tests}). En las instancias 01--05, donde se conoce el
-óptimo, su media queda a menos del 1.5\,\% de él (0.19--1.46\,\%). En 06 y 07 reduce la
-mejor penalización del MILP de 190 a 35.1 y de 315 a 66.9. Las dos líneas base quedan
-entre un 150\,\% y un 3\,000\,\% por encima de los mejores valores conocidos.
+VNS-Tabu tiene la mejor media en las siete instancias (Tabla~\ref{tab:metaheuristics}) y es
+además el método más estable (Fig.~\ref{fig:rpd}). Sus diferencias con LS, GA y RS son
+significativas (Tabla~\ref{tab:tests}). En las instancias 01--05, donde conocemos el óptimo,
+su media queda a menos del 1.5\,\% (0.19--1.46\,\%). En 06 y 07 baja la mejor penalización del
+MILP de 190 a 35.1 y de 315 a 66.9. Las dos líneas base acaban entre un 150\,\% y un
+3\,000\,\% por encima de los mejores valores conocidos.
 
-La comparación entre VNS-Tabu y el MILP no es significativa ($p=0.938$) porque cada
-método gana en un tipo de instancia distinto: el MILP demuestra la optimalidad en las
-instancias pequeñas, mientras que la metaheurística es muy superior cuando el modelo es
-demasiado grande para resolverse en 120\,s. La Fig.~\ref{fig:convergence} explica parte
-de la diferencia: en la instancia 06, VNS-Tabu baja del valor final del MILP a los
-1.6\,s, mientras que LS necesita 31\,s y el GA no llega nunca.
+La prueba entre VNS-Tabu y el MILP no es significativa ($p=0.938$) porque cada uno gana en un
+tipo de instancia distinto: el MILP demuestra el óptimo en las pequeñas y la metaheurística es
+muy superior cuando el modelo es demasiado grande para resolverlo en 120\,s. La
+Fig.~\ref{fig:convergence} cuenta parte de la historia: en la instancia 06, VNS-Tabu ya está
+por debajo del valor final del MILP a los 1.6\,s, LS necesita 31\,s y el GA no llega nunca.
 
 \input{figures/es/fig_convergence}
 \input{figures/es/fig_penalties}
 
-La Fig.~\ref{fig:penalties} muestra dónde está la penalización restante. En 01--05 la
-dominan la demanda (S1) y los límites de asignaciones (S2), y estas dos familias están en
-conflicto. Como $c_{ds}$ suma el número total de asignaciones $\sum_n a_n$,
+La Fig.~\ref{fig:penalties} muestra de dónde viene la penalización que queda. En 01--05 casi
+toda es demanda (S1) y número de asignaciones (S2), y estas dos familias tiran en sentidos
+opuestos. Como los $c_{ds}$ suman el número total de asignaciones $\sum_n a_n$,
 \begin{equation}
-P_1+P_2\ge\textstyle\sum_{d,s}(q_{ds}-c_{ds})+\sum_n(a_n-U^A_n)=\sum_{d,s}q_{ds}-\sum_n U^A_n.
+P_1+P_2\ge\textstyle\sum_{d,s}q_{ds}-\sum_n U^A_n.
 \label{eq:bound}
 \end{equation}
-En las instancias 01--05 la demanda preferida (740) supera la suma de las asignaciones
-máximas (510--590), así que~\eqref{eq:bound} da cotas inferiores de 150, 160, 195, 230 y
-211, frente a óptimos de 162, 185, 198, 232 y 213: la mayor parte de la penalización
-óptima es inevitable. En 06 y 07 la cota es 0 y 27, y la penalización restante de
-VNS-Tabu es menor y se reparte entre demanda, asignaciones y rachas de descanso.
+En las instancias 01--05 la demanda preferida (740) es mayor que la suma de las asignaciones
+máximas (510--590), así que~\eqref{eq:bound} da cotas inferiores de 150, 160, 195, 230 y 211,
+frente a óptimos de 162, 185, 198, 232 y 213: la mayor parte de la penalización óptima es
+inevitable. En 06 y 07 la cota es 0 y 27, y la penalización que deja VNS-Tabu es menor y se
+reparte entre demanda, asignaciones y rachas de descanso.
 
 % ======================================================================
 \section{Uso de IA generativa}\label{sec:ai}
@@ -415,24 +394,23 @@ VNS-Tabu es menor y se reparte entre demanda, asignaciones y rachas de descanso.
 % ======================================================================
 \section{Conclusiones}\label{sec:conc}
 
-Hemos abordado un problema de planificación de turnos de enfermería con dos
-restricciones duras y nueve penalizaciones blandas mediante un modelo MILP compacto y una
-VNS con búsqueda tabú que conserva la factibilidad. El MILP crea variables solo para las
-asignaciones cualificadas, cuenta el exceso de las rachas con ventanas solapadas y
-necesita una sola variable auxiliar por fin de semana para la regla del mismo turno; con
-CBC demuestra la optimalidad en cinco de las siete instancias en menos de 45\,s. La
-metaheurística aprovecha la estructura de emparejamiento de la cobertura, de modo que
-nunca evalúa un horario infactible, y su evaluación incremental y su memoria tabú le
-permiten quedarse a menos del 1.5\,\% de los óptimos y mejorar unas cinco veces la
-penalización del MILP en las dos instancias difíciles. Los experimentos, con semillas
-pareadas y pruebas no paramétricas, muestran que VNS-Tabu es significativamente mejor que
-nuestra búsqueda local y que las líneas base de la asignatura.
+Hemos resuelto un problema de planificación de turnos de enfermería con dos restricciones
+duras y nueve penalizaciones blandas de dos maneras: con un modelo MILP compacto y con una VNS
+con búsqueda tabú que no sale nunca de la región factible. El MILP crea variables solo para
+las asignaciones cualificadas, cuenta las rachas largas con ventanas solapadas y necesita una
+sola variable por fin de semana para la regla del mismo turno. Con CBC demuestra el óptimo de
+cinco de las siete instancias en menos de 45\,s. La metaheurística aprovecha la estructura de
+emparejamiento de la cobertura, así que nunca evalúa un horario infactible. Gracias a la
+evaluación incremental y a la memoria tabú, queda a menos del 1.5\,\% de los óptimos y divide
+por cinco, aproximadamente, la penalización del MILP en las dos instancias difíciles. Con
+semillas pareadas y pruebas no paramétricas, es significativamente mejor que nuestra primera
+búsqueda local y que las líneas base de la asignatura.
 
-Las principales limitaciones son el número de ejecuciones del ajuste, restringido a dos
-instancias y tres repeticiones por configuración, y que el MILP no consigue cerrar el gap
-de las instancias grandes dentro del límite de tiempo. Como trabajo futuro quedan
-arrancar el MILP con la solución de la VNS, añadir restricciones de ruptura de simetría
-para enfermeras idénticas, un estudio de hiperparámetros más completo en más instancias y
+Las principales limitaciones son el poco presupuesto del ajuste (dos instancias y tres
+repeticiones por configuración) y que el MILP no consigue cerrar el gap de las instancias
+grandes dentro del límite de tiempo. Como trabajo futuro arrancaríamos el MILP desde la
+solución de la VNS, añadiríamos restricciones de ruptura de simetría para enfermeras
+idénticas, ampliaríamos el estudio de hiperparámetros a más instancias y probaríamos
 probabilidades de vecindario adaptativas.
 
 % ======================================================================

@@ -13,6 +13,7 @@ const {
   HighlightColor,
 } = require("docx");
 const { toRuns, group } = require("./latexlite");
+const { toMath } = require("./latexmath");
 
 const LATEX = path.resolve(__dirname, "..", "latex");
 // node build_docx.js      -> versión en inglés (main.tex, la de la entrega)
@@ -206,7 +207,7 @@ function equation(b) {
     tabStops: [{ type: TabStopType.CENTER, position: Math.round(COL_W / 2) },
       { type: TabStopType.RIGHT, position: COL_W }],
     spacing: { before: 60, after: 60 },
-    children: [new TextRun({ text: "\t", size: PT(10) }), ...toRuns("$" + resolve(b.tex) + "$", body10),
+    children: [new TextRun({ text: "\t", size: PT(10) }), toMath(resolve(b.tex), { size: PT(10), display: true }),
       new TextRun({ text: `\t(${b.num})`, size: PT(10) })],
   });
 }

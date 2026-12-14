@@ -2,6 +2,7 @@
 // en TextRun de docx. Se usa para el cuerpo del informe y para las tablas generadas por
 // make_assets.py, de modo que el Word sale de la misma fuente que la versión LaTeX.
 const { TextRun } = require("docx");
+const { toMath } = require("./latexmath");
 
 const SYMBOLS = {
   sum: "∑", in: "∈", notin: "∉", subseteq: "⊆", le: "≤", leq: "≤", ge: "≥", geq: "≥",
@@ -104,7 +105,10 @@ function textPieces(s, fmt) {
     if (ch === "$") {
       flush();
       const j = s.indexOf("$", i + 1);
-      out.push(...mathPieces(s.slice(i + 1, j), { ...fmt, smallCaps: false }));  // la versalita no afecta a las fórmulas
+      const content = s.slice(i + 1, j);
+      const mark = /^\^\{?\s*(\*|\\ast|\\dagger)\s*\}?$/.exec(content);  // $^{*}$, $^{\dagger}$: marca de nota
+      if (mark) out.push({ text: mark[1] === "\\dagger" ? "†" : "*", ...fmt, sup: true });
+      else out.push({ math: content, size: fmt.size });  // ecuación nativa de Word (latexmath.js)
       i = j + 1;
       continue;
     }
@@ -168,7 +172,13 @@ function textPieces(s, fmt) {
 
 function toRuns(s, fmt = {}) {
   const pieces = textPieces(s.replace(/\s+/g, " "), fmt);
-  return pieces.filter((p) => p.text !== "").map((p) => new TextRun({
+  const kept = pieces.filter((p) => p.math !== undefined || p.text !== "");
+  // Un párrafo con solo una ecuación, Word lo muestra como ecuación de display (grande y
+  // centrada); un espacio de anchura cero detrás lo mantiene en línea.
+  if (kept.length && kept.every((p) => p.math !== undefined)) kept.push({ text: "\u200B", size: fmt.size, noProof: true });
+  return kept.map((p) => p.math !== undefined
+    ? toMath(p.math, { size: p.size })
+    : new TextRun({
     text: p.text, italics: p.italics, bold: p.bold, smallCaps: p.smallCaps, font: p.font,
     size: p.size, highlight: p.highlight, noProof: p.noProof || undefined,
     subScript: p.sub && !p.sup, superScript: p.sup && !p.sub,

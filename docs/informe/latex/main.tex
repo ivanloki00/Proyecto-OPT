@@ -17,23 +17,21 @@
 
 % ======================================================================
 \begin{abstract}
-Nurse rostering assigns qualified nurses to daily shifts so that every shift is covered
-while contractual rules and personal preferences are respected as far as possible. We
-address a 28-day variant with two hard constraints (at most one shift per nurse and day,
-and at least one qualified nurse per shift) and nine soft penalty families. We propose
-two methods. The first is a mixed-integer linear programming (MILP) model built with
-OR-Tools that creates assignment variables only for qualified nurse--shift pairs,
-counts streak deviations with exact short-run indicators and overlapping excess windows,
-and linearises weekend and pattern rules with compact AND indicators. The second is a
-variable neighbourhood search (VNS) whose local search is a tabu search over four
-neighbourhoods; it starts from a feasible roster built with augmenting-path matching,
-never leaves the feasible region and evaluates every move incrementally. Both methods
-were tuned and compared on seven public instances with a paired protocol of 120\,s per
-run, common seeds and non-parametric tests. With the CBC solver, the MILP proves
-optimality on the five smaller instances, but on the two larger ones it stops far from
-optimal. VNS-Tabu stays within 1.5\,\% of the proven optima and, on the large instances,
-reduces the MILP penalty from 190 to 35 and from 315 to 67. It significantly outperforms
-a local search and the random-search and genetic baselines ($p_{\mathrm{Holm}}\approx10^{-12}$).
+Nurse rostering means deciding who works which shift so that every shift is covered and the
+contracts and wishes of the staff are respected as much as possible. We work on a 28-day
+version of the problem with two hard constraints (at most one shift per nurse and day, and at
+least one qualified nurse on every shift) and nine soft penalties. We tried two approaches.
+The first is a mixed-integer linear programming (MILP) model in OR-Tools. It only creates
+variables for qualified nurse--shift pairs and models streaks, weekends and unwanted patterns
+with small AND indicators. The second is a variable neighbourhood search (VNS) that uses tabu
+search as its local search. It starts from a feasible roster built with augmenting paths and
+never leaves the feasible region, so all its time goes into the soft penalties. We tuned and
+compared both on seven public instances with 120\,s per run, shared seeds and non-parametric
+tests. With CBC, the MILP proves the optimum of the five smaller instances but stays far from
+it on the two larger ones. VNS-Tabu stays within 1.5\,\% of the known optima and, on the large
+instances, lowers the MILP penalty from 190 to 35 and from 315 to 67. It is significantly
+better than our first local search and than the random-search and genetic baselines
+($p_{\mathrm{Holm}}\approx10^{-12}$).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -44,201 +42,188 @@ search, experimental comparison.
 % ======================================================================
 \section{Introduction}
 
-Hospitals must cover every shift of every day, and the cost of an unbalanced roster is
-not only economic: understaffed shifts compromise patient safety, while excessive
-workloads and ignored requests increase fatigue and burnout. Nurse rostering is the
-problem of building individual schedules that satisfy coverage and qualification
-requirements while respecting contracts and preferences as closely as possible. It is
-NP-hard and has been studied extensively \cite{burke2004,ernst2004}; standardised
-competitions such as INRC-II \cite{ceschia2019} have shown that exact and heuristic
-methods have complementary strengths.
+A hospital has to staff every shift of every day. When the roster is badly balanced, the cost
+is not only money: short-staffed shifts put patients at risk, and too much work or ignored
+requests wear nurses out. Building the schedules by hand is slow, and the problem is NP-hard
+\cite{burke2004,ernst2004}. Competitions such as INRC-II \cite{ceschia2019} have shown that
+exact and heuristic methods are good at different things, and our results point the same way.
 
-In this project, a roster is \emph{feasible} when no nurse works more than one shift per
-day and every shift of every day has at least one nurse with the required skill. Among
-feasible rosters, the hospital wants the one with the smallest total deviation from the
-ideal: preferred demand, assignment limits, consecutive working and free days, complete
-weekends, same shift on both weekend days, unwanted shift patterns, and day-off and
-shift-off requests. All nine families have unit weight.
+In our version, a roster is \emph{feasible} if no nurse works more than one shift a day and
+every shift has at least one nurse with the right skill. Among the feasible rosters we look
+for the one that deviates least from the ideal in nine aspects: preferred demand, number of
+assignments, consecutive working days, consecutive days off, complete weekends, same shift
+on both weekend days, unwanted shift patterns, and requests for a day or a shift off. All of
+them weigh the same.
 
-We follow two complementary routes. A MILP model (Section~\ref{sec:milp}) gives proven
-optima when the solver can close the gap within the time limit, and serves as a reference
-for the heuristic. A VNS with tabu search (Section~\ref{sec:meta}) is designed around the
-structure of the problem: coverage is a bipartite matching, so feasibility is
-constructed once and preserved by every move, and the search can spend all its time on
-the soft penalties. Section~\ref{sec:exp} describes the experimental protocol and
-Section~\ref{sec:results} the results. Section~\ref{sec:ai} reports the use of
-generative AI, and Section~\ref{sec:conc} concludes.
+The MILP (Section~\ref{sec:milp}) gives the true optimum when the solver closes the gap in
+time, so we also use it as a yardstick. The metaheuristic (Section~\ref{sec:meta}) is built
+around one observation: covering the shifts of a day is a bipartite matching. If we build a
+feasible roster once and only allow moves that keep it feasible, the search never wastes time
+on infeasible solutions. Section~\ref{sec:exp} explains how we ran the experiments and
+Section~\ref{sec:results} what came out of them. Section~\ref{sec:ai} describes how we used
+generative AI, and Section~\ref{sec:conc} sums up.
 
 % ======================================================================
 \section{Problem and instances}\label{sec:problem}
 
-Each instance is a JSON file with a horizon of $T=28$ days starting on a Monday, five
-shift types (four for the skill \emph{Nurse} and one, DH, for \emph{HeadNurse}) and 49
-or 50 nurses. Each nurse has a set of skills, assignment limits, minimum and maximum
-lengths of working and free streaks, two weekend flags, a list of unwanted patterns
-(sequences of shifts that may contain OFF) and requests to avoid a day or a specific
-shift. Table~\ref{tab:instances} summarises the seven public instances. Instances 01--05
-share the same structure. Instances 06 and 07 contain no day-off or shift-off requests,
-but eight unwanted patterns per nurse instead of two and very few head nurses (four and
-two), which makes the DH shift a bottleneck and, as shown below, makes them much harder.
+Each instance is a JSON file covering $T=28$ days from a Monday. There are five shift types,
+four for the skill \emph{Nurse} and one (DH) for \emph{HeadNurse}, and 49 or 50 nurses. For
+every nurse the file gives their skills, the minimum and maximum number of assignments, the
+minimum and maximum length of working and free streaks, two weekend preferences, a list of
+unwanted patterns (sequences of shifts that may include OFF) and their requests to have a day
+or a particular shift off. Table~\ref{tab:instances} summarises the seven instances.
+Instances 01--05 are very similar. Instances 06 and 07 have no requests, but each nurse has
+eight unwanted patterns instead of two, and there are only four and two head nurses, so the
+DH shift becomes a bottleneck. As we will see, this makes them much harder.
 
 \input{tables/tab_instances}
 
-The objective of a roster is the sum of the nine penalties. Both methods are scored by
-the same independent evaluator, written before the methods and validated against
-hand-calculated cases; the MILP objective is tested to coincide with it.
+The value of a roster is the sum of the nine penalties. Before writing either method we
+wrote an independent evaluator and checked it against cases computed by hand. Both methods
+are scored with it, and a unit test checks that the MILP objective matches it.
 
 % ======================================================================
 \section{MILP model}\label{sec:milp}
 
-Table~\ref{tab:notation} lists the notation. The model is implemented in \texttt{milp.py}
-with the \texttt{pywraplp} interface of OR-Tools \cite{ortools}.
+Table~\ref{tab:notation} lists the notation. The model is written in \texttt{milp.py} with
+the \texttt{pywraplp} interface of OR-Tools \cite{ortools}.
 
 \input{tables/tab_notation}
 
 \subsection{Decision variables and hard constraints}
 
-The binary variable $x_{nds}$ is created \emph{only} for $s\in S_n$. Skill compatibility is
-therefore enforced by construction instead of by a constraint, which removes 17.6\,\% of
-the $|N||D||S|$ candidate variables (5\,656 of 6\,860 in instance 01). The hard
-constraints are
+We only create $x_{nds}$ when nurse $n$ has the skill of shift $s$ ($s\in S_n$). Skill
+compatibility is then guaranteed without any constraint, and 17.6\,\% of the candidate
+variables disappear (5\,656 of 6\,860 in instance 01). The two hard constraints are
 \begin{align}
 \textstyle\sum_{s\in S_n} x_{nds} &\le 1 & &\forall n\in N,\ d\in D, \tag{H1}\\
 \textstyle\sum_{n:\,s\in S_n} x_{nds} &\ge 1 & &\forall d\in D,\ s\in S. \tag{H2}
 \end{align}
-Preferred demand is not a hard constraint: only one qualified nurse is mandatory.
-Because of H1, $w_{nd}$ is binary and $1-w_{nd}$ indicates a free day.
+Preferred demand is soft: only one qualified nurse per shift is mandatory. Because of H1,
+$w_{nd}$ is binary, and $1-w_{nd}$ means that nurse $n$ is off on day $d$.
 
 \subsection{Soft constraints}
 
-\emph{S1, demand.} For every day and shift, $z_{ds}\ge c_{ds}-q_{ds}$ and
-$z_{ds}\ge q_{ds}-c_{ds}$; then $P_1=\sum_{d,s}z_{ds}$.
+We call $P_1,\dots,P_9$ the totals of the nine penalty families.
 
-\emph{S2, assignments.} One variable per nurse covers both deficit and excess:
-$a_n+e_n\ge L^A_n$ and $a_n-e_n\le U^A_n$ with $a_n=\sum_d w_{nd}$; minimisation sets
-$e_n=\max(0,L^A_n-a_n,a_n-U^A_n)$ and $P_2=\sum_n e_n$.
+\emph{S1 and S2.} The demand deviation $z_{ds}$ of each shift and day is bounded from below
+by $c_{ds}-q_{ds}$ and by $q_{ds}-c_{ds}$. For the number of assignments
+$a_n=\sum_d w_{nd}$ one variable $e_n$ is enough: $a_n+e_n\ge L^A_n$ and $a_n-e_n\le U^A_n$.
+Since we minimise, $z_{ds}$ and $e_n$ end up equal to the real deviations, which add up to
+$P_1$ and $P_2$.
 
-\emph{AND indicator.} Several rules need to know whether a set of binary literals
-$b_1,\dots,b_k$ (each a $w$, $1-w$ or $x$) are all one. We use a continuous
-$h=\Ac(b_1,\dots,b_k)\in[0,1]$ with
+\emph{An AND indicator.} Several rules ask whether a group of binary literals
+$b_1,\dots,b_k$ (each one a $w$, a $1-w$ or an $x$) are all equal to one. We answer with a
+continuous variable $h=\Ac(b_1,\dots,b_k)\in[0,1]$:
 \begin{equation}
 h\le b_j\quad \forall j,\qquad h\ge \textstyle\sum_{j=1}^{k} b_j-k+1. \label{eq:and}
 \end{equation}
-For binary literals these inequalities force $h$ to the exact value of the conjunction,
-so $h$ needs no integrality.
+When the literals are binary these constraints leave $h$ a single possible value, the AND of
+the literals, so $h$ does not need to be integer.
 
-\emph{S3--S4, streaks.} The same routine handles working streaks ($b_d=w_{nd}$, limits
-$L^W_n,U^W_n$) and free streaks ($b_d=1-w_{nd}$, limits $L^F_n,U^F_n$). A streak that is
-too short must be recognised as a \emph{maximal} run, otherwise every short sub-run of a
-valid streak would be penalised. For each length $\ell<L$ and start $t$,
+\emph{S3 and S4, streaks.} Working streaks ($b_d=w_{nd}$) and free streaks ($b_d=1-w_{nd}$)
+go through the same code. A streak that is too short is detected with one indicator per start
+$t$ and length $\ell<L$: the AND of the $\ell$ days of the streak and of the days just before
+and after it, which must be of the opposite kind. Those borders make sure the streak is
+maximal; without them, every short piece of a long, valid streak would be penalised. Each
+indicator costs $L-\ell$. Streaks that are too long are counted with overlapping windows: a
+maximal streak of length $\lambda>U$ contains exactly $\lambda-U$ windows of $U+1$
+consecutive days, so
 \begin{equation}
-r_{t\ell}=\Ac\bigl(1-b_{t-1},\,b_t,\dots,b_{t+\ell-1},\,1-b_{t+\ell}\bigr),
+\textstyle\sum_{t=0}^{T-U-1}\Ac(b_t,\dots,b_{t+U}) \label{eq:windows}
 \end{equation}
-where a boundary literal is omitted at the edge of the horizon, and the run costs
-$(L-\ell)\,r_{t\ell}$. A run that is too long is counted with overlapping windows: a
-maximal run of length $\lambda>U$ contains exactly $\lambda-U$ windows of length $U+1$, so
+is the total excess, and we never need to know where each streak starts. For example, six
+working days in a row with $U=4$ contain two windows of five days, a penalty of 2.
+
+\emph{S5, complete weekends.} For a nurse with $\kappa_n=1$, the variable $g_{n,su}$ is
+bounded from below by $w_{ns}-w_{nu}$ and by $w_{nu}-w_{ns}$, so it is one when only one day
+of the weekend $(s,u)$ is worked.
+
+\emph{S6, same shift on the weekend.} Our first version used one indicator for each pair of
+different shifts. We replaced it with a single variable per nurse and weekend:
 \begin{equation}
-\textstyle\sum_{t=0}^{T-U-1}\Ac(b_t,\dots,b_{t+U})
+v_{n,su}\ge x_{nsp}+w_{nu}-x_{nup}-1 \qquad \forall p\in S_n. \label{eq:s6}
 \end{equation}
-equals the total excess without identifying where each run starts. For example, six
-consecutive working days with $U=4$ contain two windows of five days and cost 2.
+If the nurse works shift $p$ on Saturday and a different shift on Sunday, the right-hand side
+is 1; in every other case it is at most 0, and the minimisation sets $v_{n,su}=0$. The rule
+applies to nurses with $\sigma_n=1$ who can work at least two shifts.
 
-\emph{S5, complete weekends.} For nurses with $\kappa_n=1$ and each weekend $(s,u)\in W$,
-$g_{n,su}\ge w_{ns}-w_{nu}$ and $g_{n,su}\ge w_{nu}-w_{ns}$.
-
-\emph{S6, same shift on the weekend.} A first version used one indicator per pair of
-different shifts. We replaced it with one variable per nurse and weekend,
-\begin{equation}
-v_{n,su}\ge x_{nsp}+w_{nu}-x_{nup}-1 \qquad \forall p\in S_n,
-\end{equation}
-for nurses with $\sigma_n=1$ and $|S_n|\ge 2$. If the nurse works shift $p$ on Saturday
-and a different shift on Sunday the right-hand side is 1; otherwise all bounds are
-$\le0$ and minimisation sets $v_{n,su}=0$.
-
-\emph{S7, unwanted patterns.} Let $m_{nd}(p)$ be $1-w_{nd}$ if $p$ is OFF and $x_{ndp}$ if
-$p\in S_n$. For each pattern $(p_0,\dots,p_{k-1})\in\mathcal{P}_n$ and start $t$, the
-indicator $y=\Ac\bigl(m_{nt}(p_0),\dots,m_{n,t+k-1}(p_{k-1})\bigr)$ marks one occurrence;
-occurrences that need a shift outside $S_n$ are impossible and not modelled.
+\emph{S7, unwanted patterns.} Each pattern of length $k$ and each start day get an indicator
+$y=\Ac(\cdot)$ over the $k$ cells involved, using $x_{ndp}$ for a shift and $1-w_{nd}$ for
+OFF. Occurrences that need a shift the nurse cannot do are impossible and are not modelled.
 Overlapping occurrences count separately, as in the evaluator.
 
-\emph{S8--S9, requests.} $P_8=\sum_n\sum_{d\in R^D_n}w_{nd}$ and
-$P_9=\sum_n\sum_{(d,p)\in R^S_n}m_{nd}(p)$ need no extra variables.
+\emph{S8 and S9, requests.} They need no new variables: the penalty is the sum of $w_{nd}$
+over the requested days off and of $x_{ndp}$ over the requested shifts off.
 
-\subsection{Objective function}
+\subsection{Objective and model size}
 
-\begin{equation}
-\min\ \sum_{d,s}z_{ds}+\sum_n e_n+P_3+P_4+\sum g+\sum v+\sum y+P_8+P_9,
-\end{equation}
-where $P_3$ and $P_4$ are the weighted short-run indicators plus the excess windows. All
-families have weight one, so the optimum of the model is the optimum of the evaluator.
-The only auxiliary variables that must be binary are the $x_{nds}$; all others are
-continuous and take integer values at any integer $x$.
+The objective is the plain sum $P_1+\dots+P_9$, since all families have weight one, so the
+optimum of the model is also the optimum of the evaluator. Only the $x_{nds}$ need to be
+binary; the other variables are continuous and take integer values whenever $x$ is integer.
 
-\subsection{Model size and implementation}
-
-The model has about 11\,000 variables and 30\,000 constraints for instances 01--05 and
-about 21\,500 variables and 65\,000 constraints for 06--07 (Table~\ref{tab:instances}).
-The increase comes from the pattern indicators. Every run counts reading, building and
-solving against one budget: the solver receives the remaining time minus a reserve of
-$\min(1\,\mathrm{s},5\,\%)$ for extracting the roster, and runs with one thread. The
-default solver is CBC, chosen experimentally (Section~\ref{sec:results}).
+The model has about 11\,000 variables and 30\,000 constraints for instances 01--05, and about
+21\,500 variables and 65\,000 constraints for 06--07 (Table~\ref{tab:instances}); the growth
+comes from the pattern indicators. Reading, building and solving share one time budget. The
+solver gets the remaining time minus a reserve of $\min(1\,\mathrm{s},5\,\%)$ to extract the
+roster, and uses one thread. We made CBC the default solver after the experiments of
+Section~\ref{sec:results}.
 
 % ======================================================================
 \section{Metaheuristic: VNS with tabu search}\label{sec:meta}
 
 \subsection{Representation and incremental evaluation}
 
-A solution is an $|N|\times T$ matrix of integers, where 0 is OFF and $i+1$ the $i$-th
-shift; it is translated to shift identifiers only when the best solution is returned.
-The state keeps the penalty of each nurse's row and a counter $c_{ds}$ of nurses per
-shift and day. A move is a list of cell changes. Its evaluation updates the affected
-counters, \emph{rejects the move if any $c_{ds}$ would drop below one} (H2), and
-recomputes only the rows of the nurses involved, so the cost of a move does not depend on
-the size of the roster. H1 holds by construction, because each cell holds one value.
-The search therefore never visits an infeasible roster and needs no penalty for hard
-constraints.
+A roster is stored as an $|N|\times T$ matrix of integers, where 0 means OFF and $i+1$ the
+$i$-th shift; shift names only appear when the best roster is returned. Besides the matrix
+we keep the penalty of each nurse's row and a counter $c_{ds}$ of nurses per shift and day.
+A move is just a list of cells that change. To evaluate it we update the counters,
+\emph{reject the move if some $c_{ds}$ would fall to zero} (H2), and recompute only the rows of
+the nurses involved, so the cost of a move does not grow with the size of the roster. H1
+holds by construction, since each cell holds a single value. The search never sees an
+infeasible roster and needs no penalty for hard constraints.
 
 \subsection{Feasible construction}
 
-Covering every shift of a day with distinct qualified nurses is a bipartite matching
-between shifts and nurses. For each day, shifts are processed from the scarcest (fewest
-qualified nurses) to the most common; each shift takes the free qualified nurse with
-the smallest priority key (fewer compatible shifts, no request on that day, lower ratio
-of worked days to $U^A_n$). If no qualified nurse is free, an augmenting path
-\cite{kuhn1955} reassigns already matched nurses. This finds a feasible day whenever one
-exists, which a greedy assignment does not guarantee when qualified nurses are scarce.
-Remaining nurses are then added towards preferred demand,
-avoiding requested days and nurses already at their maximum.
+Covering all the shifts of a day with different qualified nurses is a bipartite matching
+between shifts and nurses. For each day we go from the scarcest shift (the one with fewest
+qualified nurses) to the most common. Each shift takes the free qualified nurse with the
+lowest priority key: fewer compatible shifts first, then no request that day, then fewest
+worked days relative to $U^A_n$. When no qualified nurse is free, an augmenting path
+\cite{kuhn1955} moves nurses that were already matched. This always finds a feasible day if
+one exists, which a greedy assignment cannot promise when qualified nurses are scarce.
+Finally we add the remaining nurses towards the preferred demand, skipping requested days off
+and nurses already at their maximum.
 
 \subsection{Neighbourhoods}
 
-Fig.~\ref{fig:neighbourhoods} shows the four neighbourhoods, ordered by the size of the
-change: (a) \emph{cell} sets one nurse--day to another compatible shift or OFF, which
-adjusts demand and assignment counts; (b) \emph{swap\_day} exchanges the assignments of
-two nurses on one day, which keeps coverage unchanged and repairs streaks, patterns and
-requests; (c) \emph{row\_swap} exchanges two days, up to seven apart, of one nurse, which
-moves work between weekends and streaks without changing the nurse's total; and (d)
-\emph{block\_swap} exchanges a block of two to six consecutive days between two nurses,
-which relocates whole streaks. Moves (b)--(d) are restricted to compatible skills.
+Fig.~\ref{fig:neighbourhoods} shows the four neighbourhoods, from the smallest change to the
+largest. (a) \emph{cell} gives one nurse--day another compatible shift or OFF. It is the only
+move that changes how many people work, so it is the one that fixes demand and assignment
+counts. (b) \emph{swap\_day} exchanges what two nurses do on the same day: coverage stays the
+same, while streaks, patterns and requests can improve. (c) \emph{row\_swap} exchanges two
+days of the same nurse, at most seven days apart, which moves work between weekends and
+streaks without changing the nurse's total. (d) \emph{block\_swap} exchanges a block of two
+to six consecutive days between two nurses and moves whole streaks at once. Moves (b)--(d)
+only pair compatible skills.
 
 \input{figures/fig_neighbourhoods}
 
 \subsection{Search strategy}
 
-Fig.~\ref{fig:pseudocode} summarises the algorithm. VNS \cite{mladenovic1997}
-diversifies by shaking the current roster with moves of neighbourhood $k$, and
-intensifies with a tabu search \cite{glover1989}. In each tabu iteration, 200 candidate
-moves are sampled from the four neighbourhoods with probabilities
-$(0.40,0.30,0.15,0.15)$, and the best admissible one is applied even if it worsens the
-cost. A move is admissible unless it restores a value that one of its cells held during
-the last $\tau$ iterations, with $\tau$ drawn uniformly in $[6,14]$; the aspiration
-criterion accepts tabu moves that improve the global best. The tabu search stops after
-80 iterations without improving its local best. The VNS accepts the result if it is not
-worse than the base solution (equal-cost acceptance lets the search drift across
-plateaus) and resets $k$ on improvement; otherwise it restores the base and moves to
-$k+1$. After 40 cycles without a new global best, it restarts from the best solution
-perturbed with 12 random moves. The search stops at the deadline minus
-$\min(0.5\,\mathrm{s},5\,\%)$ or when the penalty reaches zero.
+Fig.~\ref{fig:pseudocode} summarises the algorithm. VNS \cite{mladenovic1997} diversifies by
+shaking the current roster with random moves from neighbourhood $k$, and tabu search
+\cite{glover1989} intensifies. In each tabu iteration we sample 200 candidate moves from the
+four neighbourhoods, with probabilities $(0.40,0.30,0.15,0.15)$, and apply the best
+admissible one even if it makes the roster worse. A move is not admissible if it puts back a
+value that one of its cells had during the last $\tau$ iterations, with $\tau$ drawn
+uniformly from $[6,14]$; the aspiration criterion still accepts it if it beats the best
+roster found so far. Tabu search stops after 80 iterations without improving its own best.
+The VNS keeps the result if it is not worse than the starting roster (accepting ties lets the
+search move along plateaus) and goes back to $k=0$ when it improves; otherwise it restores the
+starting roster and tries $k+1$. After 40 cycles without a new global best, it restarts from
+the best roster perturbed with 12 random moves. The search ends when the penalty reaches zero
+or at the deadline minus $\min(0.5\,\mathrm{s},5\,\%)$.
 
 \begin{figure}[t]
 \centering
@@ -272,53 +257,53 @@ feasible at every step.}
 
 \subsection{Why this design}
 
-We first implemented a local search (LS) with the same construction and two moves (a
-same-day swap and a reassignment with coverage repair) that accepts candidates within a
-tolerance of the best. It reached good solutions on the small instances but was clearly
-worse on 06 and 07, where improving a roster often requires a temporary worsening, for
-instance to break an unwanted pattern without breaking a streak. The tabu memory allows those moves
-without cycling, and the larger neighbourhoods (c) and (d) change whole streaks in one
-step. We kept the feasibility-preserving design rather than a genetic algorithm because
-the baseline GA of the course, with generic one-point crossover, produces rosters that
-must be repaired after every operation and, as Section~\ref{sec:results} shows,
-improves its random initial population only slowly.
+Our first metaheuristic was a local search (LS) with the same construction and two moves, a
+same-day swap and a reassignment that repairs coverage, which accepted candidates within a
+tolerance of the best. It did well on the small instances and clearly worse on 06 and 07.
+There, improving a roster often means making it worse for a moment, for example to break an
+unwanted pattern without breaking a streak. Tabu memory allows those moves without going
+round in circles, and the larger neighbourhoods (c) and (d) change whole streaks in one step.
+We did not switch to a genetic algorithm: the course GA uses a generic one-point crossover,
+so its rosters have to be repaired after every operation, and, as Section~\ref{sec:results}
+shows, it improves its random initial population very slowly.
 
 % ======================================================================
 \section{Experimental design}\label{sec:exp}
 
-\emph{Objective.} The experiments select the solver of the MILP, select the operators and
-hyperparameters of the metaheuristic, and compare the final methods with each other and
-with the baselines of the tournament.
+\emph{Goal.} The experiments had three jobs: choose the MILP solver, choose the operators and
+hyperparameters of the metaheuristic, and compare the final methods with each other and with
+the baselines of the tournament.
 
-\emph{Protocol.} Every run has a wall-clock limit of 120\,s that includes reading the
-instance, building, searching and returning the roster; each run is a separate process
-that is stopped at the deadline. Runs are sequential and single-threaded. The metric of a
-run is the evaluator's penalty of the returned roster; infeasible rosters, missing
-solutions, errors and timeouts score $\infty$ and are never discarded or repeated. The
-seed of repetition $r$ on instance $i$ is $2026+1000i+r$ for every method and
-configuration, so the $i$-th runs of two configurations start from the same random state
-(for VNS-Tabu, the same initial roster, since the construction is deterministic). The
-MILP is run 3 times per solver and instance (it is deterministic, but the time to reach
-a solution varies) and stochastic methods 10 times. Results are appended to JSONL files
-together with the code version, so the experiments can be resumed and reproduced with
-\texttt{experiments\_milp.py} and \texttt{experiments\_metaheuristic.py}.
+\emph{Protocol.} Each run gets 120\,s of wall-clock time, counting everything: reading the
+instance, building, searching and returning the roster. Every run is a separate process that
+is stopped at the deadline, and runs are sequential and single-threaded. The result of a run
+is the evaluator's penalty for the roster it returns. Infeasible rosters, missing solutions,
+errors and timeouts count as $\infty$, and we never drop or repeat them. Repetition $r$ on
+instance $i$ uses the seed $2026+1000i+r$ for every method and configuration, so the $i$-th
+runs of two configurations start from the same random state (and, for VNS-Tabu, from the same
+initial roster, because the construction is deterministic). The MILP runs 3 times per solver
+and instance (it is deterministic, but the time it needs to find a solution varies), and the
+stochastic methods 10 times. Results are saved to JSONL files together with the code version,
+so \texttt{experiments\_milp.py} and \texttt{experiments\_metaheuristic.py} can resume and
+reproduce them.
 
-\emph{Configurations.} For the MILP we compare SCIP, CBC and HiGHS, the free MILP solvers
-available in OR-Tools. For VNS-Tabu, a one-factor study of the candidate-list size
-$c\in\{100,200,400\}$ on instances 01 and 06 (3 runs each) was followed by a wider tuning
-on the same instances: operator selection (only \emph{cell}; without \emph{row\_swap};
-without \emph{block\_swap}; uniform weights) and a random search over the candidate size,
-tabu patience, tenure range, shaking size, restart threshold and kick size, with a fixed
-seed so that the sampled configurations are reproducible. The final comparison runs
-VNS-Tabu, LS, the random search (RS) and the genetic algorithm (GA) baselines of the
-course on all seven instances.
+\emph{Configurations.} For the MILP we compared the three free solvers that come with
+OR-Tools: SCIP, CBC and HiGHS. For VNS-Tabu we first varied only the candidate-list size,
+$c\in\{100,200,400\}$, on instances 01 and 06 with 3 runs each. Then we ran a wider tuning on
+the same instances: operator selection (only \emph{cell}; no \emph{row\_swap}; no
+\emph{block\_swap}; uniform weights) and a random search over the candidate size, tabu
+patience, tenure range, shaking size, restart threshold and kick size, with a fixed seed so
+that the sampled configurations can be reproduced. The final comparison runs VNS-Tabu, LS and
+the course baselines, random search (RS) and the genetic algorithm (GA), on all seven
+instances.
 
-\emph{Analysis.} Following \cite{derrac2011}, methods are ranked on each instance by mean
-penalty (time breaks ties) and compared by their mean rank. Significance is assessed with
-the Friedman test \cite{friedman1937} over all configurations and the Wilcoxon signed-rank
-test \cite{wilcoxon1945} between the best-ranked configuration and every other one, with
-Holm's correction \cite{holm1979}. Blocks are pairs (instance, repetition) for the
-stochastic methods, whose runs are paired by seed, and instances for the MILP solvers.
+\emph{Analysis.} Following \cite{derrac2011}, we rank the methods on each instance by mean
+penalty (time breaks ties) and compare their mean ranks. To decide whether a difference is
+real we use the Friedman test \cite{friedman1937} over all configurations, and then the
+Wilcoxon signed-rank test \cite{wilcoxon1945} between the best-ranked configuration and each
+of the others, with Holm's correction \cite{holm1979}. For the stochastic methods, whose runs
+are paired by seed, the blocks are (instance, repetition) pairs; for the MILP solvers they are
+the instances.
 
 % ======================================================================
 \section{Results}\label{sec:results}
@@ -328,22 +313,23 @@ stochastic methods, whose runs are paired by seed, and instances for the MILP so
 \subsection{Solver selection}
 
 Table~\ref{tab:solvers} shows that the three solvers prove the optimum of instances 01--05
-well within the limit. None of them closes the gap on 06 and 07, and there the differences
-are large: CBC returns 190 and 315, SCIP 530 and 486, and HiGHS 670 and 642. SCIP also
-failed to return a roster within the limit in one of its three runs on 06 (120.02\,s). With only seven blocks, the Friedman test does not detect a
-significant difference ($p=0.223$). We nevertheless selected CBC as the default: it is
-never worse on any instance, it is by far the best on the hard ones, and it never exceeded
-the limit.
+well before the limit. None of them closes the gap on 06 and 07, and there they are far
+apart: CBC returns 190 and 315, SCIP 530 and 486, and HiGHS 670 and 642. Besides, one of the
+three SCIP runs on 06 did not return a roster in time (120.02\,s). With only seven blocks the
+Friedman test finds no significant difference ($p=0.223$), so we cannot claim that CBC is
+better in general. We still made it the default: it is never worse on any instance, it is by
+far the best on the two hard ones, and it never went over the limit.
 
 \subsection{Sensitivity and tuning of VNS-Tabu}
 
 \input{tables/tab_sensitivity}
 
-In the one-factor study (Table~\ref{tab:sensitivity}), $c=200$ gives the lowest mean on
-both instances and the Friedman test is significant ($p=0.016$). The effect is visible on
-instance 06. Our interpretation is a trade-off: a smaller list makes each tabu iteration
-less informed, while a larger one spends more of the fixed budget on each iteration. For LS, the swap probability $0.50$ is also the
-best mean but the difference is not significant ($p=0.070$).
+In the one-factor study (Table~\ref{tab:sensitivity}), $c=200$ gives the lowest mean on both
+instances and the Friedman test is significant ($p=0.016$); the difference shows mainly on
+instance 06. We read it as a trade-off: with fewer candidates each tabu iteration chooses with
+less information, and with more candidates each iteration uses up a larger share of the fixed
+time. For LS, a swap probability of $0.50$ also gives the best mean, but there the difference
+is not significant ($p=0.070$).
 % TODO: comentar la tabla de tuning (tab_tuning) cuando termine experiments_metaheuristic --stage tuning.
 \IfFileExists{tables/tab_tuning.tex}{\input{tables/tab_tuning}}{}
 
@@ -353,35 +339,34 @@ best mean but the difference is not significant ($p=0.070$).
 \input{tables/tab_tests}
 \input{figures/fig_rpd}
 
-VNS-Tabu obtains the best mean on all seven instances (Table~\ref{tab:metaheuristics}) and
-is the most stable method (Fig.~\ref{fig:rpd}). The differences with LS, GA and RS are
-significant (Table~\ref{tab:tests}). On instances 01--05, where the optimum is known, its
-mean is within 1.5\,\% of it (0.19--1.46\,\%). On 06 and 07 it reduces the best MILP penalty
-from 190 to 35.1 and from 315 to 66.9. The two baselines stay between 150\,\% and
-3\,000\,\% above the best known values.
+VNS-Tabu has the best mean on all seven instances (Table~\ref{tab:metaheuristics}) and is
+also the most stable method (Fig.~\ref{fig:rpd}). Its differences with LS, GA and RS are
+significant (Table~\ref{tab:tests}). On instances 01--05, where we know the optimum, its mean
+is within 1.5\,\% of it (0.19--1.46\,\%). On 06 and 07 it lowers the best MILP penalty from
+190 to 35.1 and from 315 to 66.9. The two baselines end up between 150\,\% and 3\,000\,\%
+above the best known values.
 
-The comparison between VNS-Tabu and the MILP is not significant ($p=0.938$) because each
-method wins on a different kind of instance: the MILP proves optimality on the small
-instances, while the metaheuristic is far better when the model is too large to be solved
-in 120\,s. Fig.~\ref{fig:convergence} explains part of the gap: on instance 06,
-VNS-Tabu goes below the final MILP value after 1.6\,s, whereas LS needs 31\,s and the GA
-never gets there.
+The test between VNS-Tabu and the MILP is not significant ($p=0.938$) because each one wins
+on a different kind of instance: the MILP proves the optimum on the small ones, and the
+metaheuristic is far better when the model is too big to solve in 120\,s.
+Fig.~\ref{fig:convergence} shows part of the story: on instance 06, VNS-Tabu is already below
+the final MILP value after 1.6\,s, LS needs 31\,s, and the GA never gets there.
 
 \input{figures/fig_convergence}
 \input{figures/fig_penalties}
 
-Fig.~\ref{fig:penalties} shows where the remaining penalty lies. On 01--05 it is dominated
-by demand (S1) and assignment limits (S2), and these two families conflict. Since
-$c_{ds}$ sums to the total number of assignments $\sum_n a_n$,
+Fig.~\ref{fig:penalties} shows where the remaining penalty comes from. On 01--05 almost all of
+it is demand (S1) and number of assignments (S2), and these two families pull in opposite
+directions. Since the $c_{ds}$ add up to the total number of assignments $\sum_n a_n$,
 \begin{equation}
-P_1+P_2\ge\textstyle\sum_{d,s}(q_{ds}-c_{ds})+\sum_n(a_n-U^A_n)=\sum_{d,s}q_{ds}-\sum_n U^A_n.
+P_1+P_2\ge\textstyle\sum_{d,s}q_{ds}-\sum_n U^A_n.
 \label{eq:bound}
 \end{equation}
-In instances 01--05 the preferred demand (740) exceeds the sum of maximum assignments
-(510--590), so~\eqref{eq:bound} gives lower bounds of 150, 160, 195, 230 and 211, against
-optima of 162, 185, 198, 232 and 213: most of the optimal penalty is unavoidable. In 06
-and 07 the bound is 0 and 27, and the remaining penalty of VNS-Tabu is smaller and split
-between demand, assignments and free streaks.
+In instances 01--05 the preferred demand (740) is larger than the sum of the maximum
+assignments (510--590), so~\eqref{eq:bound} gives lower bounds of 150, 160, 195, 230 and 211,
+against optima of 162, 185, 198, 232 and 213: most of the optimal penalty cannot be avoided.
+In 06 and 07 the bound is 0 and 27, and the penalty that VNS-Tabu leaves is smaller and
+spread over demand, assignments and free streaks.
 
 % ======================================================================
 \section{Use of generative AI}\label{sec:ai}
@@ -391,22 +376,22 @@ between demand, assignments and free streaks.
 % ======================================================================
 \section{Conclusions}\label{sec:conc}
 
-We addressed a nurse rostering problem with two hard constraints and nine soft
-penalties using a compact MILP model and a feasibility-preserving VNS with tabu search.
-The MILP creates variables only for qualified assignments, counts streak excess with
-overlapping windows and needs one auxiliary variable per weekend for the same-shift rule;
-with CBC it proves optimality on five of the seven instances in less than 45\,s. The
-metaheuristic exploits the matching structure of coverage, so it never evaluates an
-infeasible roster, and its incremental evaluation and tabu memory let it reach within
-1.5\,\% of the optima and improve the MILP penalty about five times on the two hard
-instances. The experiments, with paired seeds and non-parametric tests, show that VNS-Tabu
-is significantly better than our local search and the course baselines.
+We solved a nurse rostering problem with two hard constraints and nine soft penalties in two
+ways: a compact MILP model and a VNS with tabu search that never leaves the feasible region.
+The MILP creates variables only for qualified assignments, counts long streaks with
+overlapping windows and needs a single variable per weekend for the same-shift rule. With CBC
+it proves the optimum of five of the seven instances in less than 45\,s. The metaheuristic
+takes advantage of the matching structure of coverage, so it never evaluates an infeasible
+roster. Thanks to incremental evaluation and tabu memory, it stays within 1.5\,\% of the
+optima and divides the MILP penalty by about five on the two hard instances. With paired
+seeds and non-parametric tests, it is significantly better than our first local search and
+than the course baselines.
 
-The main limitations are the number of tuning runs, which were restricted to two
-instances and three repetitions per configuration, and the fact that the MILP cannot close
-the gap on the large instances within the time limit. Future work includes warm-starting
-the MILP with the VNS solution, symmetry-breaking constraints for identical nurses, a
-fuller hyperparameter study on more instances, and adaptive neighbourhood probabilities.
+The main limitations are the small tuning budget (two instances and three repetitions per
+configuration) and the fact that the MILP cannot close the gap on the large instances within
+the time limit. As future work we would start the MILP from the VNS solution, add
+symmetry-breaking constraints for identical nurses, extend the hyperparameter study to more
+instances and try adaptive neighbourhood probabilities.
 
 % ======================================================================
 \begin{thebibliography}{99}

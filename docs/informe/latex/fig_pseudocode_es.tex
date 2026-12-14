@@ -1,0 +1,29 @@
+\begin{figure}[t]
+\centering
+\footnotesize
+\fbox{\begin{minipage}{0.95\columnwidth}
+\begin{tabbing}
+\quad\=\quad\=\quad\=\quad\=\kill
+\textbf{Entrada:} instancia, plazo. \textbf{Salida:} mejor horario $x^\ast$\\
+$x\gets$ \textsc{ConstrucciónEmparejamiento}(); $x^\ast\gets x$\\
+$k\gets0$; $sinMejora\gets0$\\
+\textbf{mientras} quede tiempo \textbf{y} $f(x^\ast)>0$ \textbf{hacer}\\
+\>\textbf{si} $sinMejora\ge 40$ \textbf{entonces}\\
+\>\>$x\gets$ \textsc{Agitar}($x^\ast$, 12 mov. aleatorios); $x\gets$ \textsc{Tabú}($x$)\\
+\>\>$k\gets0$; $sinMejora\gets0$; \textbf{continuar}\\
+\>$x'\gets$ \textsc{Agitar}($x$, 2 mov. de $N_k$); $x''\gets$ \textsc{Tabú}($x'$)\\
+\>\textbf{si} $f(x'')<f(x)$ \textbf{entonces} $x\gets x''$; $k\gets0$\\
+\>\textbf{si no, si} $f(x'')=f(x)$ \textbf{entonces} $x\gets x''$; $k\gets(k+1)\bmod 4$\\
+\>\textbf{si no} $k\gets(k+1)\bmod 4$ \quad (se conserva $x$)\\
+\>$sinMejora\gets0$ si $x^\ast$ mejoró en este ciclo, si no $+1$\\[2pt]
+\textsc{Tabú}($x$): $mejor\gets x$; \textbf{repetir}\\
+\>muestrear 200 movimientos que no dejen un turno sin cubrir\\
+\>aplicar el mejor no tabú (o tabú si mejora $x^\ast$)\\
+\>prohibir deshacerlo durante $\tau\sim U[6,14]$ iteraciones\\
+\>actualizar $mejor$ y $x^\ast$ \textbf{hasta} 80 iter. sin mejorar $mejor$\\
+\>\textbf{devolver} $mejor$
+\end{tabbing}
+\end{minipage}}
+\caption{Pseudocódigo de VNS-Tabu. El horario es factible en todo momento.}
+\label{fig:pseudocode}
+\end{figure}

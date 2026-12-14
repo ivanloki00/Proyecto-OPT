@@ -4,33 +4,35 @@
 \caption{Notation of the MILP model.}
 \label{tab:notation}
 \footnotesize
-\begin{tabular}{@{}lp{0.6\columnwidth}@{}}
+\begin{tabular}{@{}ll@{}}
 \toprule
 Symbol & Meaning \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Sets}} \\
-$N$, $D$, $S$ & nurses, days $\{0,\dots,T-1\}$ ($T=28$), shift types \\
-$S_n \subseteq S$ & shifts whose required skill nurse $n$ has \\
-$W$ & weekends $(s,u)$: Saturday $s=5+7k$, Sunday $u=s+1$ \\
-$\mathcal{P}_n$ & unwanted patterns of nurse $n$ (sequences of shifts or OFF) \\
-$R^D_n$, $R^S_n$ & day-off requests $d$ and shift-off requests $(d,p)$ of nurse $n$ \\
+$N$, $D$, $S$ & nurses, days ($T=28$), shift types \\
+$S_n \subseteq S$ & shifts nurse $n$ is qualified for \\
+$W$ & weekends $(s,u)$ (Saturday, Sunday) \\
+$\mathcal{P}_n$ & unwanted patterns of nurse $n$ \\
+$R^D_n$, $R^S_n$ & day-off and shift-off requests of $n$ \\
 \multicolumn{2}{@{}l}{\emph{Parameters}} \\
-$q_{ds}$ & preferred number of nurses on shift $s$, day $d$ \\
-$L^A_n$, $U^A_n$ & minimum and maximum assignments of nurse $n$ \\
-$L^W_n$, $U^W_n$ & minimum and maximum consecutive working days \\
-$L^F_n$, $U^F_n$ & minimum and maximum consecutive free days \\
-$\kappa_n$, $\sigma_n$ & 1 if nurse $n$ wants complete weekends / the same shift on both days \\
+$q_{ds}$ & preferred number of nurses on $(d,s)$ \\
+$L^A_n$, $U^A_n$ & min./max. assignments of nurse $n$ \\
+$L^W_n$, $U^W_n$ & min./max. consecutive working days \\
+$L^F_n$, $U^F_n$ & min./max. consecutive free days \\
+$\kappa_n$ & 1 if $n$ wants complete weekends \\
+$\sigma_n$ & 1 if $n$ wants the same shift Sat.\ and Sun. \\
 \multicolumn{2}{@{}l}{\emph{Decision variables}} \\
-$x_{nds}\in\{0,1\}$ & nurse $n$ works shift $s\in S_n$ on day $d$ \\
+$x_{nds}\in\{0,1\}$ & $n$ works shift $s$ on day $d$ \\
 $z_{ds}\ge 0$ & deviation from preferred demand (S1) \\
 $e_n\ge 0$ & deviation from the assignment range (S2) \\
-$r,\,h\in[0,1]$ & short-run and excess-window indicators (S3--S4) \\
-$g_{n,su},\,v_{n,su}\in[0,1]$ & incomplete weekend (S5), different weekend shifts (S6) \\
+$r,\,h\in[0,1]$ & short streak, long-streak window (S3--S4) \\
+$g_{n,su}\in[0,1]$ & incomplete weekend (S5) \\
+$v_{n,su}\in[0,1]$ & different shifts on a weekend (S6) \\
 $y\in[0,1]$ & occurrence of an unwanted pattern (S7) \\
 \multicolumn{2}{@{}l}{\emph{Auxiliary expressions}} \\
-$w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 if nurse $n$ works on day $d$ \\
-$c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & nurses covering shift $s$ on day $d$ \\
-$\mathcal{A}(b_1,\dots,b_k)$ & AND indicator: $h\le b_j\ \forall j$, $h\ge\sum_j b_j-k+1$ \\
+$w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 if $n$ works on day $d$ \\
+$c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & nurses covering $(d,s)$ \\
+$\mathcal{A}(b_1,\dots,b_k)$ & AND indicator, Eq.~\eqref{eq:and} \\
 \bottomrule
 \end{tabular}
 \end{table}

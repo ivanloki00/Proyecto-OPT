@@ -1,9 +1,7 @@
 % Generado por make_assets_es.py: no editar a mano.
 \begin{table}[t]
 \centering
-\caption{Pruebas no paramétricas pareadas ($\alpha=0.05$). Friedman compara todas las configuraciones;
-Wilcoxon de rangos con signo compara la de mejor rango medio con cada una de las demás;
-$p_{\mathrm{H}}$: valor $p$ ajustado por Holm. Las ejecuciones fallidas reciben el peor rango.}
+\caption{Pruebas pareadas, un bloque por instancia ($\alpha=0.05$; $p_{\mathrm{H}}$: Holm).}
 \label{tab:tests}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -11,11 +9,11 @@ $p_{\mathrm{H}}$: valor $p$ ajustado por Holm. Las ejecuciones fallidas reciben 
 \toprule
 Comparación & Prueba & Valor $p$ & Sig. \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Metaheurísticas} (bloques: instancia $\times$ ejecución, $n=70$)} \\
-\quad Friedman, todas & $\chi^2=209.7$ & $p=3.4\times10^{-45}$ & sí \\
-\quad VNS vs RS & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & sí \\
-\quad VNS vs GA & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & sí \\
-\quad VNS vs LS & Wilcoxon & $p_{\mathrm{H}}=1.1\times10^{-12}$ & sí \\
+\multicolumn{4}{@{}l}{\emph{Metaheurísticas} (bloques: instancia, $n=7$)} \\
+\quad Friedman, todas & $\chi^2=21.0$ & $p=1.1\times10^{-4}$ & sí \\
+\quad VNS vs LS & Wilcoxon & $p_{\mathrm{H}}=0.047$ & sí \\
+\quad VNS vs GA & Wilcoxon & $p_{\mathrm{H}}=0.047$ & sí \\
+\quad VNS vs RS & Wilcoxon & $p_{\mathrm{H}}=0.047$ & sí \\
 \multicolumn{4}{@{}l}{\emph{Solvers MILP} (bloques: instancia, $n=7$)} \\
 \quad Friedman, todas & $\chi^2=3.0$ & $p=0.223$ & no \\
 \quad CBC vs SCIP & Wilcoxon & $p_{\mathrm{H}}=1.000$ & no \\

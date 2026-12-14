@@ -4,33 +4,35 @@
 \caption{Notación del modelo MILP.}
 \label{tab:notation}
 \footnotesize
-\begin{tabular}{@{}lp{0.6\columnwidth}@{}}
+\begin{tabular}{@{}ll@{}}
 \toprule
 Símbolo & Significado \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Conjuntos}} \\
-$N$, $D$, $S$ & enfermeras, días $\{0,\dots,T-1\}$ ($T=28$), tipos de turno \\
-$S_n \subseteq S$ & turnos cuya habilidad requerida tiene la enfermera $n$ \\
-$W$ & fines de semana $(s,u)$: sábado $s=5+7k$, domingo $u=s+1$ \\
-$\mathcal{P}_n$ & patrones no deseados de la enfermera $n$ (secuencias de turnos u OFF) \\
-$R^D_n$, $R^S_n$ & peticiones de día libre $d$ y de turno libre $(d,p)$ de la enfermera $n$ \\
+$N$, $D$, $S$ & enfermeras, días ($T=28$), tipos de turno \\
+$S_n \subseteq S$ & turnos para los que $n$ está cualificada \\
+$W$ & fines de semana $(s,u)$ (sábado, domingo) \\
+$\mathcal{P}_n$ & patrones no deseados de $n$ \\
+$R^D_n$, $R^S_n$ & peticiones de día y de turno libre de $n$ \\
 \multicolumn{2}{@{}l}{\emph{Parámetros}} \\
-$q_{ds}$ & número preferido de enfermeras en el turno $s$ del día $d$ \\
-$L^A_n$, $U^A_n$ & mínimo y máximo de asignaciones de la enfermera $n$ \\
-$L^W_n$, $U^W_n$ & mínimo y máximo de días de trabajo seguidos \\
-$L^F_n$, $U^F_n$ & mínimo y máximo de días libres seguidos \\
-$\kappa_n$, $\sigma_n$ & 1 si la enfermera $n$ quiere fines de semana completos / el mismo turno los dos días \\
+$q_{ds}$ & enfermeras preferidas en $(d,s)$ \\
+$L^A_n$, $U^A_n$ & mín./máx. de asignaciones de $n$ \\
+$L^W_n$, $U^W_n$ & mín./máx. de días de trabajo seguidos \\
+$L^F_n$, $U^F_n$ & mín./máx. de días libres seguidos \\
+$\kappa_n$ & 1 si $n$ quiere fines de semana completos \\
+$\sigma_n$ & 1 si $n$ quiere el mismo turno sábado y domingo \\
 \multicolumn{2}{@{}l}{\emph{Variables de decisión}} \\
-$x_{nds}\in\{0,1\}$ & la enfermera $n$ trabaja el turno $s\in S_n$ el día $d$ \\
-$z_{ds}\ge 0$ & desviación respecto a la demanda preferida (S1) \\
-$e_n\ge 0$ & desviación respecto al rango de asignaciones (S2) \\
-$r,\,h\in[0,1]$ & indicadores de racha corta y de ventana de exceso (S3--S4) \\
-$g_{n,su},\,v_{n,su}\in[0,1]$ & fin de semana incompleto (S5), turnos distintos en el fin de semana (S6) \\
+$x_{nds}\in\{0,1\}$ & $n$ trabaja el turno $s$ el día $d$ \\
+$z_{ds}\ge 0$ & desviación de la demanda preferida (S1) \\
+$e_n\ge 0$ & desviación del rango de asignaciones (S2) \\
+$r,\,h\in[0,1]$ & racha corta, ventana de racha larga (S3--S4) \\
+$g_{n,su}\in[0,1]$ & fin de semana incompleto (S5) \\
+$v_{n,su}\in[0,1]$ & turnos distintos en un fin de semana (S6) \\
 $y\in[0,1]$ & aparición de un patrón no deseado (S7) \\
 \multicolumn{2}{@{}l}{\emph{Expresiones auxiliares}} \\
-$w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 si la enfermera $n$ trabaja el día $d$ \\
-$c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & enfermeras que cubren el turno $s$ el día $d$ \\
-$\mathcal{A}(b_1,\dots,b_k)$ & indicador AND: $h\le b_j\ \forall j$, $h\ge\sum_j b_j-k+1$ \\
+$w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 si $n$ trabaja el día $d$ \\
+$c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & enfermeras que cubren $(d,s)$ \\
+$\mathcal{A}(b_1,\dots,b_k)$ & indicador AND, Eq.~\eqref{eq:and} \\
 \bottomrule
 \end{tabular}
 \end{table}

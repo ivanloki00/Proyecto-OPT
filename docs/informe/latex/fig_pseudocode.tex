@@ -1,0 +1,28 @@
+\begin{figure}[t]
+\centering
+\footnotesize
+\fbox{\begin{minipage}{0.95\columnwidth}
+\begin{tabbing}
+\quad\=\quad\=\quad\=\quad\=\kill
+\textbf{Input:} instance, deadline. \textbf{Output:} best roster $x^\ast$\\
+$x\gets$ \textsc{MatchingConstruction}(); $x^\ast\gets x$; $k\gets0$; $stale\gets0$\\
+\textbf{while} time remains \textbf{and} $f(x^\ast)>0$ \textbf{do}\\
+\>\textbf{if} $stale\ge 40$ \textbf{then}\\
+\>\>$x\gets$ \textsc{Shake}($x^\ast$, 12 random moves); $x\gets$ \textsc{Tabu}($x$)\\
+\>\>$k\gets0$; $stale\gets0$; \textbf{continue}\\
+\>$x'\gets$ \textsc{Shake}($x$, 2 moves of $N_k$); $x''\gets$ \textsc{Tabu}($x'$)\\
+\>\textbf{if} $f(x'')<f(x)$ \textbf{then} $x\gets x''$; $k\gets0$\\
+\>\textbf{else if} $f(x'')=f(x)$ \textbf{then} $x\gets x''$; $k\gets(k+1)\bmod 4$\\
+\>\textbf{else} $k\gets(k+1)\bmod 4$ \quad (keep $x$)\\
+\>$stale\gets0$ if $x^\ast$ improved in this cycle, else $stale+1$\\[2pt]
+\textsc{Tabu}($x$): $best\gets x$; \textbf{repeat}\\
+\>sample 200 moves that leave no shift uncovered\\
+\>apply the best non-tabu one (or tabu if it improves $x^\ast$)\\
+\>forbid undoing it for $\tau\sim U[6,14]$ iterations\\
+\>update $best$ and $x^\ast$ \textbf{until} 80 iterations without improving $best$\\
+\>\textbf{return} $best$
+\end{tabbing}
+\end{minipage}}
+\caption{Pseudocode of VNS-Tabu. The roster is feasible at every step.}
+\label{fig:pseudocode}
+\end{figure}

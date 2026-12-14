@@ -202,10 +202,8 @@ def table_instances():
     write("tab_instances.tex", rf"""% Generado por make_assets.py: no editar a mano.
 \begin{{table}}[t]
 \centering
-\caption{{Instances (28 days, 5 shift types, 2 skills; total preferred demand
-{" or ".join(map(str, demand))}) and size of the MILP model. HN: nurses with the HeadNurse skill;
-Req.: day-off plus shift-off requests; $|x|$: assignment variables (only qualified pairs).
-Building the model takes {min(builds):.2f}--{max(builds):.2f}\,s.}}
+\caption{{Instances and size of the MILP model. HN: head nurses; Req.: requests;
+$|x|$: assignment variables.}}
 \label{{tab:instances}}
 \footnotesize
 \setlength{{\tabcolsep}}{{3pt}}
@@ -227,33 +225,35 @@ def table_notation():
 \caption{Notation of the MILP model.}
 \label{tab:notation}
 \footnotesize
-\begin{tabular}{@{}lp{0.6\columnwidth}@{}}
+\begin{tabular}{@{}ll@{}}
 \toprule
 Symbol & Meaning \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Sets}} \\
-$N$, $D$, $S$ & nurses, days $\{0,\dots,T-1\}$ ($T=28$), shift types \\
-$S_n \subseteq S$ & shifts whose required skill nurse $n$ has \\
-$W$ & weekends $(s,u)$: Saturday $s=5+7k$, Sunday $u=s+1$ \\
-$\mathcal{P}_n$ & unwanted patterns of nurse $n$ (sequences of shifts or OFF) \\
-$R^D_n$, $R^S_n$ & day-off requests $d$ and shift-off requests $(d,p)$ of nurse $n$ \\
+$N$, $D$, $S$ & nurses, days ($T=28$), shift types \\
+$S_n \subseteq S$ & shifts nurse $n$ is qualified for \\
+$W$ & weekends $(s,u)$ (Saturday, Sunday) \\
+$\mathcal{P}_n$ & unwanted patterns of nurse $n$ \\
+$R^D_n$, $R^S_n$ & day-off and shift-off requests of $n$ \\
 \multicolumn{2}{@{}l}{\emph{Parameters}} \\
-$q_{ds}$ & preferred number of nurses on shift $s$, day $d$ \\
-$L^A_n$, $U^A_n$ & minimum and maximum assignments of nurse $n$ \\
-$L^W_n$, $U^W_n$ & minimum and maximum consecutive working days \\
-$L^F_n$, $U^F_n$ & minimum and maximum consecutive free days \\
-$\kappa_n$, $\sigma_n$ & 1 if nurse $n$ wants complete weekends / the same shift on both days \\
+$q_{ds}$ & preferred number of nurses on $(d,s)$ \\
+$L^A_n$, $U^A_n$ & min./max. assignments of nurse $n$ \\
+$L^W_n$, $U^W_n$ & min./max. consecutive working days \\
+$L^F_n$, $U^F_n$ & min./max. consecutive free days \\
+$\kappa_n$ & 1 if $n$ wants complete weekends \\
+$\sigma_n$ & 1 if $n$ wants the same shift Sat.\ and Sun. \\
 \multicolumn{2}{@{}l}{\emph{Decision variables}} \\
-$x_{nds}\in\{0,1\}$ & nurse $n$ works shift $s\in S_n$ on day $d$ \\
+$x_{nds}\in\{0,1\}$ & $n$ works shift $s$ on day $d$ \\
 $z_{ds}\ge 0$ & deviation from preferred demand (S1) \\
 $e_n\ge 0$ & deviation from the assignment range (S2) \\
-$r,\,h\in[0,1]$ & short-run and excess-window indicators (S3--S4) \\
-$g_{n,su},\,v_{n,su}\in[0,1]$ & incomplete weekend (S5), different weekend shifts (S6) \\
+$r,\,h\in[0,1]$ & short streak, long-streak window (S3--S4) \\
+$g_{n,su}\in[0,1]$ & incomplete weekend (S5) \\
+$v_{n,su}\in[0,1]$ & different shifts on a weekend (S6) \\
 $y\in[0,1]$ & occurrence of an unwanted pattern (S7) \\
 \multicolumn{2}{@{}l}{\emph{Auxiliary expressions}} \\
-$w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 if nurse $n$ works on day $d$ \\
-$c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & nurses covering shift $s$ on day $d$ \\
-$\mathcal{A}(b_1,\dots,b_k)$ & AND indicator: $h\le b_j\ \forall j$, $h\ge\sum_j b_j-k+1$ \\
+$w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 if $n$ works on day $d$ \\
+$c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & nurses covering $(d,s)$ \\
+$\mathcal{A}(b_1,\dots,b_k)$ & AND indicator, Eq.~\eqref{eq:and} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -272,8 +272,7 @@ def table_solvers(data):
             t = statistics.fmean(r["elapsed"] for r in runs)
             if value == math.inf:
                 done = sorted({f"{objective(r):.0f}" for r in runs if r["status"] == "OK"})
-                notes.append(f"{label.split('(')[1][:-1]} on {inst}: {fails} of {len(runs)} runs exceeded "
-                             f"120\\,s (the others returned {', '.join(done) or 'nothing'})")
+                notes.append(f"{fails} of {len(runs)} runs over the limit")
                 text = "$\\infty^{\\dagger}$"
             else:
                 text = f"{value:.0f}{'$^{*}$' if optimal else ''}"
@@ -286,14 +285,13 @@ def table_solvers(data):
         lines.append(f"{inst} & " + " & ".join(cells) + r" \\")
     rank = ranks(data, SOLVERS)
     test = friedman_holm(data, SOLVERS, per_run=False)
-    dagger = ("; $^{\\dagger}$\\,scored $\\infty$: " + "; ".join(notes)) if notes else ""
+    dagger = ("; $^{\\dagger}$\\," + "; ".join(notes)) if notes else ""
     rank_row = " & ".join(f"\\multicolumn{{2}}{{c}}{{{rank[l]:.2f}}}" for l in SOLVERS)
     write("tab_milp_solvers.tex", rf"""% Generado por make_assets.py: no editar a mano.
 \begin{{table}}[t]
 \centering
-\caption{{MILP solver selection: mean objective over 3 runs of 120\,s and mean wall time (s).
-$^{{*}}$\,optimality proven{dagger}. Friedman test (blocks = instances, $n={test['n']}$):
-$\chi^2={test['chi2']:.2f}$, $p={test['p']:.3f}$.}}
+\caption{{MILP solvers: mean objective and time (s) over 3 runs.
+$^{{*}}$\,proven optimum{dagger}.}}
 \label{{tab:solvers}}
 \footnotesize
 \setlength{{\tabcolsep}}{{3pt}}
@@ -329,9 +327,7 @@ def table_metaheuristics(data):
     write("tab_metaheuristics.tex", rf"""% Generado por make_assets.py: no editar a mano.
 \begin{{table}}[t]
 \centering
-\caption{{Metaheuristic comparison: mean $\pm$ standard deviation of the objective over
-10 runs of 120\,s per instance (same seeds for every method). Last column: best MILP
-objective within 120\,s, for reference. Lower is better; best metaheuristic in bold.}}
+\caption{{Mean $\pm$ standard deviation over 10 runs; MILP: best solver.}}
 \label{{tab:metaheuristics}}
 \footnotesize
 \setlength{{\tabcolsep}}{{2.5pt}}
@@ -349,7 +345,7 @@ Mean rank & {rank_row} & \\
 
 
 def table_tests(data, solver_test):
-    meta = friedman_holm(data, METAHEURISTICS, per_run=True)
+    meta = friedman_holm(data, METAHEURISTICS, per_run=False)
     duel = friedman_holm(data, ["VNS-Tabu", "MILP (CBC)"], per_run=False)
     short = {"MILP (SCIP)": "SCIP", "MILP (CBC)": "CBC", "MILP (HiGHS)": "HiGHS",
              "VNS-Tabu": "VNS", "LS": "LS", "GA": "GA", "RS": "RS"}
@@ -364,15 +360,13 @@ def table_tests(data, solver_test):
             rows.append(f"\\quad {short[test['best']]} vs {short[label]} & Wilcoxon & "
                         + fmt_p(adj, r"p_{\mathrm{H}}") + f" & {'yes' if adj < 0.05 else 'no'} \\\\")
 
-    block("Metaheuristics", meta, "instance $\\times$ run")
+    block("Metaheuristics", meta, "instance")
     block("MILP solvers", solver_test, "instance")
     block("VNS-Tabu vs best MILP solver", duel, "instance")
     write("tab_tests.tex", r"""% Generado por make_assets.py: no editar a mano.
 \begin{table}[t]
 \centering
-\caption{Non-parametric paired tests ($\alpha=0.05$). Friedman compares all configurations;
-Wilcoxon signed-rank compares the best mean-ranked one with each other one;
-$p_{\mathrm{H}}$: Holm-adjusted $p$-value. Failed runs are ranked last.}
+\caption{Paired tests, one block per instance ($\alpha=0.05$; $p_{\mathrm{H}}$: Holm).}
 \label{tab:tests}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -406,8 +400,7 @@ def table_sensitivity():
                 rows.append([objective(next(r for r in groups[(method, c, inst)] if r["repetition"] == rep))
                              for c, _ in options])
         chi2, p = stats.friedmanchisquare(*zip(*rows))
-        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{{names[method]}}}; Friedman $n=6$, "
-                     f"$p={p:.3f}$}} \\\\")
+        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{{names[method]}}}}} \\\\")
         for config, label in options:
             cells = []
             for inst in ("01", "06"):
@@ -418,8 +411,7 @@ def table_sensitivity():
     write("tab_sensitivity.tex", r"""% Generado por make_assets.py: no editar a mano.
 \begin{table}[t]
 \centering
-\caption{One-factor sensitivity analysis: mean $\pm$ standard deviation of the objective
-over 3 runs of 120\,s on instances 01 and 06.}
+\caption{One-factor sensitivity: mean $\pm$ standard deviation over 3 runs.}
 \label{tab:sensitivity}
 \footnotesize
 \begin{tabular}{@{}lrr@{}}
@@ -451,22 +443,8 @@ def table_tuning():
         print("  (tuning incompleto: se omite tab_tuning)")
         return
     sub = {c: data[c] for c in complete}
-    # Rango medio y pruebas sobre bloques (instancia, repetición).
-    rows = []
-    for inst in instances:
-        for rep in range(3):
-            rows.append([objective(next(r for r in sub[c][inst] if r["repetition"] == rep)) for c in complete])
-    rows = finite(rows)
-    mean_rank = {c: statistics.fmean(stats.rankdata(row)[k] for row in rows) for k, c in enumerate(complete)}
-    chi2, p = stats.friedmanchisquare(*zip(*rows))
-    best = min(complete, key=mean_rank.get)
-    cols = dict(zip(complete, zip(*rows)))
-    raw = sorted(((c, 1.0 if cols[c] == cols[best] else stats.wilcoxon(cols[best], cols[c]).pvalue)
-                  for c in complete if c != best), key=lambda t: t[1])
-    holm, running = {}, 0.0
-    for k, (c, pv) in enumerate(raw):
-        running = max(running, min(1.0, (len(raw) - k) * pv))
-        holm[c] = running
+    # Solo descriptivo: con 2 instancias no hay bloques independientes suficientes para un test.
+    score = {c: statistics.fmean(mean_obj(sub[c][i]) for i in instances) for c in complete}
     short = {"cand_size": "c", "ls_patience": "pat", "tenure_min": "t_{min}", "tenure_max": "t_{max}",
              "shake_moves": "sh", "restart_after": "rst", "kick_moves": "kick"}
 
@@ -480,27 +458,22 @@ def table_tuning():
         return ", ".join(f"${short.get(k, k)}={v}$" for k, v in values.items())
 
     lines = []
-    for c in sorted(complete, key=mean_rank.get):
+    for c in sorted(complete, key=score.get):
         means = " & ".join(f"{mean_obj(sub[c][i]):.1f}" for i in instances)
-        p_text = "--" if c == best else fmt_p(holm[c], r"p_{\mathrm{H}}").replace("$", "")
-        p_text = p_text if c == best else f"${p_text.split('=')[1]}$"
         name = c.replace("_", r"\_")
-        lines.append(f"\\texttt{{{name}}} & {describe(c)} & {means} & {mean_rank[c]:.2f} & {p_text} \\\\")
+        lines.append(f"\\texttt{{{name}}} & {describe(c)} & {means} \\\\")
     header = " & ".join(instances)
     write("tab_tuning.tex", rf"""% Generado por make_assets.py: no editar a mano.
 \begin{{table*}}[t]
 \centering
-\caption{{Tuning of VNS-Tabu: operator selection (neighbourhood weights for cell, swap\_day,
-row\_swap, block\_swap) and random search of hyperparameters ($c$: candidates, pat: tabu
-patience, $t$: tenure range, sh: shaking moves, rst: cycles before restart, kick: restart
-moves). Mean objective over 3 runs of 120\,s on instances {' and '.join(instances)}; mean rank over
-the {len(rows)} paired blocks. Friedman: $\chi^2={chi2:.1f}$, {fmt_p(p)}. Last column:
-Wilcoxon of the best configuration against each other one, Holm-adjusted.}}
+\caption{{Tuning of VNS-Tabu: mean objective over 3 runs per instance, best first.
+$c$: candidates; pat: tabu patience; $t$: tenure range; sh: shaking moves; rst: cycles before
+restart; kick: restart moves.}}
 \label{{tab:tuning}}
 \footnotesize
-\begin{{tabular}}{{@{{}}llrrrr@{{}}}}
+\begin{{tabular}}{{@{{}}llrr@{{}}}}
 \toprule
-Config. & Parameters & {header} & Mean rank & $p_{{\mathrm{{H}}}}$ \\
+Config. & Parameters & {header} \\
 \midrule
 {chr(10).join(lines)}
 \bottomrule
@@ -585,23 +558,45 @@ def figure_penalties(data):
     save(fig, "fig_penalties.pdf")
 
 
+def step_value(points, t):
+    """Mejor penalización de una traza en el instante t (None si aún no hay solución)."""
+    value = None
+    for time_, cost in points:
+        if time_ > t:
+            break
+        value = cost
+    return value
+
+
 def figure_convergence(data):
     if not CONVERGENCE.is_file():
         print("  (sin data/convergence.json: ejecutar convergence.py para fig_convergence.pdf)")
         return
     traces = json.loads(CONVERGENCE.read_text(encoding="utf-8"))
+    grid = [k * 0.5 for k in range(241)]
     fig, axes = plt.subplots(2, 1, figsize=(COLUMN, 3.1), sharex=True)
     for ax, inst in zip(axes, ("01", "06")):
         for label, key in (("VNS-Tabu", "VNS-Tabu"), ("LS", "Local search"), ("GA", "Genetic (baseline)")):
-            trace = traces.get(f"{key}|{inst}.json")
-            if not trace or not trace["points"]:
+            runs = [v["points"] for k, v in traces.items()
+                    if k.startswith(f"{key}|{inst}.json|") and v["points"]]
+            if not runs:
                 continue
-            t, v = zip(*trace["points"])
-            ax.step(t, v, where="post", color=COLOR[label], linewidth=1.4, label=label)
+            xs, mean, low, high = [], [], [], []
+            for t in grid:
+                values = [step_value(run, t) for run in runs]
+                if None in values:
+                    continue
+                xs.append(t)
+                mean.append(statistics.fmean(values))
+                low.append(min(values))
+                high.append(max(values))
+            ax.fill_between(xs, low, high, step="post", color=COLOR[label], alpha=0.2, linewidth=0)
+            ax.step(xs, mean, where="post", color=COLOR[label], linewidth=1.4, label=label)
         milp = min(mean_obj(data[l][inst]) for l in SOLVERS)
-        ax.axhline(milp, color=INK, linestyle="--", linewidth=0.9, label="Best MILP at 120 s")
+        ax.axhline(milp, color=INK, linestyle="--", linewidth=0.9, label="MILP at 120 s")
+        ax.set_yscale("log")
         ax.set_ylabel("Best penalty")
-        ax.text(0.98, 0.92, f"Instance {inst}", transform=ax.transAxes, ha="right", va="top", color=INK)
+        ax.text(0.98, 0.62, f"Instance {inst}", transform=ax.transAxes, ha="right", va="center", color=INK)
     axes[-1].set_xlabel("Time (s)")
     axes[-1].set_xlim(0, 120)
     axes[0].legend(ncol=4, frameon=False, loc="lower left", bbox_to_anchor=(0, 1.12), handlelength=1.5,
@@ -654,20 +649,15 @@ def figure_neighbourhoods():
 
 FIGURE_SNIPPETS = {
     "fig_neighbourhoods": ("figure", r"\columnwidth",
-        r"The four neighbourhoods of VNS-Tabu on a fragment of a roster (rows: nurses; columns: days; "
-        r"$\cdot$ = OFF). Highlighted cells change: (a) one nurse--day takes another compatible shift or OFF; "
-        r"(b) two nurses exchange their assignments on the same day; (c) one nurse exchanges the assignments of two days; "
-        r"(d) two nurses exchange a block of consecutive days. Every move is evaluated incrementally and "
-        r"rejected if it leaves a shift without a qualified nurse."),
+        r"The four neighbourhoods on a fragment of a roster (rows: nurses; columns: days; "
+        r"$\cdot$ = OFF). Highlighted cells change."),
     "fig_rpd": ("figure", r"\columnwidth",
-        r"Relative percentage deviation (RPD) from the best known objective of each instance over 10 runs "
-        r"of 120\,s (symmetric log scale). Crosses: best MILP objective within 120\,s."),
+        r"Deviation from the best known objective over 10 runs (log scale). Crosses: best MILP."),
     "fig_penalties": ("figure", r"\columnwidth",
-        r"Composition of the mean penalty of VNS-Tabu per instance (10 runs). Families with small "
-        r"contributions are grouped as Other."),
+        r"Mean penalty of VNS-Tabu by family (10 runs)."),
     "fig_convergence": ("figure", r"\columnwidth",
-        r"Best penalty found over time in one run per method (seed of repetition 0) on a small (01) and "
-        r"a large (06) instance. Dashed line: best MILP objective after 120\,s."),
+        r"Best penalty over time: mean of 5 runs (line) and range (band), log scale. Dashed: "
+        r"final MILP value at 120\,s, not its trajectory."),
 }
 
 

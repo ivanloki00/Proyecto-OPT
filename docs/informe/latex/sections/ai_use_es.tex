@@ -1,27 +1,34 @@
-% Sección "Uso de IA generativa" (versión en español). Mismo contenido que sections/ai_use.tex.
-% Borrador de Ivan a partir de evidencias del repositorio; PENDIENTE: revisión de Sergio y
-% declaraciones de Isaac, María, Camilo y Chenyao. No inventar usos.
+% Declaración conjunta basada en las auditorías individuales y el historial del proyecto.
+La IA generativa contribuyó sustancialmente al diseño, código, pruebas y redacción.
+Los resultados numéricos proceden de ejecuciones reales, algunas lanzadas por agentes,
+y de la evaluación independiente de los horarios. Las auditorías individuales son
+retrospectivas y no constituyen un registro exhaustivo de todas las interacciones.
 
-Usamos la IA generativa como asistente, nunca como fuente de resultados. Cada cifra de este
-artículo sale de nuestras propias ejecuciones, puntuadas con el evaluador independiente.
-Solo describimos los usos de los que guardamos evidencia (commits, pull requests y
-registros de pruebas).
-
-\emph{Dónde se usó.} Iván usó un agente de programación con IA (Claude Code) para
-reorganizar el repositorio y escribir los scripts de experimentos, los de empaquetado y
-prueba, un explorador del código para la defensa oral, los scripts que generan las tablas y
-figuras de este artículo y un primer borrador de su texto. El agente también lanzó las
-ejecuciones largas del benchmark. Los commits hechos con el agente están marcados como tales
-en el historial. Sergio usó ChatGPT para contrastar \textit{milp.py} con la interfaz del
-torneo, escribir pruebas de QA para los dos métodos, interpretar las salidas de las pruebas y
-redactar notas sobre la formulación y la literatura. Ejecutó él mismo todas las pruebas.
-\emph{[Pendiente: declaraciones de Isaac, María, Camilo y Chenyao.]}
+\emph{Dónde se usó.} Iván utilizó Claude Code para reorganizar el repositorio,
+generar scripts de experimentación, empaquetado y pruebas, el explorador para la
+defensa, tablas, figuras y borradores del informe, y lanzar ejecuciones largas.
+Los commits del agente están identificados en el historial.
+Sergio utilizó ChatGPT para desarrollar código de búsqueda local y los baselines
+Random Search y Genetic Algorithm, generar y adaptar pruebas QA, revisar la
+formulación MILP y redactar documentación y borradores del informe. Ejecutó
+localmente las pruebas de regresión documentadas y revisó sus resultados;
+ChatGPT también realizó commits mediante la integración con GitHub.
+Camilo utilizó Codex para traducir restricciones a fórmulas y código MILP,
+comparar formulaciones, comprobar penalizaciones y recuperar soluciones de HiGHS.
+Chenyao (Lidia) utilizó Claude y Gemini para casos de prueba, construcción factible,
+vecindarios, búsqueda local, VNS-Tabu y refactorización de la interfaz.
+Isaac utilizó ChatGPT para revisar el protocolo y generar una versión completa
+del runner con aislamiento de procesos, persistencia y reanudación; ejecutó
+el piloto y comprobó que repetirlo no duplicaba registros.
+María utilizó ChatGPT para generar scripts de validación, sensibilidad,
+análisis del benchmark, visualización y documentación; ejecutó las pruebas
+y los experimentos en su entorno local.
 
 \emph{Bibliografía.} La búsqueda de trabajos relacionados se hizo con ayuda de la IA, y la
 mayor parte del grupo no ha leído los artículos completos. Por eso solo citamos trabajos
 cuya idea usamos directamente: el algoritmo (caminos aumentantes, VNS, búsqueda tabú), la
-herramienta (OR-Tools), el protocolo (INRC-II) o la prueba estadística. Las comprobamos con
-sus resúmenes y con la definición estándar de cada técnica, y descartamos las referencias
+herramienta (OR-Tools), el protocolo (INRC-II) o la prueba estadística. Contrastamos las referencias disponibles con
+sus resúmenes o definiciones estándar, sin afirmar una lectura íntegra, y descartamos las referencias
 que solo servían para ampliar el estado del arte.
 
 \emph{Fallos y cómo los detectamos.} (i) Una prueba de QA escrita por la IA esperaba un
@@ -46,6 +53,23 @@ de la Tabla~I no nombraba las variables $x_{nds}$, la leyenda de la Fig.~3 salí
 por arriba, las tablas y figuras se habían alejado del texto que las cita y el bloque de
 autores no seguía la plantilla del IEEE. Comprobó con el código fuente los valores de las
 Tablas~I y III y los comandos matemáticos de \LaTeX{}, y corregimos el resto.
+
+\emph{Decisiones y revisión crítica adicionales.} Camilo eligió la formulación
+compacta de S6 tras comparar resultados y descartó una variante de rachas y
+patrones que empeoraba otras instancias. Insistió en un plazo común y en
+descartar soluciones tardías. Las pruebas de Codex no se presentan como
+ejecuciones manuales del estudiante. El runner generado para Isaac permitía
+una espera adicional de diez segundos; la integración posterior eliminó
+ese margen del presupuesto experimental. María cuestionó la recomendación
+de Python 3.11 y utilizó 3.10; las ejecuciones reales revelaron también una
+comparación incorrecta del nombre HiGHS y una variable usada antes de
+inicializarse, corregidas antes de completar el análisis.
+Sergio reprodujo mediante una prueba aislada que una mejora durante el
+\textit{shaking} de VNS podía no actualizar el incumbente global. La
+observación se documentó sin modificar unilateralmente el algoritmo;
+no se ha cuantificado su efecto sobre el benchmark.
+Las pruebas de distintas revisiones y los casos sintéticos no equivalen
+a una validación exhaustiva de la versión final.
 
 \emph{Comprobación de las ejecuciones del agente.} Cuatro ejecuciones del ajuste aparecieron
 como tiempo agotado. Sus marcas de tiempo mostraron que el portátil se había suspendido

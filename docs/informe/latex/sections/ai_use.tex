@@ -4,24 +4,25 @@ Numerical results come from actual runs, some launched by agents, and independen
 roster evaluation. The individual audits are retrospective and do not constitute
 an exhaustive record of every interaction.
 
-\emph{Where it was used.} Iván used Claude Code to reorganise the repository,
-generate experiment, packaging and testing scripts, the defence code explorer,
-tables, figures and report drafts, and launch long runs.
-Agent commits are identified in the history.
-Sergio used ChatGPT to develop local search code and the Random Search and
-Genetic Algorithm baselines, generate and adapt QA tests, review the MILP
-formulation and draft documentation and report text. He locally executed the
-documented regression tests and reviewed their outputs; ChatGPT also made
-commits through the GitHub integration.
-Camilo used Codex to translate constraints into MILP equations and code,
-compare formulations, check penalties and recover HiGHS incumbents.
-Chenyao (Lidia) used Claude and Gemini for test cases, feasible construction,
-neighbourhoods, local search, VNS-Tabu and interface refactoring.
-Isaac used ChatGPT to review the protocol and generate a complete version
-of the runner with process isolation, persistence and resumption; he ran
-the pilot and checked that repeating it did not duplicate records.
-María used ChatGPT to generate validation, sensitivity, benchmark analysis,
-visualisation and documentation scripts; she ran tests and experiments locally.
+\emph{Where it was used.} In MILP modelling, we used Codex to translate
+constraints into equations and code, compare formulations, check penalties
+and recover HiGHS incumbents, and ChatGPT to review the formulation.
+For metaheuristics, we used ChatGPT to develop local search code and the
+Random Search and Genetic Algorithm baselines, and Claude and Gemini for
+test cases, feasible construction, neighbourhoods, local search, VNS-Tabu
+and interface refactoring.
+For the experimental protocol, we used ChatGPT to review the design and
+generate a complete version of the runner with process isolation,
+persistence and resumption; we ran the pilot and checked that repeating
+it did not duplicate records. We also used ChatGPT to generate validation,
+sensitivity, benchmark analysis, visualisation and documentation scripts,
+and to generate and adapt QA tests. We locally executed the documented
+regression tests and corresponding experiments and reviewed their outputs.
+Claude Code contributed to reorganising the repository, generating
+experiment, packaging and testing scripts, the defence code explorer,
+tables, figures and report drafts, and launching long runs.
+ChatGPT also helped draft documentation and report text and made commits
+through the GitHub integration. Agent commits are identified in the history.
 
 \emph{Bibliography.} The search for related work was done with the help of AI, and most of
 the team has not read the full papers. For that reason we only cite work whose idea we use
@@ -45,23 +46,23 @@ dropped it and compiled the \LaTeX{} source with the IEEE class instead. (vi) Th
 statistical analysis, prepared with the agent, treated every run as an independent block of
 the Friedman and Wilcoxon tests. This inflated the sample size, because the runs on one
 instance are not independent. We caught it while reviewing the draft by hand and repeated
-the tests with one block per instance. The conclusions hold, with more modest $p$-values. (vii) Iván's
+the tests with one block per instance. The conclusions hold, with more modest $p$-values. (vii) our
 final review of the PDF found presentation errors made by the agent: the caption of Table~I
 did not name the variables $x_{nds}$, the top of the legend of Fig.~3 was clipped, the floats
 had drifted away from the text that cites them, and the author block did not follow the IEEE
-template. He checked the values of Tables~I and III and the \LaTeX{} math commands against
+template. We checked the values of Tables~I and III and the \LaTeX{} math commands against
 the source, and we fixed the rest.
 
-\emph{Further decisions and critical review.} Camilo selected the compact
+\emph{Further decisions and critical review.} We selected the compact
 S6 formulation after comparing results and rejected a streak and pattern
-variant that worsened other instances. He insisted on a common deadline
+variant that worsened other instances. We insisted on a common deadline
 and rejection of late solutions. Tests run by Codex are not presented as
-manual student executions. The runner generated for Isaac allowed an
+manual executions by the team. The runner generated with ChatGPT allowed an
 additional ten-second wait; subsequent integration removed that allowance
-from the experimental budget. María challenged the Python 3.11 recommendation
+from the experimental budget. We challenged the Python 3.11 recommendation
 and used 3.10; actual runs also revealed an incorrect HiGHS name comparison
 and a variable used before initialisation, corrected before completing
-the analysis. Sergio reproduced in an isolated test that an improvement
+the analysis. We reproduced in an isolated test that an improvement
 during VNS shaking could fail to update the global incumbent. The observation
 was documented without unilaterally changing the algorithm; its effect on
 the benchmark has not been quantified. Tests from different revisions and

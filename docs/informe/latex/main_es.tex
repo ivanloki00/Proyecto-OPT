@@ -293,9 +293,8 @@ instancia, construir, buscar y devolver el horario. Cada ejecución es un proces
 detiene al llegar al plazo, y las ejecuciones son secuenciales y con un solo hilo. El
 resultado de una ejecución es la penalización del horario devuelto según el evaluador. Los
 horarios infactibles, la falta de solución, los errores y los tiempos agotados cuentan como
-$\infty$, y nunca se descartan ni se repiten. La repetición $r$ en la instancia $i$ usa la
-semilla $2026+1000i+r$ para todos los métodos y configuraciones, así que las $i$-ésimas
-ejecuciones de dos configuraciones parten del mismo estado aleatorio (y, en VNS-Tabu, del
+$\infty$, y nunca se descartan ni se repiten. La repetición $r$ en la instancia $i$ (ambos índices empiezan en cero) usa la
+semilla $2026+1000i+r$ para todos los métodos y configuraciones, así que las ejecuciones emparejadas de dos configuraciones usan la misma semilla (y, en VNS-Tabu, del
 mismo horario inicial, porque la construcción es determinista). El MILP se ejecuta 3 veces
 por solver e instancia (es determinista, pero el tiempo que tarda en encontrar una solución
 varía) y los métodos estocásticos 10 veces. Los resultados se guardan en ficheros JSONL junto
@@ -407,7 +406,7 @@ semillas pareadas y pruebas no paramétricas, es significativamente mejor que nu
 búsqueda local y que las líneas base de la asignatura.
 
 Las principales limitaciones son el poco presupuesto del ajuste (dos instancias y tres
-repeticiones por configuración) y que el MILP no consigue cerrar el gap de las instancias
+repeticiones por configuración, con ambas instancias de ajuste incluidas también en el benchmark) y que el MILP no consigue cerrar el gap de las instancias
 grandes dentro del límite de tiempo. Como trabajo futuro arrancaríamos el MILP desde la
 solución de la VNS, añadiríamos restricciones de ruptura de simetría para enfermeras
 idénticas, ampliaríamos el estudio de hiperparámetros a más instancias y probaríamos

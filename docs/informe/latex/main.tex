@@ -2,11 +2,17 @@
 % Compilar: pdflatex main && bibtex no es necesario (bibliografía manual) && pdflatex main
 % Tablas y figuras: python docs/informe/latex/make_assets.py (no editar tables/ ni figures/ a mano)
 \usepackage{amsmath,amssymb,booktabs,graphicx,url}
+\urlstyle{same} % URLs en la letra del texto, no en monoespaciada
 % Table captions in normal case (IEEEtran uses small caps).
 \usepackage[font=footnotesize,labelsep=period]{caption}
 \captionsetup[table]{justification=centering,skip=4pt}
 % Subsections as "A." (no subsection is cited, so the "IV-" prefix is not needed).
 \renewcommand{\thesubsection}{\Alph{subsection}}
+
+% Autores en dos filas de tres (plantilla IEEE con más de tres autores).
+\makeatletter
+\newcommand{\linebreakand}{\end{@IEEEauthorhalign}\hfill\mbox{}\par\mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
 
 \newcommand{\Ac}{\mathcal{A}}
 
@@ -14,9 +20,29 @@
 
 \title{Nurse Rostering with a Compact MILP Model and a\\Variable Neighbourhood Tabu Search}
 
-% TODO (Ivan): faltan los apellidos de Isaac, Camilo y Lidia.
-\author{\IEEEauthorblockN{Iván Navarro Martínez, Isaac, Sergio Vidal Picazo, María López Tabellion, Camilo, Lidia}
-\IEEEauthorblockA{Optimization course project, Universitat Politècnica de València}}
+\author{\IEEEauthorblockN{Iván Navarro Martínez}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+inavmar@upv.edu.es}
+\and
+\IEEEauthorblockN{Isaac Herranz Blasco}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+iherbla@upv.edu.es}
+\and
+\IEEEauthorblockN{Sergio Vidal Picazo}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+svidpic@upv.edu.es}
+\linebreakand
+\IEEEauthorblockN{María López Tabellion}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+mloptab@etsinf.upv.es}
+\and
+\IEEEauthorblockN{Camilo Andrés Morales Flores}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+camorflo@upv.edu.es}
+\and
+\IEEEauthorblockN{Chenyao Lin}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+clin@etsinf.upv.es}}
 
 \maketitle
 
@@ -107,8 +133,8 @@ are scored with it, and a unit test checks that the MILP objective matches it.
 
 \input{tables/tab_notation}
 
-Table~\ref{tab:notation} lists the notation. The model is written in \texttt{milp.py} with
-the \texttt{pywraplp} interface of OR-Tools \cite{ortools}.
+Table~\ref{tab:notation} lists the notation. The model is written in \textit{milp.py} with
+the \textit{pywraplp} interface of OR-Tools \cite{ortools}.
 
 \subsection{Decision variables and hard constraints}
 
@@ -215,7 +241,7 @@ now use one continuous variable with two lower bounds.
 
 In the code, each family of variables is a dictionary keyed by tuples such as $(n,d,s)$. If
 a key is missing, the nurse cannot take that assignment, and H1 and H2 simply skip it. Every
-constraint is filled with \texttt{SetCoefficient} instead of building long linear
+constraint is filled with \textit{SetCoefficient} instead of building long linear
 expressions. The builder checks the deadline between stages, so building can never use up
 the solving time. Building takes between 0.4 and 1.0\,s per instance
 (Table~\ref{tab:instances}).
@@ -304,6 +330,9 @@ Section~\ref{sec:results} shows, it improves its random initial population very 
 % ======================================================================
 \section{Experimental design}\label{sec:exp}
 
+\input{tables/tab_milp_solvers}
+\IfFileExists{tables/tab_tuning.tex}{\input{tables/tab_tuning}}{}
+
 \emph{Goal.} The experiments had three jobs: choose the MILP solver, choose the operators and
 hyperparameters of the metaheuristic, and compare the final methods with each other and with
 the baselines of the tournament.
@@ -318,8 +347,8 @@ configuration. Thus run $r$ of two configurations uses the same seed and, for VN
 starts from the same initial roster, because the construction is deterministic. The MILP
 runs 3 times per solver and instance (it is deterministic, but the time it needs to find a
 solution varies) and the stochastic methods 10 times. Results are saved to JSONL files
-together with the code version, so \texttt{experiments\_milp.py} and
-\texttt{experiments\_metaheuristic.py} can resume and reproduce them.
+together with the code version, so \textit{experiments\_milp.py} and
+\textit{experiments\_metaheuristic.py} can resume and reproduce them.
 
 \emph{Configurations.} For the MILP we compared the three free solvers that come with
 OR-Tools: SCIP, CBC and HiGHS. For VNS-Tabu we tried 13 configurations on instances 01 and
@@ -345,8 +374,6 @@ are exploratory.
 
 \subsection{Solver selection}
 
-\input{tables/tab_milp_solvers}
-
 Table~\ref{tab:solvers} shows that the three solvers prove the optimum of instances 01--05
 well before the limit. None of them closes the gap on 06 and 07, and there they are far
 apart. CBC returns 190 and 315, SCIP 530 and 486, and HiGHS 670 and 642. Besides, one of the
@@ -357,8 +384,6 @@ never worse on any instance, it is by far the best on the two hard ones and it n
 over the limit.
 
 \subsection{Tuning of VNS-Tabu}
-
-\IfFileExists{tables/tab_tuning.tex}{\input{tables/tab_tuning}}{}
 
 Table~\ref{tab:tuning} shows the tuning. The only thing that clearly changes the result is
 the set of operators. Without \emph{block\_swap} the mean on instance 06 rises from 36.3 to

@@ -1,6 +1,6 @@
 % Sección "Uso de IA generativa" (versión en español). Mismo contenido que sections/ai_use.tex.
 % Borrador de Ivan a partir de evidencias del repositorio; PENDIENTE: revisión de Sergio y
-% declaraciones de Isaac, María, Camilo y Lidia. No inventar usos.
+% declaraciones de Isaac, María, Camilo y Chenyao. No inventar usos.
 
 Usamos la IA generativa como asistente, nunca como fuente de resultados. Cada cifra de este
 artículo sale de nuestras propias ejecuciones, puntuadas con el evaluador independiente.
@@ -12,10 +12,10 @@ reorganizar el repositorio y escribir los scripts de experimentos, los de empaqu
 prueba, un explorador del código para la defensa oral, los scripts que generan las tablas y
 figuras de este artículo y un primer borrador de su texto. El agente también lanzó las
 ejecuciones largas del benchmark. Los commits hechos con el agente están marcados como tales
-en el historial. Sergio usó ChatGPT para contrastar \texttt{milp.py} con la interfaz del
+en el historial. Sergio usó ChatGPT para contrastar \textit{milp.py} con la interfaz del
 torneo, escribir pruebas de QA para los dos métodos, interpretar las salidas de las pruebas y
 redactar notas sobre la formulación y la literatura. Ejecutó él mismo todas las pruebas.
-\emph{[Pendiente: declaraciones de Isaac, María, Camilo y Lidia.]}
+\emph{[Pendiente: declaraciones de Isaac, María, Camilo y Chenyao.]}
 
 \emph{Bibliografía.} La búsqueda de trabajos relacionados se hizo con ayuda de la IA, y la
 mayor parte del grupo no ha leído los artículos completos. Por eso solo citamos trabajos
@@ -40,7 +40,12 @@ clase del IEEE. (vi) El primer análisis estadístico, preparado con el agente, 
 ejecución como un bloque independiente de las pruebas de Friedman y Wilcoxon. Eso inflaba el
 tamaño de la muestra, porque las ejecuciones de una misma instancia no son independientes.
 Lo detectamos al revisar el borrador a mano y repetimos las pruebas con un bloque por
-instancia. Las conclusiones se mantienen, con valores $p$ más modestos.
+instancia. Las conclusiones se mantienen, con valores $p$ más modestos. (vii) En la
+revisión final del PDF, Iván encontró errores de presentación cometidos por el agente: el pie
+de la Tabla~I no nombraba las variables $x_{nds}$, la leyenda de la Fig.~3 salía recortada
+por arriba, las tablas y figuras se habían alejado del texto que las cita y el bloque de
+autores no seguía la plantilla del IEEE. Comprobó con el código fuente los valores de las
+Tablas~I y III y los comandos matemáticos de \LaTeX{}, y corregimos el resto.
 
 \emph{Comprobación de las ejecuciones del agente.} Cuatro ejecuciones del ajuste aparecieron
 como tiempo agotado. Sus marcas de tiempo mostraron que el portátil se había suspendido

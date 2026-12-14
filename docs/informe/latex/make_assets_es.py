@@ -25,9 +25,9 @@ TABLE_PHRASES = {
     "tab_instances.tex": [
         ("Instances and size of the MILP model. HN: head nurses; Req.: requests;",
          "Instancias y tamaño del modelo MILP. HN: jefas de enfermería; Pet.: peticiones;"),
-        ("$|x|$: assignment variables.", "$|x|$: variables de asignación."),
-        ("Inst. & Nurses & HN & Patterns & Req. & $|x|$ & Variables & Constraints",
-         "Inst. & Enf. & HN & Patrones & Pet. & $|x|$ & Variables & Restricciones"),
+        ("$|x_{nds}|$: number of assignment variables $x_{nds}$.", "$|x_{nds}|$: número de variables de asignación $x_{nds}$."),
+        ("Inst. & Nurses & HN & Patterns & Req. & $|x_{nds}|$ & Variables & Constraints",
+         "Inst. & Enf. & HN & Patrones & Pet. & $|x_{nds}|$ & Variables & Restricciones"),
     ],
     "tab_notation.tex": [
         ("Notation of the MILP model.", "Notación del modelo MILP."),

@@ -6,11 +6,17 @@
 % El texto ya pone \,\% a mano; sin esto babel choca con \% en modo matematico.
 \addto\extrasspanish{\spanishplainpercent}
 \usepackage{amsmath,amssymb,booktabs,graphicx,url}
+\urlstyle{same} % URLs en la letra del texto, no en monoespaciada
 % Pies de tabla en minúsculas normales (IEEEtran los pone en versalitas).
 \usepackage[font=footnotesize,labelsep=period]{caption}
 \captionsetup[table]{justification=centering,skip=4pt}
 % Subsecciones como "A." (no se citan subsecciones, así que no hace falta el prefijo "IV-").
 \renewcommand{\thesubsection}{\Alph{subsection}}
+
+% Autores en dos filas de tres (plantilla IEEE con más de tres autores).
+\makeatletter
+\newcommand{\linebreakand}{\end{@IEEEauthorhalign}\hfill\mbox{}\par\mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
 
 \newcommand{\Ac}{\mathcal{A}}
 
@@ -18,9 +24,29 @@
 
 \title{Planificación de turnos de enfermería con un modelo MILP compacto y una\\búsqueda de vecindario variable con búsqueda tabú}
 
-% TODO (Ivan): faltan los apellidos de Isaac, Camilo y Lidia.
-\author{\IEEEauthorblockN{Iván Navarro Martínez, Isaac, Sergio Vidal Picazo, María López Tabellion, Camilo, Lidia}
-\IEEEauthorblockA{Proyecto de la asignatura de Optimización, Universitat Politècnica de València}}
+\author{\IEEEauthorblockN{Iván Navarro Martínez}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+inavmar@upv.edu.es}
+\and
+\IEEEauthorblockN{Isaac Herranz Blasco}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+iherbla@upv.edu.es}
+\and
+\IEEEauthorblockN{Sergio Vidal Picazo}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+svidpic@upv.edu.es}
+\linebreakand
+\IEEEauthorblockN{María López Tabellion}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+mloptab@etsinf.upv.es}
+\and
+\IEEEauthorblockN{Camilo Andrés Morales Flores}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+camorflo@upv.edu.es}
+\and
+\IEEEauthorblockN{Chenyao Lin}
+\IEEEauthorblockA{Universitat Politècnica de València\\
+clin@etsinf.upv.es}}
 
 \maketitle
 
@@ -116,8 +142,8 @@ MILP coincide.
 
 \input{tables/es/tab_notation}
 
-La Tabla~\ref{tab:notation} recoge la notación. El modelo está en \texttt{milp.py} y usa la
-interfaz \texttt{pywraplp} de OR-Tools \cite{ortools}.
+La Tabla~\ref{tab:notation} recoge la notación. El modelo está en \textit{milp.py} y usa la
+interfaz \textit{pywraplp} de OR-Tools \cite{ortools}.
 
 \subsection{Variables de decisión y restricciones duras}
 
@@ -226,7 +252,7 @@ continua con dos cotas inferiores.
 
 En el código, cada familia de variables es un diccionario indexado por tuplas como
 $(n,d,s)$. Si una clave no existe, la enfermera no puede hacer esa asignación, y H1 y H2
-simplemente la saltan. Cada restricción se rellena con \texttt{SetCoefficient} en lugar de
+simplemente la saltan. Cada restricción se rellena con \textit{SetCoefficient} en lugar de
 construir expresiones lineales largas. El constructor comprueba el plazo entre etapas, de
 modo que la construcción nunca puede agotar el tiempo de resolución. Construir el modelo
 cuesta entre 0.4 y 1.0\,s por instancia.
@@ -318,6 +344,9 @@ inicial aleatoria.
 % ======================================================================
 \section{Diseño experimental}\label{sec:exp}
 
+\input{tables/es/tab_milp_solvers}
+\IfFileExists{tables/es/tab_tuning.tex}{\input{tables/es/tab_tuning}}{}
+
 \emph{Objetivo.} Los experimentos tenían tres tareas: elegir el solver del MILP, elegir los
 operadores y los hiperparámetros de la metaheurística, y comparar los métodos finales entre sí
 y con las líneas base del torneo.
@@ -334,7 +363,7 @@ VNS-Tabu, parte del mismo horario inicial, porque la construcción es determinis
 ejecuta 3 veces por solver e instancia (es determinista, pero el tiempo que tarda en
 encontrar una solución varía) y los métodos estocásticos 10 veces. Los resultados se guardan
 en ficheros JSONL junto con la versión del código, de modo que
-\texttt{experiments\_milp.py} y \texttt{experiments\_metaheuristic.py} pueden reanudarlos y
+\textit{experiments\_milp.py} y \textit{experiments\_metaheuristic.py} pueden reanudarlos y
 reproducirlos.
 
 \emph{Configuraciones.} Para el MILP comparamos los tres solvers libres que trae OR-Tools:
@@ -363,8 +392,6 @@ resultados son exploratorios.
 
 \subsection{Selección del solver}
 
-\input{tables/es/tab_milp_solvers}
-
 La Tabla~\ref{tab:solvers} muestra que los tres solvers demuestran el óptimo de las
 instancias 01--05 mucho antes del límite. Ninguno cierra el gap en 06 y 07, y ahí están muy
 lejos unos de otros. CBC devuelve 190 y 315, SCIP 530 y 486, y HiGHS 670 y 642. Además, una
@@ -375,8 +402,6 @@ lo pusimos por defecto, porque no es peor en ninguna instancia, es con diferenci
 las dos difíciles y nunca se pasó del límite.
 
 \subsection{Ajuste de VNS-Tabu}
-
-\IfFileExists{tables/es/tab_tuning.tex}{\input{tables/es/tab_tuning}}{}
 
 La Tabla~\ref{tab:tuning} muestra el ajuste. Lo único que cambia claramente el resultado son
 los operadores. Sin \emph{block\_swap}, la media en la instancia 06 sube de 36.3 a 57.0, y

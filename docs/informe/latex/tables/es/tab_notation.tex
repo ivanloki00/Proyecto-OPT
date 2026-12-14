@@ -14,6 +14,7 @@ $S_n \subseteq S$ & turnos para los que $n$ está cualificada \\
 $W$ & fines de semana $(s,u)$ (sábado, domingo) \\
 $\mathcal{P}_n$ & patrones no deseados de $n$ \\
 $R^D_n$, $R^S_n$ & peticiones de día y de turno libre de $n$ \\
+\midrule
 \multicolumn{2}{@{}l}{\emph{Parámetros}} \\
 $q_{ds}$ & enfermeras preferidas en $(d,s)$ \\
 $L^A_n$, $U^A_n$ & mín./máx. de asignaciones de $n$ \\
@@ -21,6 +22,7 @@ $L^W_n$, $U^W_n$ & mín./máx. de días de trabajo seguidos \\
 $L^F_n$, $U^F_n$ & mín./máx. de días libres seguidos \\
 $\kappa_n$ & 1 si $n$ quiere fines de semana completos \\
 $\sigma_n$ & 1 si $n$ quiere el mismo turno sábado y domingo \\
+\midrule
 \multicolumn{2}{@{}l}{\emph{Variables de decisión}} \\
 $x_{nds}\in\{0,1\}$ & $n$ trabaja el turno $s$ el día $d$ \\
 $z_{ds}\ge 0$ & desviación de la demanda preferida (S1) \\
@@ -29,6 +31,7 @@ $r,\,h\in[0,1]$ & racha corta, ventana de racha larga (S3--S4) \\
 $g_{n,su}\in[0,1]$ & fin de semana incompleto (S5) \\
 $v_{n,su}\in[0,1]$ & turnos distintos en un fin de semana (S6) \\
 $y\in[0,1]$ & aparición de un patrón no deseado (S7) \\
+\midrule
 \multicolumn{2}{@{}l}{\emph{Expresiones auxiliares}} \\
 $w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 si $n$ trabaja el día $d$ \\
 $c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & enfermeras que cubren $(d,s)$ \\

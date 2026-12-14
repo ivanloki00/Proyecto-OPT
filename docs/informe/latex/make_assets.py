@@ -63,7 +63,7 @@ plt.rcParams.update({
     "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
     "grid.color": GRID, "grid.linewidth": 0.5, "axes.axisbelow": True,
-    "pdf.fonttype": 42, "savefig.bbox": "tight", "savefig.pad_inches": 0.02,
+    "pdf.fonttype": 42, "savefig.bbox": "tight", "savefig.pad_inches": 0.05,
 })
 
 
@@ -200,16 +200,16 @@ def table_instances():
     demand = sorted({r[3] for r in rows})
     builds = [r[10] for r in rows]
     write("tab_instances.tex", rf"""% Generado por make_assets.py: no editar a mano.
-\begin{{table}}[t]
+\begin{{table}}[!h]
 \centering
 \caption{{Instances and size of the MILP model. HN: head nurses; Req.: requests;
-$|x|$: assignment variables.}}
+$|x_{{nds}}|$: number of assignment variables $x_{{nds}}$.}}
 \label{{tab:instances}}
 \footnotesize
 \setlength{{\tabcolsep}}{{3pt}}
 \begin{{tabular}}{{@{{}}lrrrrrrr@{{}}}}
 \toprule
-Inst. & Nurses & HN & Patterns & Req. & $|x|$ & Variables & Constraints \\
+Inst. & Nurses & HN & Patterns & Req. & $|x_{{nds}}|$ & Variables & Constraints \\
 \midrule
 {body}
 \bottomrule
@@ -235,6 +235,7 @@ $S_n \subseteq S$ & shifts nurse $n$ is qualified for \\
 $W$ & weekends $(s,u)$ (Saturday, Sunday) \\
 $\mathcal{P}_n$ & unwanted patterns of nurse $n$ \\
 $R^D_n$, $R^S_n$ & day-off and shift-off requests of $n$ \\
+\midrule
 \multicolumn{2}{@{}l}{\emph{Parameters}} \\
 $q_{ds}$ & preferred number of nurses on $(d,s)$ \\
 $L^A_n$, $U^A_n$ & min./max. assignments of nurse $n$ \\
@@ -242,6 +243,7 @@ $L^W_n$, $U^W_n$ & min./max. consecutive working days \\
 $L^F_n$, $U^F_n$ & min./max. consecutive free days \\
 $\kappa_n$ & 1 if $n$ wants complete weekends \\
 $\sigma_n$ & 1 if $n$ wants the same shift Sat.\ and Sun. \\
+\midrule
 \multicolumn{2}{@{}l}{\emph{Decision variables}} \\
 $x_{nds}\in\{0,1\}$ & $n$ works shift $s$ on day $d$ \\
 $z_{ds}\ge 0$ & deviation from preferred demand (S1) \\
@@ -250,6 +252,7 @@ $r,\,h\in[0,1]$ & short streak, long-streak window (S3--S4) \\
 $g_{n,su}\in[0,1]$ & incomplete weekend (S5) \\
 $v_{n,su}\in[0,1]$ & different shifts on a weekend (S6) \\
 $y\in[0,1]$ & occurrence of an unwanted pattern (S7) \\
+\midrule
 \multicolumn{2}{@{}l}{\emph{Auxiliary expressions}} \\
 $w_{nd}=\sum_{s\in S_n}x_{nds}$ & 1 if $n$ works on day $d$ \\
 $c_{ds}=\sum_{n:\,s\in S_n}x_{nds}$ & nurses covering $(d,s)$ \\
@@ -461,7 +464,7 @@ def table_tuning():
     for c in sorted(complete, key=score.get):
         means = " & ".join(f"{mean_obj(sub[c][i]):.1f}" for i in instances)
         name = c.replace("_", r"\_")
-        lines.append(f"\\texttt{{{name}}} & {describe(c)} & {means} \\\\")
+        lines.append(f"{name} & {describe(c)} & {means} \\\\")
     header = " & ".join(instances)
     write("tab_tuning.tex", rf"""% Generado por make_assets.py: no editar a mano.
 \begin{{table*}}[t]

@@ -1,7 +1,7 @@
 % Sección "Use of generative AI". Borrador de Ivan a partir de evidencias del repositorio:
 % registros de Sergio (docs/historico/SERGIO_BRANCH_ARCHIVE.md, issue #28, PR #40),
 % commits hechos con el agente (Ivan) y la sesión de Claude Code de diciembre.
-% PENDIENTE: Sergio revisa la sección; Isaac, María, Camilo y Lidia añaden su uso real.
+% PENDIENTE: Sergio revisa la sección; Isaac, María, Camilo y Chenyao añaden su uso real.
 % No inventar usos: solo lo que tenga evidencia (commit, PR, log de tests o conversación guardada).
 
 We used generative AI as an assistant, never as a source of results. Every number in this
@@ -13,9 +13,9 @@ repository and to write the experiment scripts, the packaging and testing script
 explorer for the oral defence, the scripts that produce the tables and figures of this paper
 and a first draft of its text. The agent also launched the long benchmark runs. Commits made
 through the agent are marked as such in the history. Sergio used ChatGPT to check
-\texttt{milp.py} against the tournament interface, to write QA tests for both methods, to
+\textit{milp.py} against the tournament interface, to write QA tests for both methods, to
 read test outputs and to draft the formulation and literature notes. He ran every test
-himself. \emph{[Pending: declarations of Isaac, María, Camilo and Lidia.]}
+himself. \emph{[Pending: declarations of Isaac, María, Camilo and Chenyao.]}
 
 \emph{Bibliography.} The search for related work was done with the help of AI, and most of
 the team has not read the full papers. For that reason we only cite work whose idea we use
@@ -39,7 +39,12 @@ dropped it and compiled the \LaTeX{} source with the IEEE class instead. (vi) Th
 statistical analysis, prepared with the agent, treated every run as an independent block of
 the Friedman and Wilcoxon tests. This inflated the sample size, because the runs on one
 instance are not independent. We caught it while reviewing the draft by hand and repeated
-the tests with one block per instance. The conclusions hold, with more modest $p$-values.
+the tests with one block per instance. The conclusions hold, with more modest $p$-values. (vii) Iván's
+final review of the PDF found presentation errors made by the agent: the caption of Table~I
+did not name the variables $x_{nds}$, the top of the legend of Fig.~3 was clipped, the floats
+had drifted away from the text that cites them, and the author block did not follow the IEEE
+template. He checked the values of Tables~I and III and the \LaTeX{} math commands against
+the source, and we fixed the rest.
 
 \emph{Checking the agent's runs.} Four tuning runs were reported as timeouts. Their
 timestamps showed that the laptop had gone to sleep during them, so we re-ran those four and

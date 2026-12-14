@@ -4,25 +4,27 @@ Los resultados numéricos proceden de ejecuciones reales, algunas lanzadas por a
 y de la evaluación independiente de los horarios. Las auditorías individuales son
 retrospectivas y no constituyen un registro exhaustivo de todas las interacciones.
 
-\emph{Dónde se usó.} Iván utilizó Claude Code para reorganizar el repositorio,
-generar scripts de experimentación, empaquetado y pruebas, el explorador para la
-defensa, tablas, figuras y borradores del informe, y lanzar ejecuciones largas.
-Los commits del agente están identificados en el historial.
-Sergio utilizó ChatGPT para desarrollar código de búsqueda local y los baselines
-Random Search y Genetic Algorithm, generar y adaptar pruebas QA, revisar la
-formulación MILP y redactar documentación y borradores del informe. Ejecutó
-localmente las pruebas de regresión documentadas y revisó sus resultados;
-ChatGPT también realizó commits mediante la integración con GitHub.
-Camilo utilizó Codex para traducir restricciones a fórmulas y código MILP,
-comparar formulaciones, comprobar penalizaciones y recuperar soluciones de HiGHS.
-Chenyao (Lidia) utilizó Claude y Gemini para casos de prueba, construcción factible,
-vecindarios, búsqueda local, VNS-Tabu y refactorización de la interfaz.
-Isaac utilizó ChatGPT para revisar el protocolo y generar una versión completa
-del runner con aislamiento de procesos, persistencia y reanudación; ejecutó
-el piloto y comprobó que repetirlo no duplicaba registros.
-María utilizó ChatGPT para generar scripts de validación, sensibilidad,
-análisis del benchmark, visualización y documentación; ejecutó las pruebas
-y los experimentos en su entorno local.
+\emph{Dónde se usó.} En el modelado MILP utilizamos Codex para traducir
+restricciones a fórmulas y código, comparar formulaciones, comprobar
+penalizaciones y recuperar soluciones de HiGHS, y ChatGPT para revisar
+la formulación. En las metaheurísticas utilizamos ChatGPT para desarrollar
+código de búsqueda local y los baselines Random Search y Genetic Algorithm,
+y Claude y Gemini para casos de prueba, construcción factible, vecindarios,
+búsqueda local, VNS-Tabu y refactorización de la interfaz.
+En el protocolo experimental utilizamos ChatGPT para revisar el diseño y
+generar una versión completa del runner con aislamiento de procesos,
+persistencia y reanudación; ejecutamos el piloto y comprobamos que repetirlo
+no duplicaba registros. También utilizamos ChatGPT para generar scripts
+de validación, sensibilidad, análisis del benchmark, visualización y
+documentación, y para generar y adaptar pruebas QA. Ejecutamos localmente
+las pruebas de regresión documentadas y los experimentos correspondientes,
+y revisamos sus resultados.
+Claude Code contribuyó a reorganizar el repositorio, generar scripts de
+experimentación, empaquetado y pruebas, el explorador para la defensa,
+tablas, figuras y borradores del informe, y lanzar ejecuciones largas.
+ChatGPT también ayudó a redactar documentación y borradores del informe
+y realizó commits mediante la integración con GitHub. Los commits del
+agente están identificados en el historial.
 
 \emph{Bibliografía.} La búsqueda de trabajos relacionados se hizo con ayuda de la IA, y la
 mayor parte del grupo no ha leído los artículos completos. Por eso solo citamos trabajos
@@ -48,23 +50,23 @@ ejecución como un bloque independiente de las pruebas de Friedman y Wilcoxon. E
 tamaño de la muestra, porque las ejecuciones de una misma instancia no son independientes.
 Lo detectamos al revisar el borrador a mano y repetimos las pruebas con un bloque por
 instancia. Las conclusiones se mantienen, con valores $p$ más modestos. (vii) En la
-revisión final del PDF, Iván encontró errores de presentación cometidos por el agente: el pie
+revisión final del PDF, encontramos errores de presentación cometidos por el agente: el pie
 de la Tabla~I no nombraba las variables $x_{nds}$, la leyenda de la Fig.~3 salía recortada
 por arriba, las tablas y figuras se habían alejado del texto que las cita y el bloque de
-autores no seguía la plantilla del IEEE. Comprobó con el código fuente los valores de las
+autores no seguía la plantilla del IEEE. Comprobamos con el código fuente los valores de las
 Tablas~I y III y los comandos matemáticos de \LaTeX{}, y corregimos el resto.
 
-\emph{Decisiones y revisión crítica adicionales.} Camilo eligió la formulación
+\emph{Decisiones y revisión crítica adicionales.} Elegimos la formulación
 compacta de S6 tras comparar resultados y descartó una variante de rachas y
-patrones que empeoraba otras instancias. Insistió en un plazo común y en
+patrones que empeoraba otras instancias. Insistimos en un plazo común y en
 descartar soluciones tardías. Las pruebas de Codex no se presentan como
-ejecuciones manuales del estudiante. El runner generado para Isaac permitía
+ejecuciones manuales del equipo. El runner generado con ChatGPT permitía
 una espera adicional de diez segundos; la integración posterior eliminó
-ese margen del presupuesto experimental. María cuestionó la recomendación
-de Python 3.11 y utilizó 3.10; las ejecuciones reales revelaron también una
+ese margen del presupuesto experimental. Cuestionamos la recomendación
+de Python 3.11 y utilizamos 3.10; las ejecuciones reales revelaron también una
 comparación incorrecta del nombre HiGHS y una variable usada antes de
 inicializarse, corregidas antes de completar el análisis.
-Sergio reprodujo mediante una prueba aislada que una mejora durante el
+Reprodujimos mediante una prueba aislada que una mejora durante el
 \textit{shaking} de VNS podía no actualizar el incumbente global. La
 observación se documentó sin modificar unilateralmente el algoritmo;
 no se ha cuantificado su efecto sobre el benchmark.

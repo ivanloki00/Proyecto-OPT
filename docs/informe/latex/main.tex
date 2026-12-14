@@ -154,7 +154,7 @@ OFF. Occurrences that need a shift the nurse cannot do are impossible and are no
 Overlapping occurrences count separately, as in the evaluator.
 
 \emph{S8 and S9, requests.} They need no new variables: the penalty is the sum of $w_{nd}$
-over the requested days off and of $x_{ndp}$ over the requested shifts off.
+over the requested days off and of the corresponding shift-match indicators over the requested shifts off: $x_{ndp}$ for an eligible shift, $1-w_{nd}$ for OFF, and zero for an impossible shift.
 
 \subsection{Objective and model size}
 

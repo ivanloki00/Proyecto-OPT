@@ -1,8 +1,9 @@
 \documentclass[conference,a4paper]{IEEEtran}
 % Compilar: pdflatex main && bibtex no es necesario (bibliografía manual) && pdflatex main
 % Tablas y figuras: python docs/informe/latex/make_assets.py (no editar tables/ ni figures/ a mano)
-\usepackage{amsmath,amssymb,booktabs,graphicx,url}
+\usepackage{amsmath,amssymb,booktabs,graphicx,url,float}
 \urlstyle{same} % URLs en la letra del texto, no en monoespaciada
+\raggedbottom % sin estirar el espacio vertical cuando una figura fija corta la columna
 % Table captions in normal case (IEEEtran uses small caps).
 \usepackage[font=footnotesize,labelsep=period]{caption}
 \captionsetup[table]{justification=centering,skip=4pt}
@@ -131,8 +132,6 @@ are scored with it, and a unit test checks that the MILP objective matches it.
 % ======================================================================
 \section{MILP model}\label{sec:milp}
 
-\input{tables/tab_notation}
-
 Table~\ref{tab:notation} lists the notation. The model is written in \textit{milp.py} with
 the \textit{pywraplp} interface of OR-Tools \cite{ortools}.
 
@@ -147,6 +146,7 @@ constraints are
 \textstyle\sum_{s\in S_n} x_{nds} &\le 1 & &\forall n\in N,\ d\in D, \tag{H1}\\
 \textstyle\sum_{n:\,s\in S_n} x_{nds} &\ge 1 & &\forall d\in D,\ s\in S. \tag{H2}
 \end{align}
+\input{tables/tab_notation}
 Preferred demand is soft: only one qualified nurse per shift is mandatory. We write $w_{nd}$
 for the sum of the $x_{nds}$ of a nurse on a day. Because of H1 it is 1 if nurse $n$ works on
 day $d$ and 0 if she is off, so $1-w_{nd}$ means that she is off.
@@ -275,8 +275,6 @@ maximum.
 
 \subsection{Neighbourhoods}
 
-\input{figures/fig_neighbourhoods}
-
 Fig.~\ref{fig:neighbourhoods} shows the four neighbourhoods, from the smallest change to the
 largest. (a) \emph{cell} gives a nurse another compatible shift on one day, or makes her
 free. It is the only move that changes how many people work, so it is the one that fixes
@@ -287,9 +285,9 @@ work between weekends and streaks without changing the nurse's total. (d) \emph{
 exchanges a block of two to six consecutive days between two nurses and moves whole streaks
 at once. Moves (b)--(d) only exchange shifts between nurses who can work them.
 
-\subsection{Search strategy}
+\input{figures/fig_neighbourhoods}
 
-\input{fig_pseudocode}
+\subsection{Search strategy}
 
 \emph{What tabu search is.} A plain local search only accepts improving moves, and gets
 stuck as soon as no neighbour is better (a local optimum). Tabu search \cite{glover1989}
@@ -299,6 +297,8 @@ it, the search keeps a short memory: for a few iterations it forbids (marks as \
 the changes that would put a cell back to a value it has just left. There is one exception,
 called the aspiration criterion: a tabu move is accepted if it leads to a roster better than
 the best one found so far.
+
+\input{fig_pseudocode}
 
 \emph{How we use it.} Fig.~\ref{fig:pseudocode} summarises the algorithm. In each tabu
 iteration we try 200 random moves from the four neighbourhoods, with probabilities 0.40,
@@ -330,8 +330,6 @@ Section~\ref{sec:results} shows, it improves its random initial population very 
 % ======================================================================
 \section{Experimental design}\label{sec:exp}
 
-\input{tables/tab_milp_solvers}
-\IfFileExists{tables/tab_tuning.tex}{\input{tables/tab_tuning}}{}
 
 \emph{Goal.} The experiments had three jobs: choose the MILP solver, choose the operators and
 hyperparameters of the metaheuristic, and compare the final methods with each other and with
@@ -383,9 +381,11 @@ we cannot claim that CBC is better in general. We still made it the default, bec
 never worse on any instance, it is by far the best on the two hard ones and it never went
 over the limit.
 
+\input{tables/tab_milp_solvers}
+
 \subsection{Tuning of VNS-Tabu}
 
-Table~\ref{tab:tuning} shows the tuning. The only thing that clearly changes the result is
+In the tuning, the only thing that clearly changes the result is
 the set of operators. Without \emph{block\_swap} the mean on instance 06 rises from 36.3 to
 57.0, and with \emph{cell} alone to 63.0. These differences are much larger than the
 variation between runs, whose standard deviation on 06 is about 3 or 4 points. The other ten
@@ -421,7 +421,6 @@ between 22 and 31\,s, and the GA never gets there. On 01, where the MILP value i
 optimum, VNS-Tabu is within 10 points of it after 4 to 17\,s.
 
 \input{figures/fig_convergence}
-\input{figures/fig_penalties}
 
 Fig.~\ref{fig:penalties} shows where the remaining penalty comes from. On 01--05 almost all of
 it is demand (S1) and number of assignments (S2), and these two families pull in opposite
@@ -435,6 +434,8 @@ assignments (510--590). So~\eqref{eq:bound} gives lower bounds of 150, 160, 195,
 against optima of 162, 185, 198, 232 and 213: most of the optimal penalty cannot be avoided.
 In 06 and 07 the bound is 0 and 27, and the penalty that VNS-Tabu leaves is smaller and
 spread over demand, assignments and free streaks.
+
+\input{figures/fig_penalties}
 
 % ======================================================================
 \section{Conclusions}\label{sec:conc}

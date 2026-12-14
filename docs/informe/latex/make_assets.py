@@ -220,7 +220,7 @@ Inst. & Nurses & HN & Patterns & Req. & $|x_{{nds}}|$ & Variables & Constraints 
 
 def table_notation():
     write("tab_notation.tex", r"""% Generado por make_assets.py: no editar a mano.
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Notation of the MILP model.}
 \label{tab:notation}
@@ -291,7 +291,7 @@ def table_solvers(data):
     dagger = ("; $^{\\dagger}$\\," + "; ".join(notes)) if notes else ""
     rank_row = " & ".join(f"\\multicolumn{{2}}{{c}}{{{rank[l]:.2f}}}" for l in SOLVERS)
     write("tab_milp_solvers.tex", rf"""% Generado por make_assets.py: no editar a mano.
-\begin{{table}}[t]
+\begin{{table}}[!h]
 \centering
 \caption{{MILP solvers: mean objective and time (s) over 3 runs.
 $^{{*}}$\,proven optimum{dagger}.}}
@@ -664,10 +664,14 @@ FIGURE_SNIPPETS = {
 }
 
 
+# Figuras que deben quedar justo donde se insertan, no arriba de la columna.
+PLACE_HERE = {"fig_neighbourhoods": "H", "fig_convergence": "H", "fig_penalties": "H"}
+
+
 def write_figure_snippets():
     for name, (env, width, caption) in FIGURE_SNIPPETS.items():
         (FIGURES / f"{name}.tex").write_text(
-            f"% Generado por make_assets.py: no editar a mano.\n\\begin{{{env}}}[t]\n\\centering\n"
+            f"% Generado por make_assets.py: no editar a mano.\n\\begin{{{env}}}[{PLACE_HERE.get(name, 't')}]\n\\centering\n"
             f"\\includegraphics[width={width}]{{figures/{name}}}\n\\caption{{{caption}}}\n"
             f"\\label{{fig:{name[4:]}}}\n\\end{{{env}}}\n", encoding="utf-8")
         print(f"  figures/{name}.tex")

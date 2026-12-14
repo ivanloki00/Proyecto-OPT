@@ -33,8 +33,7 @@ Preamble: `\usepackage{amsmath,booktabs,graphicx}`. The `.tex` file must sit in 
 \input{tables/tab_notation}       % table   sets, parameters, variables   -> \ref{tab:notation}
 \input{tables/tab_milp_solvers}   % table   SCIP vs CBC vs HiGHS          -> \ref{tab:solvers}
 \input{tables/tab_metaheuristics} % table   VNS vs LS vs GA vs RS         -> \ref{tab:metaheuristics}
-\input{tables/tab_tuning}         % table*  VNS-Tabu tuning (13 configs)  -> \ref{tab:tuning}
-% tab_tests, tab_sensitivity and fig_rpd are still generated but no longer used in the report.
+% tab_tuning, tab_tests, tab_sensitivity and fig_rpd are still generated but no longer used in the report.
 
 \input{figures/fig_neighbourhoods} % figure*  the 4 moves                 -> \ref{fig:neighbourhoods}
 \input{figures/fig_rpd}            % figure*  RPD per instance            -> \ref{fig:rpd}

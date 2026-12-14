@@ -5,8 +5,9 @@
 \usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
 % El texto ya pone \,\% a mano; sin esto babel choca con \% en modo matematico.
 \addto\extrasspanish{\spanishplainpercent}
-\usepackage{amsmath,amssymb,booktabs,graphicx,url}
+\usepackage{amsmath,amssymb,booktabs,graphicx,url,float}
 \urlstyle{same} % URLs en la letra del texto, no en monoespaciada
+\raggedbottom % sin estirar el espacio vertical cuando una figura fija corta la columna
 % Pies de tabla en minúsculas normales (IEEEtran los pone en versalitas).
 \usepackage[font=footnotesize,labelsep=period]{caption}
 \captionsetup[table]{justification=centering,skip=4pt}
@@ -140,8 +141,6 @@ MILP coincide.
 % ======================================================================
 \section{Modelo MILP}\label{sec:milp}
 
-\input{tables/es/tab_notation}
-
 La Tabla~\ref{tab:notation} recoge la notación. El modelo está en \textit{milp.py} y usa la
 interfaz \textit{pywraplp} de OR-Tools \cite{ortools}.
 
@@ -156,6 +155,7 @@ la instancia 01). Las dos restricciones duras son
 \textstyle\sum_{s\in S_n} x_{nds} &\le 1 & &\forall n\in N,\ d\in D, \tag{H1}\\
 \textstyle\sum_{n:\,s\in S_n} x_{nds} &\ge 1 & &\forall d\in D,\ s\in S. \tag{H2}
 \end{align}
+\input{tables/es/tab_notation}
 La demanda preferida es blanda: solo es obligatoria una enfermera cualificada por turno.
 Llamamos $w_{nd}$ a la suma de las $x_{nds}$ de una enfermera en un día. Por H1 vale 1 si la
 enfermera $n$ trabaja el día $d$ y 0 si libra, así que $1-w_{nd}$ indica que libra.
@@ -287,8 +287,6 @@ preferida, sin tocar los días pedidos libres ni a las enfermeras que ya están 
 
 \subsection{Vecindarios}
 
-\input{figures/es/fig_neighbourhoods}
-
 La Fig.~\ref{fig:neighbourhoods} muestra los cuatro vecindarios, del cambio más pequeño al
 más grande. (a) \emph{cell} da a una enfermera otro turno compatible un día, o la deja
 libre. Es el único movimiento que cambia cuánta gente trabaja, así que es el que corrige la
@@ -299,6 +297,8 @@ como mucho siete días. Mueve trabajo entre fines de semana y rachas sin cambiar
 (d) \emph{block\_swap} intercambia un bloque de dos a seis días seguidos entre dos enfermeras
 y mueve rachas enteras de una vez. Los movimientos (b)--(d) solo intercambian turnos entre
 enfermeras que pueden hacerlos.
+
+\input{figures/es/fig_neighbourhoods}
 
 \subsection{Estrategia de búsqueda}
 
@@ -342,10 +342,9 @@ operación y, como muestra la Sección~\ref{sec:results}, mejora muy despacio su
 inicial aleatoria.
 
 % ======================================================================
+\newpage % la sección empieza arriba de la columna derecha, no al pie de la izquierda
 \section{Diseño experimental}\label{sec:exp}
 
-\input{tables/es/tab_milp_solvers}
-\IfFileExists{tables/es/tab_tuning.tex}{\input{tables/es/tab_tuning}}{}
 
 \emph{Objetivo.} Los experimentos tenían tres tareas: elegir el solver del MILP, elegir los
 operadores y los hiperparámetros de la metaheurística, y comparar los métodos finales entre sí
@@ -388,6 +387,7 @@ solo dos instancias en el ajuste no hay bloques suficientes para una prueba, as�
 resultados son exploratorios.
 
 % ======================================================================
+\newpage % los resultados empiezan arriba de la columna izquierda de la página siguiente
 \section{Resultados}\label{sec:results}
 
 \subsection{Selección del solver}
@@ -401,9 +401,11 @@ significativa ($p=0.223$), así que no podemos afirmar que CBC sea mejor en gene
 lo pusimos por defecto, porque no es peor en ninguna instancia, es con diferencia el mejor en
 las dos difíciles y nunca se pasó del límite.
 
+\input{tables/es/tab_milp_solvers}
+
 \subsection{Ajuste de VNS-Tabu}
 
-La Tabla~\ref{tab:tuning} muestra el ajuste. Lo único que cambia claramente el resultado son
+En el ajuste, lo único que cambia claramente el resultado son
 los operadores. Sin \emph{block\_swap}, la media en la instancia 06 sube de 36.3 a 57.0, y
 solo con \emph{cell} llega a 63.0. Esas diferencias son mucho mayores que la variación entre
 ejecuciones, cuya desviación típica en 06 es de unos 3 o 4 puntos. Las otras diez
@@ -440,7 +442,6 @@ MILP es el óptimo demostrado, VNS-Tabu queda a 10 puntos o menos de él entre l
 
 
 \input{figures/es/fig_convergence}
-\input{figures/es/fig_penalties}
 
 La Fig.~\ref{fig:penalties} muestra de dónde viene la penalización que queda. En 01--05 casi
 toda es demanda (S1) y número de asignaciones (S2), y estas dos familias tiran en sentidos
@@ -454,6 +455,8 @@ máximas (510--590). Así que~\eqref{eq:bound} da cotas inferiores de 150, 160, 
 frente a óptimos de 162, 185, 198, 232 y 213: la mayor parte de la penalización óptima es
 inevitable. En 06 y 07 la cota es 0 y 27, y la penalización que deja VNS-Tabu es menor y se
 reparte entre demanda, asignaciones y rachas de descanso.
+
+\input{figures/es/fig_penalties}
 
 % ======================================================================
 \section{Conclusiones}\label{sec:conc}

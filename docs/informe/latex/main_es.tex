@@ -294,7 +294,7 @@ detiene al llegar al plazo, y las ejecuciones son secuenciales y con un solo hil
 resultado de una ejecución es la penalización del horario devuelto según el evaluador. Los
 horarios infactibles, la falta de solución, los errores y los tiempos agotados cuentan como
 $\infty$, y nunca se descartan ni se repiten. La repetición $r$ en la instancia $i$ (ambos índices empiezan en cero) usa la
-semilla $2026+1000i+r$ para todos los métodos y configuraciones, así que las ejecuciones emparejadas de dos configuraciones usan la misma semilla (y, en VNS-Tabu, del
+semilla $2026+1000i+r$ para todos los métodos y configuraciones, así que las ejecuciones emparejadas de dos configuraciones usan la misma semilla (y, en VNS-Tabu, parten del
 mismo horario inicial, porque la construcción es determinista). El MILP se ejecuta 3 veces
 por solver e instancia (es determinista, pero el tiempo que tarda en encontrar una solución
 varía) y los métodos estocásticos 10 veces. Los resultados se guardan en ficheros JSONL junto

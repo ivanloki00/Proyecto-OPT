@@ -279,7 +279,7 @@ is stopped at the deadline, and runs are sequential and single-threaded. The res
 is the evaluator's penalty for the roster it returns. Infeasible rosters, missing solutions,
 errors and timeouts count as $\infty$, and we never drop or repeat them. Repetition $r$ on
 instance $i$ (both zero-based) uses the seed $2026+1000i+r$ for every method and configuration, so the $i$-th
-runs of two configurations use the same seed (and, for VNS-Tabu, from the same
+runs of two configurations use the same seed (and, for VNS-Tabu, start from the same
 initial roster, because the construction is deterministic). The MILP runs 3 times per solver
 and instance (it is deterministic, but the time it needs to find a solution varies), and the
 stochastic methods 10 times. Results are saved to JSONL files together with the code version,

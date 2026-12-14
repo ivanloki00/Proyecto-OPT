@@ -1,27 +1,33 @@
-% Sección "Use of generative AI". Borrador de Ivan a partir de evidencias del repositorio:
-% registros de Sergio (docs/historico/SERGIO_BRANCH_ARCHIVE.md, issue #28, PR #40),
-% commits hechos con el agente (Ivan) y la sesión de Claude Code de diciembre.
-% PENDIENTE: Sergio revisa la sección; Isaac, María, Camilo y Chenyao añaden su uso real.
-% No inventar usos: solo lo que tenga evidencia (commit, PR, log de tests o conversación guardada).
+% Joint declaration based on individual audits and repository history.
+Generative AI contributed substantially to design, code, testing and writing.
+Numerical results come from actual runs, some launched by agents, and independent
+roster evaluation. The individual audits are retrospective and do not constitute
+an exhaustive record of every interaction.
 
-We used generative AI as an assistant, never as a source of results. Every number in this
-paper comes from our own runs, scored by the independent evaluator. We report only uses for
-which we kept evidence (commits, pull requests and test logs).
-
-\emph{Where it was used.} Iván used an AI coding agent (Claude Code) to reorganise the
-repository and to write the experiment scripts, the packaging and testing scripts, a code
-explorer for the oral defence, the scripts that produce the tables and figures of this paper
-and a first draft of its text. The agent also launched the long benchmark runs. Commits made
-through the agent are marked as such in the history. Sergio used ChatGPT to check
-\textit{milp.py} against the tournament interface, to write QA tests for both methods, to
-read test outputs and to draft the formulation and literature notes. He ran every test
-himself. \emph{[Pending: declarations of Isaac, María, Camilo and Chenyao.]}
+\emph{Where it was used.} Iván used Claude Code to reorganise the repository,
+generate experiment, packaging and testing scripts, the defence code explorer,
+tables, figures and report drafts, and launch long runs.
+Agent commits are identified in the history.
+Sergio used ChatGPT to develop local search code and the Random Search and
+Genetic Algorithm baselines, generate and adapt QA tests, review the MILP
+formulation and draft documentation and report text. He locally executed the
+documented regression tests and reviewed their outputs; ChatGPT also made
+commits through the GitHub integration.
+Camilo used Codex to translate constraints into MILP equations and code,
+compare formulations, check penalties and recover HiGHS incumbents.
+Chenyao (Lidia) used Claude and Gemini for test cases, feasible construction,
+neighbourhoods, local search, VNS-Tabu and interface refactoring.
+Isaac used ChatGPT to review the protocol and generate a complete version
+of the runner with process isolation, persistence and resumption; he ran
+the pilot and checked that repeating it did not duplicate records.
+María used ChatGPT to generate validation, sensitivity, benchmark analysis,
+visualisation and documentation scripts; she ran tests and experiments locally.
 
 \emph{Bibliography.} The search for related work was done with the help of AI, and most of
 the team has not read the full papers. For that reason we only cite work whose idea we use
 directly: the algorithm (augmenting paths, VNS, tabu search), the tool (OR-Tools), the
-protocol (INRC-II) or the statistical test. We checked them against their abstracts and the
-standard definition of each technique, and dropped the references that only widened the
+protocol (INRC-II) or the statistical test. We checked available references against abstracts or standard definitions,
+without claiming full-text review, and dropped the references that only widened the
 state of the art.
 
 \emph{Failures and how we caught them.} (i) A QA test written by the AI expected an
@@ -45,6 +51,21 @@ did not name the variables $x_{nds}$, the top of the legend of Fig.~3 was clippe
 had drifted away from the text that cites them, and the author block did not follow the IEEE
 template. He checked the values of Tables~I and III and the \LaTeX{} math commands against
 the source, and we fixed the rest.
+
+\emph{Further decisions and critical review.} Camilo selected the compact
+S6 formulation after comparing results and rejected a streak and pattern
+variant that worsened other instances. He insisted on a common deadline
+and rejection of late solutions. Tests run by Codex are not presented as
+manual student executions. The runner generated for Isaac allowed an
+additional ten-second wait; subsequent integration removed that allowance
+from the experimental budget. María challenged the Python 3.11 recommendation
+and used 3.10; actual runs also revealed an incorrect HiGHS name comparison
+and a variable used before initialisation, corrected before completing
+the analysis. Sergio reproduced in an isolated test that an improvement
+during VNS shaking could fail to update the global incumbent. The observation
+was documented without unilaterally changing the algorithm; its effect on
+the benchmark has not been quantified. Tests from different revisions and
+synthetic cases do not constitute exhaustive validation of the final version.
 
 \emph{Checking the agent's runs.} Four tuning runs were reported as timeouts. Their
 timestamps showed that the laptop had gone to sleep during them, so we re-ran those four and

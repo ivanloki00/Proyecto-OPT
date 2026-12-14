@@ -94,7 +94,7 @@ the \texttt{pywraplp} interface of OR-Tools \cite{ortools}.
 
 We only create $x_{nds}$ when nurse $n$ has the skill of shift $s$ ($s\in S_n$). Skill
 compatibility is then guaranteed without any constraint, and 17.6\,\% of the candidate
-variables disappear (5\,656 of 6\,860 in instance 01). The two hard constraints are
+variables are eliminated (5\,656 remain out of 6\,860 in instance 01). The two hard constraints are
 \begin{align}
 \textstyle\sum_{s\in S_n} x_{nds} &\le 1 & &\forall n\in N,\ d\in D, \tag{H1}\\
 \textstyle\sum_{n:\,s\in S_n} x_{nds} &\ge 1 & &\forall d\in D,\ s\in S. \tag{H2}
@@ -124,7 +124,7 @@ the literals, so $h$ does not need to be integer.
 \emph{S3 and S4, streaks.} Working streaks ($b_d=w_{nd}$) and free streaks ($b_d=1-w_{nd}$)
 go through the same code. A streak that is too short is detected with one indicator per start
 $t$ and length $\ell<L$: the AND of the $\ell$ days of the streak and of the days just before
-and after it, which must be of the opposite kind. Those borders make sure the streak is
+and after it, when those days exist within the horizon, which must be of the opposite kind. Those borders make sure the streak is
 maximal; without them, every short piece of a long, valid streak would be penalised. Each
 indicator costs $L-\ell$. Streaks that are too long are counted with overlapping windows: a
 maximal streak of length $\lambda>U$ contains exactly $\lambda-U$ windows of $U+1$
@@ -154,19 +154,18 @@ OFF. Occurrences that need a shift the nurse cannot do are impossible and are no
 Overlapping occurrences count separately, as in the evaluator.
 
 \emph{S8 and S9, requests.} They need no new variables: the penalty is the sum of $w_{nd}$
-over the requested days off and of $x_{ndp}$ over the requested shifts off.
+over the requested days off and of the corresponding shift-match indicators over the requested shifts off: $x_{ndp}$ for an eligible shift, $1-w_{nd}$ for OFF, and zero for an impossible shift.
 
 \subsection{Objective and model size}
 
 The objective is the plain sum $P_1+\dots+P_9$, since all families have weight one, so the
 optimum of the model is also the optimum of the evaluator. Only the $x_{nds}$ need to be
-binary; the other variables are continuous and take integer values whenever $x$ is integer.
+binary; the other variables are continuous. AND indicators are fixed by binary literals, while deviation variables attain integer penalty values when minimised for a fixed integer roster.
 
 The model has about 11\,000 variables and 30\,000 constraints for instances 01--05, and about
 21\,500 variables and 65\,000 constraints for 06--07 (Table~\ref{tab:instances}); the growth
 comes from the pattern indicators. Reading, building and solving share one time budget. The
-solver gets the remaining time minus a reserve of $\min(1\,\mathrm{s},5\,\%)$ to extract the
-roster, and uses one thread. We made CBC the default solver after the experiments of
+solver gets the remaining time minus a reserve of $\min(1\,\mathrm{s},0.05B)$ (or $\min(3\,\mathrm{s},0.15B)$ for HiGHS), where $B$ is the available budget, to extract the roster, and uses one thread. We made CBC the default solver after the experiments of
 Section~\ref{sec:results}.
 
 % ======================================================================
@@ -179,7 +178,7 @@ $i$-th shift; shift names only appear when the best roster is returned. Besides 
 we keep the penalty of each nurse's row and a counter $c_{ds}$ of nurses per shift and day.
 A move is just a list of cells that change. To evaluate it we update the counters,
 \emph{reject the move if some $c_{ds}$ would fall to zero} (H2), and recompute only the rows of
-the nurses involved, so the cost of a move does not grow with the size of the roster. H1
+the nurses involved, so for a fixed horizon and number of affected cells, row reevaluation does not grow with the total number of nurses. H1
 holds by construction, since each cell holds a single value. The search never sees an
 infeasible roster and needs no penalty for hard constraints.
 
@@ -279,8 +278,8 @@ instance, building, searching and returning the roster. Every run is a separate 
 is stopped at the deadline, and runs are sequential and single-threaded. The result of a run
 is the evaluator's penalty for the roster it returns. Infeasible rosters, missing solutions,
 errors and timeouts count as $\infty$, and we never drop or repeat them. Repetition $r$ on
-instance $i$ uses the seed $2026+1000i+r$ for every method and configuration, so the $i$-th
-runs of two configurations start from the same random state (and, for VNS-Tabu, from the same
+instance $i$ (both zero-based) uses the seed $2026+1000i+r$ for every method and configuration, so the $i$-th
+runs of two configurations use the same seed (and, for VNS-Tabu, from the same
 initial roster, because the construction is deterministic). The MILP runs 3 times per solver
 and instance (it is deterministic, but the time it needs to find a solution varies), and the
 stochastic methods 10 times. Results are saved to JSONL files together with the code version,
@@ -346,7 +345,7 @@ correction, so the data give no reason to change the default configuration.
 \input{tables/tab_tests}
 \input{figures/fig_rpd}
 
-VNS-Tabu has the best mean on all seven instances (Table~\ref{tab:metaheuristics}) and is
+Among the metaheuristics, VNS-Tabu has the best mean on all seven instances (Table~\ref{tab:metaheuristics}) and is
 also the most stable method (Fig.~\ref{fig:rpd}). Its differences with LS, GA and RS are
 significant (Table~\ref{tab:tests}). On instances 01--05, where we know the optimum, its mean
 is within 1.5\,\% of it (0.19--1.46\,\%). On 06 and 07 it lowers the best MILP penalty from
@@ -395,7 +394,7 @@ seeds and non-parametric tests, it is significantly better than our first local 
 than the course baselines.
 
 The main limitations are the small tuning budget (two instances and three repetitions per
-configuration) and the fact that the MILP cannot close the gap on the large instances within
+configuration, with both tuning instances also included in the benchmark) and the fact that the MILP cannot close the gap on the large instances within
 the time limit. As future work we would start the MILP from the VNS solution, add
 symmetry-breaking constraints for identical nurses, extend the hyperparameter study to more
 instances and try adaptive neighbourhood probabilities.

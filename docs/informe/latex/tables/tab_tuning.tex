@@ -1,0 +1,31 @@
+% Generado por make_assets.py: no editar a mano.
+\begin{table*}[t]
+\centering
+\caption{Tuning of VNS-Tabu: operator selection (neighbourhood weights for cell, swap\_day,
+row\_swap, block\_swap) and random search of hyperparameters ($c$: candidates, pat: tabu
+patience, $t$: tenure range, sh: shaking moves, rst: cycles before restart, kick: restart
+moves). Mean objective over 3 runs of 120\,s on instances 01 and 06; mean rank over
+the 6 paired blocks. Friedman: $\chi^2=33.4$, $p=8.3\times10^{-4}$. Last column:
+Wilcoxon of the best configuration against each other one, Holm-adjusted.}
+\label{tab:tuning}
+\footnotesize
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Config. & Parameters & 01 & 06 & Mean rank & $p_{\mathrm{H}}$ \\
+\midrule
+\texttt{ops\_sin\_row\_swap} & weights (0.45,0.35,0,0.2) & 163.3 & 35.0 & 3.58 & -- \\
+\texttt{ops\_uniforme} & weights (0.25,0.25,0.25,0.25) & 163.0 & 35.7 & 4.08 & $1.000$ \\
+\texttt{default} & default & 163.0 & 36.3 & 4.58 & $1.000$ \\
+\texttt{rs\_02} & $c=200$, $pat=160$, $sh=4$, $rst=40$, $kick=24$, $t_{min}=10$, $t_{max}=20$ & 164.3 & 35.0 & 5.50 & $1.000$ \\
+\texttt{cand\_100} & $c=100$ & 163.7 & 39.0 & 5.83 & $1.000$ \\
+\texttt{rs\_06} & $c=300$, $pat=80$, $sh=4$, $rst=80$, $kick=24$, $t_{min}=6$, $t_{max}=14$ & 164.0 & 38.7 & 6.17 & $1.000$ \\
+\texttt{rs\_03} & $c=400$, $pat=160$, $sh=1$, $rst=20$, $kick=24$, $t_{min}=6$, $t_{max}=14$ & 165.0 & 37.7 & 6.25 & $1.000$ \\
+\texttt{rs\_01} & $c=100$, $pat=80$, $sh=4$, $rst=80$, $kick=6$, $t_{min}=10$, $t_{max}=20$ & 164.3 & 41.0 & 6.83 & $0.625$ \\
+\texttt{cand\_400} & $c=400$ & 164.7 & 39.7 & 8.08 & $0.875$ \\
+\texttt{rs\_05} & $c=400$, $pat=160$, $sh=1$, $rst=40$, $kick=12$, $t_{min}=6$, $t_{max}=14$ & 166.3 & 40.3 & 8.17 & $0.625$ \\
+\texttt{rs\_04} & $c=100$, $pat=40$, $sh=1$, $rst=40$, $kick=6$, $t_{min}=6$, $t_{max}=14$ & 165.0 & 41.0 & 8.42 & $0.625$ \\
+\texttt{ops\_sin\_block\_swap} & weights (0.45,0.35,0.2,0) & 165.7 & 57.0 & 10.83 & $0.375$ \\
+\texttt{ops\_solo\_cell} & weights (1,0,0,0) & 168.3 & 63.0 & 12.67 & $0.375$ \\
+\bottomrule
+\end{tabular}
+\end{table*}

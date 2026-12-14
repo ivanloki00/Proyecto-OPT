@@ -330,8 +330,15 @@ instance 06. We read it as a trade-off: with fewer candidates each tabu iteratio
 less information, and with more candidates each iteration uses up a larger share of the fixed
 time. For LS, a swap probability of $0.50$ also gives the best mean, but there the difference
 is not significant ($p=0.070$).
-% TODO: comentar la tabla de tuning (tab_tuning) cuando termine experiments_metaheuristic --stage tuning.
 \IfFileExists{tables/tab_tuning.tex}{\input{tables/tab_tuning}}{}
+The wider tuning (Table~\ref{tab:tuning}) supports the defaults. The Friedman test finds
+differences among the 13 configurations ($p=8.3\times10^{-4}$), and they come from the
+operators: without \emph{block\_swap} the mean on instance 06 rises from 36.3 to 57.0, and
+with \emph{cell} alone to 63.0. Dropping \emph{row\_swap} gives the best mean rank (3.58
+against 4.58 for the defaults), and uniform weights are almost the same, but the gap is
+within the noise ($p_{\mathrm{H}}=1$). None of the random-search configurations ranks above
+the defaults. With only six blocks, no pairwise Wilcoxon test is significant after Holm's
+correction, so the data give no reason to change the default configuration.
 
 \subsection{Comparison of the methods}
 

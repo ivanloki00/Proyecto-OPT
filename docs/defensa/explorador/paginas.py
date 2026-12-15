@@ -2,7 +2,8 @@
 
 Todo se genera a partir del repositorio (informe LaTeX, tablas generadas, código y
 ia_salidas.json), así que basta con volver a ejecutar build.py si algo cambia.
-Los enlaces «VS Code» abren el archivo en la línea exacta (vscode://file/...).
+Los enlaces azules abren el archivo en la línea exacta, en VS Code o dentro de la
+app; no llevan rutas absolutas, así que el HTML sirve en cualquier ordenador.
 """
 import html
 import json
@@ -27,11 +28,17 @@ def buscar(path, patron):
 
 
 def vsc(root, rel, linea=None, texto=None):
-    """Enlace que abre el archivo en VS Code, en la línea indicada."""
-    ruta = (root / rel).resolve().as_posix()
-    url = "vscode://file/" + quote(ruta, safe="/:") + (f":{linea}" if linea else "")
+    """Enlace a un archivo del repositorio, en la línea indicada.
+
+    No se guarda ninguna ruta absoluta: el navegador calcula la carpeta del
+    repositorio al hacer clic, así que el HTML funciona en cualquier ordenador.
+    Según el modo elegido en la app se abre en VS Code o en el navegador.
+    """
+    if not (root / rel).exists():
+        raise SystemExit(f"Enlace a un archivo que no existe: {rel}")
     etiqueta = texto or (f"{Path(rel).name}:{linea}" if linea else Path(rel).name)
-    return f'<a class="vs" href="{url}" title="Abrir en VS Code">{E(etiqueta)}</a>'
+    return (f'<a class="vs" href="{rel_web(rel)}" target="_blank" data-rel="{E(rel)}" '
+            f'data-line="{linea or ""}" title="Abrir el archivo">{E(etiqueta)}</a>')
 
 
 def rel_web(rel):
@@ -252,14 +259,14 @@ def pagina_informe(root):
     pdf_es, pdf_en = rel_web("docs/informe/informe_IEEE_es.pdf"), rel_web("docs/informe/informe_IEEE.pdf")
     return f"""
 <section class="pg-head"><p class="tag">Informe y código fuente LaTeX</p><h2>El informe, enlazado al código</h2>
-<p>Cada regla del modelo lleva a su línea en el LaTeX del informe, a su método en <code>milp.py</code>, a la función del evaluador que la puntúa y al test que la comprueba. Los enlaces azules abren el archivo en VS Code en esa línea.</p>
+<p>Cada regla del modelo lleva a su línea en el LaTeX del informe, a su método en <code>milp.py</code>, a la función del evaluador que la puntúa y al test que la comprueba. Los enlaces azules abren el archivo en esa línea: en VS Code o, si no está instalado, dentro de esta app (selector arriba a la derecha).</p>
 <div class="btns"><a class="btn" href="{pdf_en}" target="_blank">PDF entregado (inglés)</a><a class="btn" href="{pdf_es}" target="_blank">PDF en español</a>
 <button class="btn" type="button" data-pdf="{pdf_es}">Ver el PDF aquí</button>
-{vsc(root, "docs/informe/latex/main.tex", None, "main.tex (VS Code)")}{vsc(root, "docs/informe/latex/main_es.tex", None, "main_es.tex (VS Code)")}</div>
+{vsc(root, "docs/informe/latex/main.tex", None, "main.tex")}{vsc(root, "docs/informe/latex/main_es.tex", None, "main_es.tex")}</div>
 <div id="pdfbox" hidden><iframe title="Informe" id="pdfframe"></iframe></div></section>
 <section><h3>Regla → ecuación → código → test</h3>{mapa}
 <p class="cap">Números de línea calculados al generar el explorador. Los casos H01–X01 están en <code>src/hand_cases.py</code> y los comprueban <code>test_schedule_evaluator_hand_cases.py</code> y <code>test_milp_hand_cases.py</code>.</p></section>
-<section><h3>Cifras para recordar</h3><div class="grid3">{cifras}</div></section>
+<section><h3>Cifras principales</h3><div class="grid3">{cifras}</div></section>
 <section><h3>Tablas del informe</h3><div class="grid1">{tablas}</div></section>
 <section><h3>Figuras del informe</h3><div class="grid2">{figs}</div></section>"""
 
@@ -285,10 +292,10 @@ def pagina_ia(root, here):
         salidas = f"""<section><h3>Salidas más relevantes de nuestra conversación con Claude Code</h3>
 <p>{m['seleccionadas']} de las {m['salidas_totales']} salidas de texto del agente ({round(100 * m['seleccionadas'] / m['salidas_totales'])} %), en {m['turnos']} turnos de conversación (9–15 dic). Se copian literalmente, con la petición que las originó; algunas están en inglés porque así se generaron. Solo se ocultan correos ajenos a la UPV. Las escogimos por mostrar decisiones, comprobaciones y fallos detectados.</p>
 <div class="chips2">{chips}</div><div id="ialist">{items}</div>
-<p class="cap">Generado con <code>docs/defensa/explorador/exportar_ia.py</code> desde los registros locales de Claude Code. Los registros completos no se suben al repositorio, que es público: se abren en el portátil durante la entrevista.</p></section>"""
+<p class="cap">Generado con <code>docs/defensa/explorador/exportar_ia.py</code> desde los registros locales de Claude Code. Los registros completos no se publican en el repositorio, que es público; se conservan en local.</p></section>"""
     return f"""
 <section class="pg-head"><p class="tag">Uso de IA y transparencia</p><h2>Cómo usamos la IA generativa</h2>
-<p>La declaración conjunta del informe (sección II) y una selección de salidas reales de la IA. Para la entrevista, cada miembro debe poder abrir también su propio historial (ChatGPT, Codex, Gemini o Claude).</p></section>
+<p>La declaración conjunta del informe (sección II) y una selección de salidas reales de la IA. Los historiales completos de cada miembro (ChatGPT, Codex, Gemini o Claude) se conservan en sus propias cuentas.</p></section>
 <section><h3>Sección II del informe</h3><div class="card prose">{parrafos}</div></section>
 {salidas}"""
 
@@ -299,20 +306,24 @@ def pagina_defensa(root):
         return f'<div class="cmd"><code>{E(c)}</code><button type="button" class="copy" data-c="{E(c)}">Copiar</button><span>{nota}</span></div>'
     v = lambda rel, t=None: vsc(root, rel, None, t)
     return f"""
-<section class="pg-head"><p class="tag">Preparación de la entrevista</p><h2>Qué tener abierto antes de entrar</h2>
-<p>El profesor pide cuatro cosas listas en pantalla. Lo que tiene que estar sí o sí en VS Code está aquí como lista de comprobación; el resto (código explicado, informe e IA) está en las otras pestañas de esta app.</p></section>
+<section class="pg-head"><p class="tag">Entorno de trabajo</p><h2>Código, ejecución y fuentes</h2>
+<p>Acceso directo a los archivos del proyecto, los comandos para ejecutar en directo y las fuentes del informe. El código explicado, el informe y el uso de IA están en las otras pestañas.</p>
+<p><code>python abrir_defensa.py</code>, desde la carpeta del proyecto, comprueba las dependencias, pasa los tests y abre VS Code con los archivos principales (o una terminal si no está instalado), esta app y el informe.</p></section>
 <section class="grid2">
-<div class="card"><h4>1 · IDE con el repositorio</h4><p>Abrir la carpeta del proyecto en VS Code ({v(".", "abrir repositorio")}) con estos archivos en pestañas:</p>
-<ul><li>{v("src/milp.py")} · el modelo</li><li>{v("metaheuristicas/vns_tabu/metaheuristic.py")} · VNS-Tabu</li><li>{v("src/schedule_evaluator.py")} · el evaluador</li><li>{v("src/protocol.py")} y {v("src/runner.py")} · el protocolo</li><li>{v("README.md")} · cómo se ejecuta todo</li></ul></div>
-<div class="card"><h4>2 · Entorno en vivo (terminal de VS Code)</h4>
+<div class="card"><h4>1 · Código fuente</h4><p>Proyecto en VS Code ({v(".", "abrir carpeta")}). Archivos principales:</p>
+<ul><li>{v("src/milp.py")} · el modelo</li><li>{v("metaheuristicas/vns_tabu/metaheuristic.py")} · VNS-Tabu</li><li>{v("src/schedule_evaluator.py")} · el evaluador</li><li>{v("src/protocol.py")} y {v("src/runner.py")} · el protocolo</li><li>{v("experimentos/experiments_milp.py", "experiments_milp.py")} y {v("experimentos/experiments_metaheuristic.py", "experiments_metaheuristic.py")} · los experimentos</li><li>{v("README.md")} · cómo se ejecuta todo</li></ul></div>
+<div class="card"><h4>2 · Ejecución en directo (terminal en la carpeta del proyecto)</h4>
 {cmd("cd src && python -m unittest test_schedule_evaluator test_schedule_evaluator_hand_cases test_milp_hand_cases test_milp && cd ..", "30 tests, ~1 s")}
 {cmd("python docs/defensa/ejecutar_con_log.py -i instances/03.json -d 30", "MILP con el log de OR-Tools (CBC, ~8 s)")}
 {cmd("python docs/defensa/ejecutar_con_log.py -i instances/06.json -d 30 --solver SCIP", "otro solver, instancia difícil")}
 {cmd("python docs/defensa/ejecutar_con_log.py -i instances/06.json -d 20 --vns", "VNS-Tabu con su desglose")}
-{cmd("python entrega/tester.py -d 120 -i instances/01.json --milp", "como en el torneo")}
+{cmd("python entrega/tester.py -d 120 -i instances/01.json --milp", "como en el torneo (120 s; con -d 30 es más rápido)")}
+{cmd("python experimentos/experiments_milp.py --stage analyze --results experimentos/resultados_benchmark.jsonl", "selección de solver: rangos y Friedman p = 0,22 (Tabla III), ~10 s")}
+{cmd("python experimentos/experiments_metaheuristic.py --stage analyze --results experimentos/resultados_benchmark.jsonl", "comparación de métodos: Friedman p = 1,1·10⁻⁴, Wilcoxon-Holm p = 0,047, ~2 s")}
+{cmd("python experimentos/experiments_milp.py --stage size", "tamaño del modelo por instancia (Tabla I), ~15 s")}
 <p>Resultados ya guardados: {v("experimentos/resultados_benchmark.jsonl", "benchmark (343 ejecuciones)")}, {v("experimentos/resultados_tuning_vns.jsonl", "ajuste VNS")}, {v("experimentos/tablas/benchmark_por_instancia.csv", "tabla por instancia")}, {v("docs/informe/latex/data/convergence.json", "convergencia")}.</p></div>
 <div class="card"><h4>3 · Informe y LaTeX</h4><p>Pestaña <b>Informe</b> de esta app: el PDF, el mapa regla → ecuación → código → test con enlaces a cada línea, las tablas y las figuras. Fuente: {v("docs/informe/latex/main.tex", "main.tex")} y {v("docs/informe/latex/main_es.tex", "main_es.tex")}.</p></div>
-<div class="card"><h4>4 · Historial de IA</h4><p>Pestaña <b>IA</b>: la sección II del informe y las salidas más relevantes de Claude Code. Cada miembro debe traer además su propio historial abierto (ChatGPT, Codex, Gemini), porque el profesor pide los registros completos.</p></div>
+<div class="card"><h4>4 · Uso de IA</h4><p>Pestaña <b>IA</b>: la sección II del informe y las salidas más relevantes de Claude Code. Los historiales completos de cada miembro (ChatGPT, Codex, Gemini) se conservan en sus propias cuentas.</p></div>
 </section>"""
 
 

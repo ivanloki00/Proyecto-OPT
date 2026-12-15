@@ -112,7 +112,10 @@ def main():
 
     if args.stage == "analyze":
         records = common.load_results(args.results or common.OUT_DIR / "resultados_tuning_vns.jsonl")
-        common.analyze(records, methods={"vns_tabu", "metaheuristic", "random_search", "genetic"})
+        # Bloque = instancia (media de las repeticiones): las ejecuciones de una misma instancia
+        # no son independientes (sección VII del informe, fallo (vi) de la sección II).
+        common.analyze(records, methods={"vns_tabu", "metaheuristic", "random_search", "genetic"},
+                       per_run=False)
         return
 
     if args.stage == "tuning":
@@ -148,7 +151,7 @@ def main():
     runs.sort(key=lambda r: (r["instance"], r["repetition"]))
     out = args.out or common.OUT_DIR / default_out
     common.execute(runs, out)
-    common.analyze(common.load_results(out), methods={m for m, _ in plan})
+    common.analyze(common.load_results(out), methods={m for m, _ in plan}, per_run=False)
 
 
 if __name__ == "__main__":

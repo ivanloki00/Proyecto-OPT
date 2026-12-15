@@ -23,14 +23,12 @@ LOGS = Path(sys.argv[1]) if len(sys.argv) > 1 else (
 
 # (inicio del turno, comienzo del bloque de salida o "" para la respuesta final, categoría, nota)
 SELECCION = [
- ("2026-12-09T10:59:41", "", "Planificación", "Lectura del enunciado: qué hay que entregar y cómo se calcula la nota (Human Agency × Work Quality)."),
  ("2026-12-12T16:05:32", "Corrijo dos", "Verificación", "El agente corrige afirmaciones propias que no había verificado antes de escribir el mapa código → ecuación → test."),
- ("2026-12-12T16:05:32", "", "Código y defensa", "Mapa código → ecuación → test y fichas de parámetros (issue #30), con los 30 tests en verde."),
+ ("2026-12-12T16:05:32", "", "Código y herramientas", "Mapa código → ecuación → test y fichas de parámetros (issue #30), con los 30 tests en verde."),
  ("2026-12-13T20:05:40", "Terminó", "Experimentos", "Ejecución general tras reorganizar carpetas: 43 de 49 bien; las 6 restantes son del MILP con 15 s."),
  ("2026-12-13T20:05:40", "", "Experimentos", "Diagnóstico de esos fallos: no son errores del código, sino del tiempo corto de la prueba."),
- ("2026-12-13T21:22:24", "No está instalado", "Código y defensa", "Decisión de no instalar dependencias sin permiso: el tester usa un temporizador propio si falta func_timeout."),
- ("2026-12-13T21:22:24", "", "Código y defensa", "Ajuste del código a los requisitos de entrega del enunciado sin reescribir el trabajo de los compañeros."),
- ("2026-12-13T21:44:45", "", "Planificación", "Análisis de requisitos frente al estado del proyecto y estimación de nota."),
+ ("2026-12-13T21:22:24", "No está instalado", "Código y herramientas", "Decisión de no instalar dependencias sin permiso: el tester usa un temporizador propio si falta func_timeout."),
+ ("2026-12-13T21:22:24", "", "Código y herramientas", "Ajuste del código a los requisitos de entrega del enunciado sin reescribir el trabajo de los compañeros."),
  ("2026-12-13T22:05:27", "Hay un fallo", "Fallos detectados", "Error de formato en una tabla generada ($$) detectado al compilar."),
  ("2026-12-13T22:05:27", "", "Informe", "Primeras tablas y figuras del informe, generadas desde los resultados reales del benchmark."),
  ("2026-12-13T22:33:56", "Antes de compilar", "Verificación", "Comprobación con los datos de afirmaciones del texto (demanda frente a asignaciones, TIMEOUT de SCIP)."),
@@ -43,7 +41,6 @@ SELECCION = [
  ("2026-12-14T11:23:03", "", "Informe", "Antes de seguir, el agente pide permiso para instalar paquetes de LaTeX y resume qué exige el enunciado."),
  ("2026-12-14T11:29:18", "", "Verificación", "Revisión de los cambios de Sergio contra el código antes de hacer pull."),
  ("2026-12-14T11:33:10", "I found no", "Verificación", "Búsqueda de credenciales en archivos e historial antes de hacer público el repositorio."),
- ("2026-12-14T11:33:10", "", "Verificación", "Repositorio público y qué queda visible (correos del equipo en los commits)."),
  ("2026-12-14T16:52:31", "Antes de tocar nada, calculo", "Fallos detectados", "Fallo (vi) del informe: se rehacen los tests con un bloque por instancia en vez de por ejecución."),
  ("2026-12-14T16:52:31", "La comprobación desmiente", "Fallos detectados", "El propio agente desmiente una frase suya sobre la convergencia en la 01 (30–80 s, no «pocos segundos»)."),
  ("2026-12-14T17:40:19", "", "Verificación", "Pull de los comentarios de los compañeros: se compara el código antes y después y la lógica no cambia."),
@@ -53,7 +50,13 @@ SELECCION = [
  ("2026-12-14T18:33:05", "El nombre", "Fallos detectados", "Error del agente al editar el generador: pisó una variable (HERE) y lo corrigió."),
  ("2026-12-14T18:39:51", "No cambia nada", "Informe", "Un intento de recolocar tablas que no funciona; se deshace en lugar de forzarlo."),
  ("2026-12-14T20:24:29", "No he cambiado", "Verificación", "Se revisan a alta resolución unos supuestos errores del PDF y se descartan con evidencia."),
- ("2026-12-14T20:33:52", "", "Código y defensa", "Auditoría del explorador: qué estaba desfasado (solver por defecto) y qué partes del código faltaban."),
+ ("2026-12-13T19:44:40", "", "Código y herramientas", "Reorganización de carpetas a partir del mapa de imports, sin cambiar la lógica."),
+ ("2026-12-14T16:51:26", "", "Comprobación de ejecuciones", "Dónde están los resultados de las ejecuciones largas y cómo se reproducen."),
+ ("2026-12-14T18:30:47", "", "Verificación", "Los informes usan los datos completos de convergencia, no una ejecución parcial."),
+ ("2026-12-14T19:17:58", "", "Informe", "Se elimina una tabla redundante comprobando que su información sigue en el texto."),
+ ("2026-12-15T20:45:45", "", "Verificación", "El milp.py entregado es idéntico al del repositorio y no depende de otros archivos."),
+ ("2026-12-15T21:32:56", "", "Código y herramientas", "La app deja de depender de rutas fijas y funciona en cualquier ordenador."),
+ ("2026-12-15T21:45:30", "Según el enunciado", "Planificación", "Requisitos de entrega del enunciado frente al zip generado: mismo código, comentarios desactualizados."),
 ]
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")

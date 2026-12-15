@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Explorador del proyecto NRP · defensa</title>
+<title>Explorador del proyecto NRP</title>
 <meta name="claude:search" content="Explorador interactivo del código de un proyecto de planificación de turnos de enfermería: el modelo MILP y la metaheurística VNS con búsqueda tabú. El código completo ocupa la izquierda sobre fondo oscuro; al pasar el cursor por un bloque, el panel derecho muestra su explicación detallada con una gráfica propia: rejillas de horario, ventanas de rachas, tablas de verdad, líneas de tiempo y vecindarios.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -17,7 +17,10 @@ header b{font-size:15px}
 .tabs{display:flex;gap:4px;background:var(--fill);padding:4px;border-radius:10px}
 .tabs button{min-height:40px;padding:6px 14px;border-radius:7px;font:500 14px "JetBrains Mono",monospace;color:var(--soft)}
 .tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-header .hint{margin-left:auto;font-size:14px;color:var(--soft)}
+header .right{margin-left:auto;display:flex;align-items:center;gap:16px}
+header .hint{font-size:14px;color:var(--soft)}
+.lnk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.lnk select{font:inherit;color:var(--ink,#1d1d1f);border:1px solid var(--line);border-radius:7px;padding:3px 6px;background:var(--bg,#fff)}
+.ln.flash{background:rgba(0,113,227,.16)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,.blk:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .app{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:0}
@@ -154,7 +157,8 @@ details.ia[open] summary::before{transform:rotate(90deg)}
 <header>
   <b>NRP</b>
   <div class="tabs" id="tabs" role="group" aria-label="Archivo"></div>
-  <span class="hint" id="hint">Pasa el cursor por el código · clic para fijar</span>
+  <div class="right"><span class="hint" id="hint">Pasa el cursor por el código · clic para fijar</span>
+  <label class="lnk" title="Dónde se abren los enlaces azules a archivos">Abrir archivos en <select id="modo"><option value="vscode">VS Code</option><option value="web">esta app / navegador</option></select></label></div>
 </header>
 <div class="app">
   <div class="code" id="code" aria-label="Código fuente"></div>
@@ -357,6 +361,21 @@ render();
 const abrir=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;
   const b=[...$('tabs').querySelectorAll('button')].find(x=>x.textContent===h);if(b)b.click();};
 abrir();window.addEventListener('hashchange',abrir);
+/* Enlaces a archivos: sin rutas fijas. La carpeta del repositorio se deduce de dónde
+   esté este HTML, así que funciona en cualquier ordenador sin volver a generarlo. */
+const ROOT=(()=>{if(location.protocol!=='file:')return null;let p=decodeURIComponent(location.pathname);
+  const i=p.lastIndexOf('/docs/defensa/explorador/');if(i<0)return null;p=p.slice(0,i);
+  return /^\/[A-Za-z]:/.test(p)?p.slice(1):p;})();
+const modoQ=new URLSearchParams(location.search).get('enlaces');
+let modo=modoQ||localStorage.getItem('enlaces')||'vscode';if(!ROOT)modo='web';
+$('modo').value=modo;$('modo').addEventListener('change',e=>{modo=e.target.value;try{localStorage.setItem('enlaces',modo)}catch(_){}});
+const irALinea=(i,n)=>{$('tabs').querySelector('#t'+i).click();if(!n)return;const l=$('code').querySelectorAll('.ln')[n-1];
+  if(l){l.scrollIntoView({block:'center'});l.classList.add('flash');setTimeout(()=>l.classList.remove('flash'),2500);}};
+document.addEventListener('click',e=>{const a=e.target.closest('a.vs[data-rel]');if(!a)return;
+  const rel=a.dataset.rel,n=+a.dataset.line||0;
+  if(modo==='vscode'&&ROOT){e.preventDefault();const f=rel==='.'?ROOT:ROOT+'/'+rel;
+    location.href='vscode://file'+(f.startsWith('/')?'':'/')+encodeURI(f)+(n?':'+n:'');return;}
+  const i=DATA.findIndex(d=>d.file===rel);if(i>=0){e.preventDefault();irALinea(i,n);}});
 }
 </script>
 </body>

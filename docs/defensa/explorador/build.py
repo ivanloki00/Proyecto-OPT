@@ -175,7 +175,7 @@ vns = chapter("metaheuristicas/vns_tabu/metaheuristic.py", "La metaheurística",
   "VNS con búsqueda tabú: parte de un horario que ya cubre todos los turnos y lo mejora con cambios pequeños, sin pisar nunca un horario infactible.", [
   ("Interfaz", "Los parámetros, a la vista",
    ("class Metaheuristic", "# Interfaz de la plantilla"),
-   ["El docstring resume el algoritmo completo: representación, ciclo de la VNS y los cuatro vecindarios. Conviene leerlo en voz alta en la defensa.",
+   ["El docstring resume el algoritmo completo: representación, ciclo de la VNS y los cuatro vecindarios.",
     "El constructor solo guarda parámetros. El más influyente es <code>cand_size</code>, el número de cambios que se prueban en cada paso de la búsqueda tabú.",
     "<code>neighborhood_weights</code> reparte esos candidatos entre los cuatro vecindarios: 40 %, 30 %, 15 % y 15 %."],
    "Los valores por defecto salen del ajuste del informe (sección VII-B): 13 configuraciones × 3 ejecuciones en las instancias 01 y 06 (78 ejecuciones). Solo los operadores cambian claramente el resultado: sin <code>block_swap</code> la media en 06 sube de 36,3 a 57,0. El resto queda entre 35,0 y 41,0, dentro del ruido, así que se mantuvieron los valores por defecto.",

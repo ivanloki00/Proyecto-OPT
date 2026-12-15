@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Explorador del proyecto NRP</title>
+<title>Explorador del proyecto NRP · defensa</title>
 <meta name="claude:search" content="Explorador interactivo del código de un proyecto de planificación de turnos de enfermería: el modelo MILP y la metaheurística VNS con búsqueda tabú. El código completo ocupa la izquierda sobre fondo oscuro; al pasar el cursor por un bloque, el panel derecho muestra su explicación detallada con una gráfica propia: rejillas de horario, ventanas de rachas, tablas de verdad, líneas de tiempo y vecindarios.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -93,6 +93,53 @@ table.tt{border-collapse:collapse;font:500 14px "JetBrains Mono",monospace;margi
 .sym .hd{grid-column:1/-1;padding:14px 20px 6px;font-size:13px;font-weight:600;color:var(--acc)}
 .sym b{font:500 15px "JetBrains Mono",monospace;padding:9px 12px 9px 20px;border-top:1px solid var(--line);color:var(--acc);white-space:nowrap}
 .sym span{padding:9px 20px 9px 8px;border-top:1px solid var(--line);font-size:15px}
+.tabs .sep{width:1px;background:var(--line);margin:6px 4px}
+.page{flex:1;overflow:auto;padding:clamp(22px,3vw,44px) max(4vw,18px) 80px;background:var(--fill)}
+.page>section{max-width:1240px;margin:0 auto 34px}
+.page .tag{font-size:14px;font-weight:600;color:var(--acc)}
+.page h2{font-size:clamp(28px,3vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 10px}
+.page h3{font-size:21px;margin:0 0 14px}
+.page h4{font-size:15px;margin:0 0 10px}
+.page p{max-width:80ch;line-height:1.6;margin:0 0 12px}
+.page a{color:var(--acc)}
+.card{background:var(--bg);border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
+.card ul{margin:0;padding-left:20px}.card li{margin:4px 0}
+.grid1{display:grid;gap:16px}.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}.grid3{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.cap{font-size:13px;color:var(--soft);margin:10px 0 0!important}
+.tw{overflow-x:auto}
+table.dt{border-collapse:collapse;width:100%;font-size:14px;background:var(--bg)}
+.dt th,.dt td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.dt th{font-weight:600;color:var(--soft);font-size:13px;border-bottom:2px solid var(--line)}
+.dt td small{color:var(--soft)}
+.map td:nth-child(2){font-family:"JetBrains Mono",monospace;font-size:13px;min-width:240px}
+.map td:last-child{overflow-wrap:anywhere;max-width:220px;font-size:12px}
+a.vs{font:500 12.5px "JetBrains Mono",monospace;text-decoration:none;background:rgba(0,113,227,.08);padding:1px 6px;border-radius:5px;white-space:nowrap;display:inline-block;margin:1px 0}
+a.vs:hover{background:rgba(0,113,227,.18)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.btn{display:inline-block;padding:8px 14px;border-radius:9px;background:var(--acc);color:#fff!important;text-decoration:none;font-size:14px;font-weight:500}
+.btns a.vs{padding:8px 12px;font-size:13px}
+#pdfbox iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:12px;margin-top:14px;background:#fff}
+figure.card{margin:0}figure img{width:100%;height:auto;display:block}figcaption{font-size:13px;color:var(--soft);margin-top:10px}
+.prose p{max-width:none;font-size:15.5px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.chipb{padding:7px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:13.5px}
+.chipb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+details.ia{background:var(--bg);border-radius:12px;margin:0 0 10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+details.ia summary{cursor:pointer;padding:12px 16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}
+details.ia summary::before{content:"›";color:var(--acc);font-weight:700;transition:transform .2s}
+details.ia[open] summary::before{transform:rotate(90deg)}
+.when{font:500 12.5px "JetBrains Mono",monospace;color:var(--soft)}
+.pill{font-size:12px;font-weight:600;color:var(--acc);background:rgba(0,113,227,.08);padding:2px 8px;border-radius:999px}
+.why2{font-size:14.5px;flex:1 1 300px}
+.prompt,.out{padding:4px 20px 14px 36px}
+.prompt p{background:var(--fill);border-radius:8px;padding:10px 12px;font-size:14px;white-space:pre-wrap;max-width:none}
+.out p,.out li{font-size:14.5px;max-width:none}.out h5{font-size:14.5px;margin:12px 0 6px}
+.out pre{background:var(--fill);border-radius:8px;padding:10px 12px;font:13px/1.5 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre-wrap}
+.out table.dt{font-size:13px}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin:0 0 12px}
+.cmd code{display:block;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd span{grid-column:1/-1;font-size:13px;color:var(--soft)}
+.copy{padding:6px 10px;border-radius:7px;border:1px solid var(--line);font-size:13px;background:var(--bg)}
 @media(max-width:900px){
  body{overflow:auto;height:auto}
  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
@@ -107,16 +154,18 @@ table.tt{border-collapse:collapse;font:500 14px "JetBrains Mono",monospace;margi
 <header>
   <b>NRP</b>
   <div class="tabs" id="tabs" role="group" aria-label="Archivo"></div>
-  <span class="hint">Pasa el cursor por el código · clic para fijar</span>
+  <span class="hint" id="hint">Pasa el cursor por el código · clic para fijar</span>
 </header>
 <div class="app">
   <div class="code" id="code" aria-label="Código fuente"></div>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </div>
+<main class="page" id="page" hidden></main>
 
 <script>
 {
 const DATA=__DATA__;
+const PAGES=__PAGES__;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 
@@ -179,10 +228,10 @@ const readbox=r=>r?`<div class="read"><h4>Cómo se lee</h4><div class="f">${esc(
 const sizes=[['inst 01',30999],['inst 02',29620],['inst 03',29877],['inst 04',30747],['inst 05',31022],['inst 06',65049,1],['inst 07',64052,1]];
 
 const G={
- overview_milp:()=>fig(`<svg viewBox="0 0 520 330" role="img" aria-label="Flujo del MILP: leer, crear variables, restricciones duras, penalizaciones, objetivo, resolver con SCIP y extraer el horario.">
-  ${['Leer instancia','Variables x[n,d,s]','Duras H1 · H2','9 penalizaciones','Objetivo: suma','SCIP ≤ 120 s','Horario'].map((t,i)=>`<rect class="${i===5?'ac':'bx'}" x="${i%2?280:20}" y="${10+i*44}" width="220" height="34" rx="9"/><text x="${(i%2?280:20)+110}" y="${32+i*44}" text-anchor="middle" style="${i===5?'fill:#fff':''}">${t}</text>${i<6?`<path class="ln2" d="M${(i%2?280:20)+110} ${44+i*44} L${(i%2?20:280)+110} ${54+i*44}"/>`:''}`).join('')}
+ overview_milp:()=>fig(`<svg viewBox="0 0 520 330" role="img" aria-label="Flujo del MILP: leer, crear variables, restricciones duras, penalizaciones, objetivo, resolver con CBC y extraer el horario.">
+  ${['Leer instancia','Variables x[n,d,s]','Duras H1 · H2','9 penalizaciones','Objetivo: suma','CBC ≤ 120 s','Horario'].map((t,i)=>`<rect class="${i===5?'ac':'bx'}" x="${i%2?280:20}" y="${10+i*44}" width="220" height="34" rx="9"/><text x="${(i%2?280:20)+110}" y="${32+i*44}" text-anchor="middle" style="${i===5?'fill:#fff':''}">${t}</text>${i<6?`<path class="ln2" d="M${(i%2?280:20)+110} ${44+i*44} L${(i%2?20:280)+110} ${54+i*44}"/>`:''}`).join('')}
   </svg>`,'Pasa el cursor por cualquier bloque de código para ver qué hace.')+
-  `<h3 style="margin:22px 0 10px;font-size:17px">Tamaño del modelo (restricciones)</h3>`+fig(bars(sizes,65049),'06 y 07 tienen 4 veces más patrones prohibidos y rachas mínimas más largas: el doble de restricciones.')+symbox(['n','d','s','x[n,d,s]','w[n,d]','1 − w[n,d]','Σ_s','Σ_n','Σ_d','Q_n','dem[d,s]','δ[d,s]','α[n]','z','ℓ'],'Notación del modelo'),
+  `<h3 style="margin:22px 0 10px;font-size:17px">Tamaño del modelo (restricciones)</h3>`+fig(bars(sizes,65049),'06 y 07 tienen unas 4 veces más patrones no deseados (400 frente a 98) y solo 4 y 2 jefas: el doble de restricciones (Tabla I del informe).')+symbox(['n','d','s','x[n,d,s]','w[n,d]','1 − w[n,d]','Σ_s','Σ_n','Σ_d','Q_n','dem[d,s]','δ[d,s]','α[n]','z','ℓ'],'Notación del modelo'),
  overview_vns:()=>fig(`<svg viewBox="0 0 520 300" role="img" aria-label="Ciclo de la VNS: construir un horario factible, agitar con el vecindario k, búsqueda tabú, y si mejora volver a k=0 o pasar a k+1.">
   <rect class="bx" x="170" y="10" width="180" height="40" rx="10"/><text x="260" y="35" text-anchor="middle">Construir factible</text>
   <path class="ln2" d="M260 50 L260 80"/>
@@ -190,7 +239,7 @@ const G={
   <rect class="bx" x="185" y="80" width="150" height="38" rx="10"/><text x="260" y="104" text-anchor="middle">Agitar (vecindario k)</text>
   <rect class="ac" x="300" y="166" width="170" height="38" rx="10"/><text x="385" y="190" text-anchor="middle" style="fill:#fff">Búsqueda tabú</text>
   <rect class="bx" x="185" y="252" width="150" height="38" rx="10"/><text x="260" y="276" text-anchor="middle">¿Mejora la base?</text>
-  <rect class="bx" x="40" y="166" width="150" height="38" rx="10"/><text x="115" y="184" text-anchor="middle">sí: k = 0</text><text class="s" x="115" y="198" text-anchor="middle">no: deshacer, k+1</text>
+  <rect class="bx" x="40" y="166" width="150" height="38" rx="10"/><text x="115" y="184" text-anchor="middle">mejora: k = 0</text><text class="s" x="115" y="198" text-anchor="middle">empata o empeora: k+1</text>
   </svg>`,'Pasa el cursor por cualquier bloque de código para ver qué hace.')+
   fig(`<div class="row2"><div><div class="big">4</div><p style="margin:6px 0 0;font-size:14px">vecindarios que nunca dejan un turno sin cubrir</p></div><div><div class="big">200</div><p style="margin:6px 0 0;font-size:14px">cambios evaluados por paso de la búsqueda tabú</p></div></div>`),
  iface:()=>fig(chips(['__init__','→','guarda parámetros']) +'<div style="height:10px"></div>'+chips(['run()','→','lee','+','construye','+','resuelve'],[0]),'El constructor no hace trabajo. Todo ocurre dentro de run(), que es lo que se cronometra.'),
@@ -232,10 +281,10 @@ const G={
 z ≤ ℓ₁,  z ≤ ℓ₂,  z ≤ ℓ₃</div>`,'Solo cuando todos valen 1 la primera desigualdad fuerza z = 1.'),
  obj:()=>fig(chips(['S1 demanda','+','S2 asignaciones','+','S3 rachas trabajo','+','S4 rachas descanso','+','S5 finde completo','+','S6 mismo turno','+','S7 patrones','+','S8 días libres','+','S9 turnos libres']),'Las nueve pesan 1, como define el enunciado. minimize(Σ).'),
  keep:()=>fig(flow(['El solver devuelve un horario','evaluate_schedule lo comprueba','¿Factible y mejor que el guardado?','Se guarda como mejor solución'],[1]),'Nunca se entrega un horario que el evaluador común no haya validado.'),
- solve:()=>fig(`<div class="time"><span class="l" style="width:6%">leer</span><span class="s" style="width:8%">construir</span><span style="width:80%">solver</span><span class="l" style="width:6%">reserva</span></div><div class="leg"><span>SCIP / CBC: reserva min(1 s, 5 %)</span><span>HiGHS: min(3 s, 15 %)</span></div>`,'El solver recibe solo los milisegundos que quedan menos la reserva. Proporciones aproximadas.'),
+ solve:()=>fig(`<div class="time"><span class="l" style="width:6%">leer</span><span class="s" style="width:8%">construir</span><span style="width:80%">solver</span><span class="l" style="width:6%">reserva</span></div><div class="leg"><span>CBC / SCIP: reserva min(1 s, 5 %)</span><span>HiGHS: min(3 s, 15 %)</span></div>`,'El solver recibe solo los milisegundos que quedan menos la reserva. Proporciones aproximadas.'),
  run:()=>fig(`<div class="time"><span class="l" style="width:6%">leer</span><span class="s" style="width:8%">construir</span><span style="width:80%">resolver</span><span class="l" style="width:6%">extraer</span></div><div class="leg"><span>⟵ un único reloj de 120 s, desde que entra en run() ⟶</span></div>`,'Si al terminar se ha pasado del plazo, la solución se descarta.'),
  out:()=>fig(grid([['0','1','0'],['0','0','0'],['1','0','0']],{cols:['E','L','D'],lab:['día 1','día 2','día 3'],w:'4em',a:['0,1','2,0']})+`<div style="text-align:center;margin:10px 0;color:var(--soft)">↓</div>`+grid([['L','OFF','E']],{cols:['día 1','día 2','día 3'],lab:['Enf. 1'],w:'4em'}),'Las x que valen 1 se traducen al formato del torneo: el turno o "OFF".'),
- params:()=>fig(bars([['cand_size',200,1],['ls_patience',80],['restart_after',40],['tenure_max',14],['kick_moves',12],['row_gap_max',7],['block_max',6],['shake_moves',2]],200,v=>v),'Valores por defecto. cand_size es el que más influye según PARAMETROS.md (pruebas en instancias sintéticas).'),
+ params:()=>fig(bars([['cand_size',200,1],['ls_patience',80],['restart_after',40],['tenure_max',14],['kick_moves',12],['row_gap_max',7],['block_max',6],['shake_moves',2]],200,v=>v),'Valores por defecto, mantenidos tras el ajuste de 78 ejecuciones (informe, sección VII-B).'),
  enc:()=>fig(grid([['0','1','2','3','4','5'],['OFF','E','L','D','N','DH']],{lab:['interno','externo'],w:'5em',a:['0,1','1,1']}),'Dentro todo son enteros. Solo get_best_solution traduce a cadenas.'),
  vrun:()=>fig(flow(['Fijar el final (con margen)','Preparar datos en enteros','Construir horario inicial','VNS hasta agotar el tiempo'],[3])),
  prep:()=>fig(grid([['✓','✓','✓','✓','✓','—'],['✓','✓','✓','✓','✓','✓']],{cols:['OFF','E','L','D','N','DH'],lab:['Nurse','Head'],w:'4.4em',x:['0,5']}),'q[n][s]: qué códigos puede tomar cada enfermera. Los movimientos solo eligen entre los marcados.'),
@@ -260,12 +309,19 @@ z ≤ ℓ₁,  z ≤ ℓ₂,  z ≤ ℓ₃</div>`,'Solo cuando todos valen 1 la 
    <path class="ln2" d="M260 50 L300 50"/><rect class="ac" x="300" y="30" width="140" height="40" rx="10"/><text x="370" y="55" text-anchor="middle" style="fill:#fff">mejor permitido</text>
    <rect class="bx" x="20" y="135" width="420" height="44" rx="10"/><text x="230" y="162" text-anchor="middle">lista tabú: la celda no puede volver a su valor durante 6–14 pasos</text>
    </svg>`,'✕ = prohibido por la lista tabú, salvo que bata la mejor solución global (aspiración).'),
- cycle:()=>fig(flow(['Guardar la base','Agitar con el vecindario k','Búsqueda tabú','¿No empeora? aceptar y k = 0 · ¿empeora? deshacer y k = k + 1','40 ciclos sin mejora global → agitación fuerte'],[3]),'k recorre cell → swap_day → row_swap → block_swap.')
+ cycle:()=>fig(flow(['Guardar la base','Agitar con el vecindario k','Búsqueda tabú','¿Mejora? aceptar y k = 0 · ¿empata? aceptar y k + 1 · ¿empeora? deshacer y k + 1','40 ciclos sin mejora global → agitación fuerte'],[3]),'k recorre cell → swap_day → row_swap → block_swap.'),
+ overview_eval:()=>fig(flow(['Horario (enfermera × día)','validate_schedule: H0 · H1 · H2','evaluate_schedule: S1 … S9','Coste total = suma (inf si infactible)'],[1,2]),'MILP, VNS-Tabu, baselines, tests y benchmark puntúan con este mismo módulo.'),
+ ev_res:()=>fig(chips(['ValidationResult','→','feasible + violations'])+'<div style="height:10px"></div>'+chips(['EvaluationResult','→','total_penalty + penalties + violations'],[0]),'Dos resultados inmutables: primero «¿vale?», después «¿cuánto cuesta?».'),
+ ev_val:()=>fig(flow(['Dimensiones correctas (si no, ValueError)','Cada turno exige su habilidad','Un turno como mucho por día','Cobertura mínima de cada turno'],[1,2,3]),'Las violaciones se acumulan como mensajes; no se para en la primera.'),
+ ev_obj:()=>fig(chips(['demanda','+','asignaciones','+','rachas trabajo','+','rachas descanso','+','finde completo','+','mismo turno','+','patrones','+','días libres','+','turnos libres']),'El mismo objetivo que minimiza el MILP, todas con peso 1.'),
+ ev_streak:()=>fig(grid([['E','E','·','L','L','L','L','L','·','·']],{cols:['1','2','3','4','5','6','7','8','9','10'],lab:['Enf.'],w:'4.2em',a:['0,0','0,1'],x:['0,3','0,4','0,5','0,6','0,7']}),'Racha de trabajo de 2 con mínimo 3 → falta 1. Racha de 5 con máximo 4 → sobra 1.'),
+ overview_proto:()=>fig(flow(['120 s por ejecución, 1 hilo, secuencial','7 instancias','MILP: 3 solvers × 3 repeticiones · estocásticos: 10 semillas','Penalización del evaluador; el tiempo solo desempata'],[2]),'Todo se fija antes de ejecutar; el runner solo lo aplica.'),
+ overview_runner:()=>fig(flow(['Leer la matriz del protocolo','Proceso aparte por ejecución','Plazo vigilado desde fuera','Puntuar con el evaluador común','Añadir una línea al JSONL (reanudable)'],[2,3]),'Una ejecución que se cuelga o se pasa del plazo no tumba el benchmark.')
 };
 
 /* ---------- render ---------- */
 let file=0,pinned=null;
-$('tabs').innerHTML=DATA.map((d,i)=>`<button type="button" id="t${i}" aria-pressed="${i===0}">${esc(d.short)}</button>`).join('');
+$('tabs').innerHTML=DATA.map((d,i)=>`<button type="button" id="t${i}" aria-pressed="${i===0}">${esc(d.short)}</button>`).join('')+'<span class="sep"></span>'+PAGES.map((p,i)=>`<button type="button" id="p${i}" aria-pressed="false">${esc(p.short)}</button>`).join('');
 const overview=()=>{const d=DATA[file];$('panel').innerHTML=`<div class="tag">${esc(d.file)}</div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p>${G[d.ov]()}`;};
 const showStep=k=>{const d=DATA[file],s=d.steps[k];
   $('panel').innerHTML=`<div class="tag">${esc(s.tag)}</div><h2>${esc(s.h)}</h2><div class="rg">${esc(d.file)} · líneas ${s.a}–${s.b}</div>${G[s.g]?G[s.g]():''}${readbox(s.read)}${symbox(s.sym)}${s.p.map(t=>`<p>${t}</p>`).join('')}${s.why?`<div class="why"><span>Por qué así</span>${s.why}</div>`:''}`;
@@ -284,9 +340,23 @@ $('code').addEventListener('click',e=>{const b=e.target.closest('.blk');if(!b)re
   if(pinned===k){pinned=null;mark(null);overview();}else{pinned=k;mark(k);showStep(k);}});
 $('code').addEventListener('keydown',e=>{const b=e.target.closest('.blk');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.click();}});
 $('code').addEventListener('focusin',e=>{const b=e.target.closest('.blk');if(b&&pinned===null){mark(+b.dataset.k);showStep(+b.dataset.k);}});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;file=+b.id.slice(1);
-  $('tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+const showPage=i=>{const pg=$('page');pg.innerHTML=PAGES[i].html;pg.hidden=false;document.querySelector('.app').style.display='none';
+  $('hint').hidden=true;pg.scrollTop=0;};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  $('tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(b.id[0]==='p'){showPage(+b.id.slice(1));return;}
+  $('page').hidden=true;document.querySelector('.app').style.display='';$('hint').hidden=false;file=+b.id.slice(1);render();});
+$('page').addEventListener('click',e=>{
+  const pdf=e.target.closest('[data-pdf]');if(pdf){const box=$('pdfbox');if(box.hidden){$('pdfframe').src=pdf.dataset.pdf;box.hidden=false;pdf.textContent='Ocultar el PDF';}else{box.hidden=true;pdf.textContent='Ver el PDF aquí';}return;}
+  const cp=e.target.closest('.copy');if(cp){navigator.clipboard.writeText(cp.dataset.c).then(()=>{cp.textContent='Copiado';setTimeout(()=>cp.textContent='Copiar',1500);});return;}
+  const ch=e.target.closest('.chipb');if(ch){$('page').querySelectorAll('.chipb').forEach(x=>x.classList.toggle('on',x===ch));const c=ch.dataset.cat;
+    $('page').querySelectorAll('details.ia').forEach(d=>{d.hidden=!!c&&d.dataset.cat!==c;});}
+});
 render();
+/* #Informe, #IA, #Defensa o #runner.py en la URL abren esa pestaña directamente */
+const abrir=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;
+  const b=[...$('tabs').querySelectorAll('button')].find(x=>x.textContent===h);if(b)b.click();};
+abrir();window.addEventListener('hashchange',abrir);
 }
 </script>
 </body>

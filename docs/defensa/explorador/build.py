@@ -1,4 +1,5 @@
-"""Genera explorador.html: el código real de milp.py y de la metaheurística con sus explicaciones.
+"""Genera explorador.html: el código real (MILP, metaheurística, evaluador, protocolo y runner)
+con sus explicaciones, y las páginas Informe, IA y Defensa (paginas.py).
 
 Uso, desde la raíz del repositorio:
     python docs/defensa/explorador/build.py
@@ -42,12 +43,13 @@ def chapter(file, title, sub, steps):
 
 
 milp = chapter("src/milp.py", "El modelo MILP",
-  "Traduce cada regla del enunciado a ecuaciones lineales sobre una sola variable binaria y deja que SCIP encuentre el horario de menor penalización dentro de los 120 segundos.", [
+  "Traduce cada regla del enunciado a ecuaciones lineales sobre una sola variable binaria y deja que el solver (CBC por defecto) encuentre el horario de menor penalización dentro del plazo de 120 segundos.", [
   ("Interfaz", "Una clase con la forma que exige el torneo",
    ("class MILP", "# 1. Datos"),
    ["El torneo instancia la clase con <code>MILP(time_deadline, problem_path)</code> y después llama a <code>run()</code> y <code>get_best_solution()</code>. Por eso el constructor tiene exactamente esa firma.",
     "El constructor <b>solo guarda</b> la ruta, el tiempo disponible y el solver elegido. <code>absolute_deadline</code> lo usa el runner de experimentos para imponer un final común; en el torneo queda a <code>None</code>.",
-    "SCIP es el solver por defecto porque es el MIP gratuito más potente de los que trae OR-Tools y respeta el límite de tiempo. CBC y HiGHS se pueden pasar como <code>solver_type</code> para compararlos en los experimentos."],
+    "<b>CBC es el solver por defecto</b> (<code>solver_type=\"CBC\"</code>). En el informe (Tabla III) los tres solvers libres de OR-Tools demuestran el óptimo de 01–05, pero en 06 y 07 CBC deja 190 y 315, frente a 530 y 486 de SCIP y 670 y 642 de HiGHS, y nunca se pasó del límite. SCIP y HiGHS se pueden pasar como <code>solver_type</code> para repetir la comparación.",
+    "Con solo siete instancias la prueba de Friedman entre solvers no es significativa (<i>p</i> = 0,223): no decimos que CBC sea mejor en general, solo que es la elección más segura."],
    "El enunciado prohíbe precálculos en el constructor: todo lo que cuesta tiempo debe ocurrir dentro de <code>run()</code>, que es lo que se cronometra.",
    "iface"),
   ("Lectura", "Leer la instancia, sin trucos",
@@ -61,7 +63,7 @@ milp = chapter("src/milp.py", "El modelo MILP",
    ["Crea el solver con <code>CreateSolver</code> y fija <b>un solo hilo</b>, como exige el torneo (sin paralelismo).",
     "Después ejecuta las etapas en orden: variables, restricciones duras, cada familia de penalizaciones y, por último, la función objetivo. Cada etapa es un método propio, lo que hace el código fácil de seguir y de probar por separado.",
     "<b>Entre etapa y etapa mira el reloj.</b> Si el plazo ya ha pasado, devuelve <code>None</code> y <code>run()</code> termina sin intentar resolver."],
-   "En las instancias 06 y 07 construir el modelo cuesta unos 0,7 s y genera unas 65 000 restricciones. Comprobar el plazo evita que la construcción consuma un tiempo que luego no existe.",
+   "Construir el modelo cuesta entre 0,4 y 1,0 s por instancia, y en 06 y 07 genera unas 65 000 restricciones. Comprobar el plazo evita que la construcción consuma un tiempo que luego no existe.",
    "build"),
   ("Variables · H0", "La única variable binaria",
    ("def _create_decision_variables", "def _add_uniqueness_constraints"),
@@ -155,7 +157,7 @@ milp = chapter("src/milp.py", "El modelo MILP",
    None, "solve"),
   ("run()", "Todo dentro de 120 segundos",
    ("def run", "def _extract_solution"),
-   ["El reloj empieza al entrar en <code>run()</code>, antes de leer el archivo, porque <b>los 120 s incluyen la lectura</b>. El presupuesto es el menor entre el tiempo recibido y 120.",
+   ["El reloj empieza al entrar en <code>run()</code>, antes de leer el archivo, porque <b>los 120 s incluyen la lectura</b>. El plazo es el que recibe el constructor (<code>time_deadline</code>): 120 s en los experimentos y el que fije el torneo. Si el runner pasa <code>absolute_deadline</code>, se usa el más restrictivo de los dos.",
     "Encadena leer, construir, resolver y extraer, y apunta lo que tarda cada fase en <code>phase_seconds</code> para los experimentos.",
     "Reserva un margen para extraer y validar la solución: el menor entre 1 s y el 5 % con SCIP y CBC, y el menor entre 3 s y el 15 % con HiGHS.",
     "El bloque <code>finally</code> se ejecuta pase lo que pase: si al terminar se ha pasado del plazo, descarta la solución."],
@@ -176,7 +178,7 @@ vns = chapter("metaheuristicas/vns_tabu/metaheuristic.py", "La metaheurística",
    ["El docstring resume el algoritmo completo: representación, ciclo de la VNS y los cuatro vecindarios. Conviene leerlo en voz alta en la defensa.",
     "El constructor solo guarda parámetros. El más influyente es <code>cand_size</code>, el número de cambios que se prueban en cada paso de la búsqueda tabú.",
     "<code>neighborhood_weights</code> reparte esos candidatos entre los cuatro vecindarios: 40 %, 30 %, 15 % y 15 %."],
-   "Los valores por defecto son los que se usarán en el torneo, así que deben salir de los experimentos. De momento se ajustaron en instancias sintéticas.",
+   "Los valores por defecto salen del ajuste del informe (sección VII-B): 13 configuraciones × 3 ejecuciones en las instancias 01 y 06 (78 ejecuciones). Solo los operadores cambian claramente el resultado: sin <code>block_swap</code> la media en 06 sube de 36,3 a 57,0. El resto queda entre 35,0 y 41,0, dentro del ruido, así que se mantuvieron los valores por defecto.",
    "params"),
   ("Interfaz", "Leer y devolver",
    ("def read_problem_instance", "def run"),
@@ -243,7 +245,8 @@ vns = chapter("metaheuristicas/vns_tabu/metaheuristic.py", "La metaheurística",
    ("def _done", "def _tabu_search"),
    ["<code>_done</code> indica si hay que parar: se ha acabado el tiempo o el coste ya es 0.",
     "<code>_shake</code> aplica unos pocos cambios aleatorios válidos (<code>shake_moves</code>, 2 por defecto) para alejarse de un óptimo local.",
-    "Con muchos intentos fallidos se rinde, para no quedarse atascado en una instancia muy restringida."],
+    "Con muchos intentos fallidos se rinde, para no quedarse atascado en una instancia muy restringida.",
+    "<b>Observación documentada en el informe (sección II):</b> una prueba aislada reprodujo que una mejora conseguida durante el <i>shaking</i> podía no actualizar la mejor solución global. Se documentó sin modificar el algoritmo y no se ha cuantificado su efecto en el benchmark."],
    None, "shake"),
   ("Intensificar", "Búsqueda tabú",
    ("def _tabu_search", "def _vns"),
@@ -256,10 +259,139 @@ vns = chapter("metaheuristicas/vns_tabu/metaheuristic.py", "La metaheurística",
   ("El bucle", "VNS: agitar, mejorar, decidir",
    ("def _vns", None),
    ["Cada ciclo guarda la solución base, la agita con el vecindario <i>k</i> y la mejora con la búsqueda tabú.",
-    "Si el resultado no empeora la base, se acepta. Si además la mejora, se vuelve al primer vecindario (<i>k = 0</i>). Si empeora, se deshace y se pasa al siguiente vecindario.",
+    "Si el resultado <b>mejora</b> la base, se acepta y se vuelve al primer vecindario (<i>k = 0</i>). Si <b>empata</b>, también se acepta (para avanzar por zonas planas) pero se pasa al siguiente vecindario. Si <b>empeora</b>, se deshace y se pasa al siguiente.",
     "Tras <code>restart_after</code> ciclos sin mejorar la mejor global, hace una agitación fuerte (<code>kick_moves</code> cambios) desde la mejor solución y continúa desde ahí."],
    "Cambiar de vecindario cuando uno se agota es la idea central de la VNS. El reinicio fuerte evita que la búsqueda se estanque en una región durante los 120 s.",
    "cycle"),
+])
+
+evaluador = chapter("src/schedule_evaluator.py", "El evaluador común",
+  "La única definición de qué es factible y cuánto cuesta un horario. El MILP, las metaheurísticas, los tests y los experimentos puntúan con él, así que todas las cifras del informe salen de aquí.", [
+  ("Resultados", "Factibilidad y coste, por separado",
+   ("class ValidationResult", "def validate_schedule"),
+   ["<code>ValidationResult</code> solo dice si el horario cumple las restricciones duras y, si no, por qué (<code>violations</code>).",
+    "<code>EvaluationResult</code> añade el coste total y el <b>desglose de las nueve penalizaciones</b>. Las dos clases son inmutables (<code>frozen=True</code>): nadie puede retocar un resultado después de calcularlo.",
+    "Un horario infactible tiene coste <code>inf</code>, igual que en el protocolo experimental, pero se calcula igualmente su desglose para poder diagnosticarlo."],
+   "Separar «¿vale?» de «¿cuánto cuesta?» evita comparar costes de horarios que no son válidos.",
+   "ev_res"),
+  ("Duras · H0, H1, H2", "validate_schedule",
+   ("def validate_schedule", "def evaluate_schedule"),
+   ["Primero comprueba el formato: una fila por enfermera y un valor por día. Un turno desconocido o una fila de longitud incorrecta es un error de entrada (<code>ValueError</code>), no una violación.",
+    "Después revisa las reglas duras y <b>acumula todos los mensajes</b> en vez de parar en el primero: habilidad que falta (H0), más de un turno el mismo día (H1) y turno sin ninguna enfermera cualificada (H2).",
+    "Es factible exactamente cuando no hay ninguna violación."],
+   "Los casos calculados a mano H02–H05 comprueban cada una de estas violaciones. H03 verifica que un turno con demanda 0 sigue necesitando una persona.",
+   "ev_val"),
+  ("Objetivo", "evaluate_schedule: las nueve penalizaciones",
+   ("def evaluate_schedule", "def _number_of_days"),
+   ["Llama a <code>validate_schedule</code> y crea el diccionario con las nueve componentes, en el mismo orden que el informe: demanda (S1), asignaciones (S2), rachas de trabajo (S3) y de descanso (S4), fines de semana completos (S5), mismo turno (S6), patrones (S7), días libres (S8) y turnos libres (S9).",
+    "Recorre cada enfermera una sola vez. Convierte su fila en trabajado/libre y la misma función de rachas sirve para S3 y, con la lista invertida, para S4.",
+    "S8 y S9 son simples recuentos: cada petición incumplida suma 1. Las peticiones de turno fuera del horizonte se ignoran.",
+    "Todas pesan 1: el total es la suma del desglose."],
+   "El test <code>test_breakdown_has_exactly_the_nine_components</code> y el caso X01 (las nueve a la vez) fijan este desglose; el MILP se compara contra él en <code>test_milp_hand_cases.py</code>.",
+   "ev_obj"),
+  ("Lectura", "Comprobar la instancia antes de usarla",
+   ("def _number_of_days", "def _demand_penalty"),
+   ["Funciones pequeñas que leen el horizonte, las enfermeras y los turnos, y fallan con un mensaje claro si el JSON está mal formado.",
+    "<code>_shift_by_id</code> crea el índice de turnos y rechaza identificadores vacíos o repetidos, que harían ambiguo el horario."],
+   None, None),
+  ("S1", "Demanda: valor absoluto de la diferencia",
+   ("def _demand_penalty", "def _range_deviation"),
+   ["Para cada turno y día cuenta cuántas enfermeras lo hacen y suma <code>|asignadas − demanda|</code>.",
+    "Quedarse corto y pasarse penalizan igual. Es exactamente lo que linealiza la variable δ del MILP (ecuaciones de S1 en el informe)."],
+   None, "s1"),
+  ("S2", "Días trabajados fuera del intervalo",
+   ("def _range_deviation", "def _streak_deviation"),
+   ["Suma el déficit respecto al mínimo y el exceso respecto al máximo. Como mínimo ≤ máximo, como mucho uno de los dos es positivo.",
+    "Rechaza un intervalo invertido: por eso en el MILP basta una sola variable α por enfermera."],
+   None, "s2"),
+  ("S3 y S4", "Rachas: recorrer bloques iguales",
+   ("def _streak_deviation", "def weekend_pairs"),
+   ["Recorre la fila en bloques de valores iguales. Para cada bloque «activo» (trabajo en S3, descanso en S4) suma lo que le falta hasta el mínimo y lo que le sobra sobre el máximo.",
+    "Las rachas que tocan el principio o el final del horizonte también cuentan. Los casos S03 y S06 comprueban esos bordes, y el MILP los reproduce omitiendo el vecino que no existe.",
+    "El MILP llega al mismo número de otra forma (indicadores de rachas cortas y ventanas de máximo + 1 días); los tests de casos a mano comprueban que coinciden."],
+   "Este recorrido es la definición «natural» de racha. Tenerla escrita así permite comprobar que la formulación lineal, menos intuitiva, cuenta lo mismo.",
+   "ev_streak"),
+  ("S5 y S6", "Fines de semana",
+   ("def weekend_pairs", "def _pattern_penalty"),
+   ["<code>weekend_pairs</code> da los pares (sábado, domingo) = (5, 6), (12, 13)… porque el horizonte empieza en lunes. Un fin de semana cortado por el final no cuenta.",
+    "<b>S5:</b> suma 1 si trabaja exactamente uno de los dos días (solo si la enfermera tiene la regla activada).",
+    "<b>S6:</b> suma 1 si trabaja los dos días con turnos distintos (solo si tiene la regla activada)."],
+   None, "weekend"),
+  ("S7", "Patrones no deseados",
+   ("def _pattern_penalty", None),
+   ["Cada patrón es un texto como <code>\"L-D\"</code> u <code>\"OFF-E\"</code>. Se parte por guiones y se compara con cada ventana de la fila.",
+    "Las ventanas solapadas cuentan todas (caso S13), igual que en el MILP, que crea un indicador AND por cada día de inicio."],
+   None, "pattern"),
+])
+
+protocolo = chapter("src/protocol.py", "El protocolo experimental",
+  "Las reglas del benchmark, fijadas antes de ejecutar nada: presupuesto, semillas, métodos, configuraciones y cómo se trata cada fallo. Es la sección VI del informe en código.", [
+  ("Reglas", "Lo que se decidió antes de ejecutar",
+   ("PROTOCOLO EXPERIMENTAL", "import math"),
+   ["120 s por ejecución contando lectura, inicialización, búsqueda y extracción; ejecución secuencial y con un solo hilo.",
+    "La métrica es la penalización del evaluador común (menor es mejor); el tiempo solo desempata.",
+    "Infactible, sin solución, error o fuera de tiempo cuentan como <code>inf</code> y <b>nunca se borran ni se repiten</b>.",
+    "La semilla depende solo de la instancia y la repetición, así que todos los métodos comparten semillas: la comparación es pareada."],
+   "Fijar las reglas antes de ver resultados evita ajustarlas a posteriori para favorecer a un método.",
+   None),
+  ("Globales", "Plazo, instancias y semilla base",
+   ("# ---------- Parametros globales", "# ---------- Metodos y configuraciones"),
+   ["<code>DEADLINE = 120</code>, las siete instancias <code>01.json</code>…<code>07.json</code> y <code>BASE_SEED = 2026</code>."],
+   None, None),
+  ("Métodos", "Qué se compara y cuántas veces",
+   ("# ---------- Metodos y configuraciones", "# ---------- Estados"),
+   ["<b>MILP:</b> 3 ejecuciones por solver (SCIP, CBC, HiGHS). Es determinista, pero el tiempo que tarda en encontrar soluciones varía.",
+    "<b>Búsqueda local</b> (<code>metaheuristic</code>, con probabilidad de intercambio 0,50), <b>VNS-Tabu</b> (<code>cand_size=200</code>) y los baselines de la asignatura, <b>búsqueda aleatoria</b> y <b>genético</b>: 10 ejecuciones cada uno.",
+    "Cada método se carga por su ruta (<code>modulo.Clase</code>), así que el runner no depende de ninguno en concreto."],
+   None, None),
+  ("Estados", "Cómo se clasifica cada ejecución",
+   ("# ---------- Estados", "def seed_for"),
+   ["Cinco estados: OK, INFEASIBLE, NO_SOLUTION, TIMEOUT y ERROR. Todos menos OK puntúan <code>inf</code>.",
+    "Cada ejecución es una línea JSON con su <code>run_id</code> único, la semilla, el estado, el objetivo, el desglose de las 9 penalizaciones, el tiempo y el <b>commit</b> del código que la produjo."],
+   "Guardar el commit hace cada resultado trazable a la versión exacta del código.",
+   None),
+  ("Semillas", "Semilla = 2026 + 1000·i + r",
+   ("def seed_for", "def build_matrix"),
+   ["<code>seed_for</code> da la semilla de la repetición <i>r</i> en la instancia <i>i</i> (ambas desde 0). Es la misma para todos los métodos.",
+    "<code>metric_key</code> ordena por objetivo y, si empatan, por tiempo; un objetivo ausente cuenta como infinito."],
+   None, None),
+  ("Matriz", "La lista de ejecuciones",
+   ("def build_matrix", None),
+   ["Ordena las ejecuciones por instancia → repetición → método → configuración. Si el benchmark se corta a mitad, los resultados parciales siguen equilibrados entre métodos.",
+    "El modo piloto reduce a 01 y 06, una repetición y 20 s, para comprobar que todo funciona antes de lanzar las horas de cálculo."],
+   None, None),
+])
+
+runner = chapter("src/runner.py", "El runner del benchmark",
+  "Ejecuta la matriz del protocolo: cada ejecución en un proceso aparte, con el plazo vigilado desde fuera, y la puntuación siempre con el evaluador común.", [
+  ("Uso", "Cómo se lanza",
+   ("Runner del benchmark", "def _worker"),
+   ["<code>python src/runner.py --data-dir instances --out experimentos/results.jsonl</code> lanza la matriz completa; <code>--pilot</code> la reducida.",
+    "Los resultados se añaden al JSONL y la ejecución <b>se puede reanudar</b> sin duplicar nada."],
+   None, None),
+  ("Proceso hijo", "El método corre aislado",
+   ("def _worker", "def run_one"),
+   ["Fija la semilla, importa la clase del método y le pasa la semilla y el plazo absoluto si su constructor los admite.",
+    "Llama a <code>run()</code> y envía por una tubería el horario de <code>get_best_solution()</code>. Del MILP envía además el estado del solver y el tiempo de cada fase.",
+    "Si el método lanza una excepción, se envía el mensaje de error en lugar de romper el benchmark."],
+   "Aislar cada ejecución en su proceso impide que un método que se cuelga o consume memoria afecte a los siguientes.",
+   None),
+  ("Plazo", "Esperar como mucho 120 s",
+   ("def run_one", "    tiempo_total = fin - inicio"),
+   ["Arranca el proceso y espera la respuesta como mucho hasta el plazo. Si no llega, el proceso se termina (y, si hace falta, se mata).",
+    "El tiempo se mide desde fuera con <code>time.monotonic()</code>, así que cuenta todo: lectura, construcción, búsqueda y envío."],
+   None, None),
+  ("Clasificar", "Del horario al registro",
+   ("    tiempo_total = fin - inicio", "def git_commit"),
+   ["Si no hubo respuesta o llegó tarde: TIMEOUT. Si hubo excepción: ERROR. Si el horario está vacío: NO_SOLUTION.",
+    "Si hay horario, <b>lo puntúa el evaluador común</b>, no el método: INFEASIBLE si incumple alguna dura (con los motivos) y OK con su penalización si es factible."],
+   "Así ningún método puede declarar un coste que no sea el del evaluador. Es la garantía que cita la sección II del informe.",
+   None),
+  ("main()", "Reanudar sin duplicar",
+   ("def git_commit", None),
+   ["<code>git_commit</code> guarda el commit actual en cada registro.",
+    "<code>main</code> lee el JSONL existente, salta los <code>run_id</code> ya guardados y ejecuta solo los pendientes, escribiendo cada resultado en cuanto termina."],
+   None, None),
 ])
 
 # Lectura en palabras y símbolos de cada bloque, por índice de paso.
@@ -323,12 +455,18 @@ for ch, table in ((milp, MILP_READ), (vns, VNS_READ)):
         ch["steps"][i]["read"] = read
         ch["steps"][i]["sym"] = sym
 
-for ch, short, ov in ((milp, "milp.py", "overview_milp"), (vns, "metaheuristic.py", "overview_vns")):
+for ch, short, ov in ((milp, "milp.py", "overview_milp"), (vns, "metaheuristic.py", "overview_vns"),
+                      (evaluador, "schedule_evaluator.py", "overview_eval"), (protocolo, "protocol.py", "overview_proto"),
+                      (runner, "runner.py", "overview_runner")):
     ch["short"], ch["ov"] = short, ov
 
-data = json.dumps([milp, vns], ensure_ascii=False).replace("</", "<\\/")
-html = (HERE / "template.html").read_text(encoding="utf-8").replace("__DATA__", data)
+data = json.dumps([milp, vns, evaluador, protocolo, runner], ensure_ascii=False).replace("</", "<\\/")
+sys.path.insert(0, str(HERE))
+import paginas  # noqa: E402
+
+pages = json.dumps(paginas.paginas(ROOT, HERE), ensure_ascii=False).replace("</", "<\\/")
+html = (HERE / "template.html").read_text(encoding="utf-8").replace("__DATA__", data).replace("__PAGES__", pages)
 out = HERE / "explorador.html"
 out.write_text(html, encoding="utf-8")
-for ch in (milp, vns):
+for ch in (milp, vns, evaluador, protocolo, runner):
     print(ch["file"], [(s["tag"], s["a"], s["b"]) for s in ch["steps"]])
